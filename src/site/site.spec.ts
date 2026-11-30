@@ -305,6 +305,12 @@ describe('the stylesheet', () => {
     expect(all.filter((selector) => !/^\.uhp-page(?![\w-])/.test(selector))).toEqual([]);
   });
 
+  it('shades a cell that costs less than today, and only that one, with a tint of the accent', () => {
+    expect(css).toContain('--_less: var(--uhp-less, color-mix(in srgb, var(--_accent) 12%, transparent));');
+    expect(css).toContain('.uhp-page .xp-table .xp-less { background: var(--_less); }');
+    expect(css).not.toMatch(/\.xp-more[^{]*\{[^}]*background/);
+  });
+
   it('uses the calculator’s color properties with the same defaults', () => {
     const tokens = (source: string) => [...source.matchAll(/--_[\w-]+: var\(--uhp-[\w-]+, #[0-9a-f]+\);/g)].map((m) => m[0]);
     expect(tokens(css)).toEqual(tokens(widgetCss));
