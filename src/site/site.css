@@ -531,6 +531,8 @@
 .uhp-page .xp-table .xp-num { text-align: end; white-space: nowrap; }
 .uhp-page .xp-table tbody th { font-weight: 600; min-inline-size: 9em; }
 .uhp-page .xp-row-detail { display: block; color: var(--_muted); font-size: .88em; font-weight: 400; }
+/* A source under an amount may wrap, so a long one cannot widen the column or run off a printed page. */
+.uhp-page .xp-table .xp-num .xp-row-detail { white-space: normal; }
 .uhp-page .xp-mark { margin-inline-end: .25em; color: var(--_muted); font-weight: 700; }
 .uhp-page .xp-more { font-weight: 600; }
 .uhp-page .xp-cellbar { display: block; block-size: .35em; margin-block-end: .2em; background: var(--_grid); border-radius: 2px; }

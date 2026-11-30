@@ -26,6 +26,20 @@ const privateHighExample = privateScenario.rows.at(-1)!;
 const [singleModel1, singleModel2, singleModel4] = [model1, model2, model4]
   .map(model => usd(bill(model, singleWorker.income, singleWorker.size, 'none').household));
 const reportedSelfExample = selfScenario.rows.find(row => row.income === selfExample.income)!;
+const publicScenario = SCENARIOS.find(scenario => scenario.id === 'public')!;
+const singlePublic = HOUSEHOLD_ROWS.find(row => row.size === 1 && row.employer === 'public')!;
+
+/**
+ * The payroll of the Board's example private employer, "the Oregon median payroll of
+ * $8.5 million/year" (report p. 43, Table S2). The report rounds its payroll tax to the
+ * 9% (`BOARD_PRIVATE_RATE`) that the example households' private-employer rows use.
+ */
+export const BOARD_PRIVATE_PAYROLL = 8_500_000;
+
+/** A payroll in millions, as the page writes it: "$8.5 million". */
+export function millions(amount: number): string {
+  return `$${amount / 1_000_000} million`;
+}
 
 /** A common display value. If sources diverge, the prose must name the differences. */
 function common(values: readonly number[], format: (value: number) => string): string {
@@ -72,10 +86,12 @@ export const figures: Readonly<Record<string, string>> = Object.freeze({
   'household.examplePrivateFamilyIncome': usd(Math.max(...privateFamily.map(row => row.income))),
   'household.examplePrivateHighIncome': usd(privateHighExample.income),
   'household.exampleSelfIncome': usd(selfExample.income),
+  'household.publicTodayReport': common(publicScenario.rows.map(row => row.now), usd),
+  'household.publicTodayAppendix': usd(singlePublic.now),
   'household.highestReportExampleIncome': usd(Math.max(...SCENARIOS.flatMap(scenario => scenario.rows.map(row => row.income)))),
 
   'payroll.exemption': usd(PAYROLL_EXEMPT),
-  'payroll.upperTier': `$${PAYROLL_UPPER_TIER / 1_000_000} million`,
+  'payroll.upperTier': millions(PAYROLL_UPPER_TIER),
   'payroll.exampleAmount': usd(payrollExample),
   'payroll.taxExample': usd(payrollTax(payrollExample, model1)),
   'payroll.taxableExample': usd(payrollExample - PAYROLL_EXEMPT),
@@ -86,6 +102,7 @@ export const figures: Readonly<Record<string, string>> = Object.freeze({
   'payroll.publicRateModel1': pct(employerRate('public', model1)),
   'payroll.publicRateOtherModels': common(otherPublicRates, pct),
   'payroll.examplePrivateRate': pct(BOARD_PRIVATE_RATE),
+  'payroll.examplePrivatePayroll': millions(BOARD_PRIVATE_PAYROLL),
   'payroll.examplePrivateTax': usd(privateExample.wages! * BOARD_PRIVATE_RATE),
   'payroll.examplePrivateHighTax': usd(privateHighExample.wages! * BOARD_PRIVATE_RATE),
 

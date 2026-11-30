@@ -602,7 +602,9 @@
               <span class="xp-ours">our math</span> The households are our choice; the board's
               examples stop at <span data-fig="household.highestReportExampleIncome">$220,000</span>. What each pays today, and how much of its income is wages,
               come from the board: report Tables S1, S2 and S4 for the self-employed person, the couple
-              and the Medicare couple, and Appendix FR Figures AFR4Fb and AFR4Fc for the rest. (For
+              and the Medicare couple, and Appendix FR Figures AFR4Fb and AFR4Fc for the rest. Each
+              row shows the wages it assumes, and names the table or figure its cost today comes
+              from under that cost. (For
               the couple, the wages are the <span data-fig="household.examplePrivateWages">$80,000</span> that reproduce the board's figures.) The
               appendix's figures stop at $400,000, so the two highest rows keep its last figure for a
               family buying its own plan. "Median" and "percentile" are the appendix's, for tax
@@ -613,7 +615,10 @@
             </p>
             <p class="xp-note">
               The private-employer rows use the <span data-fig="payroll.examplePrivateRate">9%</span> payroll tax of the board's example employer, with
-              an $8.5 million payroll, and assume it drops its plan and pay stays the same. At a
+              an <span data-fig="payroll.examplePrivatePayroll">$8.5 million</span> payroll, and assume it drops its plan and pay stays the same. The
+              calculator counts all of an employee's income as wages, so for the employee rows,
+              public ones too, at the same <span data-fig="payroll.examplePrivatePayroll">$8.5 million</span> payroll it gives a worker credit at least
+              as large as the table's and a bill that is the same or lower. At a
               smaller employer the worker credit is smaller, and under <span data-fig="payroll.exemption">$500,000</span> of payroll there is
               none: the single worker would then owe <span data-fig="household.singleWithoutCredit">$1,766, $1,576 and $1,474</span> under Models 1, 2 and
               4 instead of <span data-fig="household.exampleSinglePrivatePayment">$0</span>. The employer's own payroll tax on those wages (<span data-fig="payroll.examplePrivateRate">9%</span> private, <span data-fig="payroll.publicRateModel1">9.6%</span> to
@@ -622,6 +627,14 @@
               Models 2 and 4; on that basis the <span data-fig="household.examplePrivateFamilyIncome">$220,000</span> family pays $9,445 under Model 2, slightly
               less than today. The Medicare row assumes the plan pays the Part B premium;
               Medigap and Part D are not addressed.
+            </p>
+            <p class="xp-note">
+              The report and its appendix sometimes give different costs today for similar
+              households. A single public employee pays <span data-fig="household.publicTodayReport">$620</span> a year today in the report's Table S3
+              (the public-employer example below) and <span data-fig="household.publicTodayAppendix">$940</span> in Appendix FR Figure AFR4Fb (the row
+              in this table). Richard Gibson, in a comment on this project
+              (<a href="https://github.com/Malcom-IO/oregon-uhp-explainer/issues/7">issue #7</a>), wrote: "Of all the numbers in our 18 months of work, coming
+              up with the cost of status quo for the four markets was the most uncertain."
             </p>
             <p class="xp-note">The rates are the draft's and may change.</p>
 
