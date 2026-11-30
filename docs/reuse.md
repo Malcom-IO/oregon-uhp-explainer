@@ -86,8 +86,9 @@ element or anywhere above it: `--uhp-surface`, `--uhp-paper`, `--uhp-ink`,
 `--uhp-muted`, `--uhp-line`, `--uhp-control-line`, `--uhp-grid`,
 `--uhp-accent`, `--uhp-status`, `--uhp-error`, `--uhp-series-1` to
 `--uhp-series-5`, and `--uhp-font` for the font family. The explainer page also
-reads `--uhp-font-mono` for its small labels. Unset properties keep
-their defaults. The calculator is at most 72em wide, centered, with padding
+reads `--uhp-font-mono` for its small labels, and `--uhp-less` for the shade of a
+table cell that costs less than today (by default a light tint of `--uhp-accent`).
+Unset properties keep their defaults. The calculator is at most 72em wide, centered, with padding
 around it; set `--uhp-max-width: none` and `--uhp-padding: 0` to have it fill
 your column flush with the text around it. If you set colors, also pass `theme: 'light'` or `'dark'`, so
 the reader's system setting does not swap in the other defaults, and check the

@@ -23,6 +23,12 @@ the [issues labeled `planned`](https://github.com/Malcom-IO/oregon-uhp-explainer
   brief, outside the source snapshot. The explainer links to the page after its
   five-models table and in its footer. [docs/compare.md](docs/compare.md)
 
+- **Shaded "less than today" cells** (#10). In the example-households table and the
+  Board's worked examples, a model that costs a household less than today now has a
+  light tint of the page's accent color. Cells that cost more stay unshaded, and the
+  arrows and screen-reader words still carry the meaning. Hosts can change the shade
+  with `--uhp-less`. [docs/reuse.md](docs/reuse.md)
+
 ### Corrections to the explainer
 
 - **"A plan you buy yourself"** (#2, #3; reported by Charlie Swanson). The card said
