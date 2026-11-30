@@ -29,7 +29,12 @@ export const copy = {
   payroll: 'Its total payroll per year, roughly',
   payrollHint:
     'A rough guess is fine: the number of employees times their typical pay. With two earners, use the larger employer.',
-  allWages: 'The estimate treats all household income as wages when you choose an employer.',
+  wages: 'Of that income, wages from this employer',
+  wagesHint:
+    'Leave blank to count all household income as wages. Only wages earn the worker credit, so investment, ' +
+    'rental or business income does not. With wages entered, the chart keeps the same share of income as wages ' +
+    'at every income.',
+  wagesAboveIncome: 'Enter wages no more than the household income.',
   currentCost: 'What you pay for health care now, per year',
   amountPrompt: 'Enter a dollar amount in digits, such as 85,000 or 85000.50.',
   positivePrompt: 'Enter a payroll above $0.',
@@ -76,8 +81,9 @@ export const copy = {
   privateRates: (rates: string) => `On that payroll the tax works out to ${rates}.`,
   publicTopRates: (rates: string) =>
     `Public employers would pay the top payroll rate from the first dollar: ${rates}.`,
-  householdContext: (income: string, size: number, employer: string, payroll?: string) =>
-    [`Yearly income ${income}, household size ${size}. ${employer}.`, payroll && `Employer payroll ${payroll}.`]
+  householdContext: (income: string, size: number, employer: string, payroll?: string, wages?: string) =>
+    [`Yearly income ${income}, household size ${size}. ${employer}.`, payroll && `Employer payroll ${payroll}.`,
+      wages && `Wages ${wages}.`]
       .filter(Boolean).join(' '),
   comparisonSummary: (amount: string) => `Compared with ${amount} in yearly spending today.`,
   comparisonSkipped: 'The amount to compare with is not a valid dollar amount, so no comparison is shown.',

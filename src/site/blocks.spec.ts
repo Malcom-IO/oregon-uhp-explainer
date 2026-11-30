@@ -231,6 +231,25 @@ describe('households', () => {
     expect(page.replace(/\s+/g, ' ')).toContain('a bill that is the same or lower.');
   });
 
+  // And that with each row's wages entered, the public rows match and the private rows differ
+  // only by the rate: the calculator's 9.04% for an $8.5 million payroll against the Board's 9%.
+  it("matches every employee row in the calculator once the row's wages are entered", () => {
+    for (const row of HOUSEHOLD_ROWS.filter((r) => r.employer !== 'none')) {
+      MODELS.forEach((m, i) => {
+        const calculator = bill(m, row.income, row.size, row.employer, BOARD_PRIVATE_PAYROLL, row.wages).household;
+        if (row.employer === 'public') {
+          expect(calculator).toBeCloseTo(row.models[i], 9);
+        } else {
+          const rateGap = employerRate('private', m, BOARD_PRIVATE_PAYROLL) - BOARD_PRIVATE_RATE;
+          const most = m.household.creditShare * rateGap * row.wages + 1e-9;
+          expect(row.models[i] - calculator).toBeGreaterThanOrEqual(0);
+          expect(row.models[i] - calculator).toBeLessThanOrEqual(most);
+        }
+      });
+    }
+    expect(page.replace(/\s+/g, ' ')).toContain("With the row's wages entered, the public rows match");
+  });
+
   it('marks less and more in words as well as with an arrow', () => {
     const table = render('households-table');
     const less = table.querySelector('td.xp-less')!;

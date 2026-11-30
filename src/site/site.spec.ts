@@ -40,7 +40,7 @@ describe('figures in the prose', () => {
     // so the number of spans is pinned: removing a guard has to be done on purpose.
     const counts: Record<string, number> = {};
     for (const { key } of found) counts[key] = (counts[key] ?? 0) + 1;
-    expect(found).toHaveLength(94);
+    expect(found).toHaveLength(95);
     expect(Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 1).sort())).toEqual({
       'household.exemption200Family': 2,
       'household.model1ReportRate': 3,
@@ -108,6 +108,7 @@ describe('figures in the prose', () => {
       'payroll.publicRateModel1': '9.6%',
       'payroll.publicRateOtherModels': '14%',
       'payroll.examplePrivateRate': '9%',
+      'payroll.examplePrivateExactRate': '9.04%',
       'payroll.examplePrivatePayroll': '$8.5 million',
       'payroll.examplePrivateTax': '$7,200',
       'payroll.examplePrivateHighTax': '$18,000',

@@ -103,6 +103,7 @@ export const figures: Readonly<Record<string, string>> = Object.freeze({
   'payroll.publicRateOtherModels': common(otherPublicRates, pct),
   'payroll.examplePrivateRate': pct(BOARD_PRIVATE_RATE),
   'payroll.examplePrivatePayroll': millions(BOARD_PRIVATE_PAYROLL),
+  'payroll.examplePrivateExactRate': common(MODELS.map(model => employerRate('private', model, BOARD_PRIVATE_PAYROLL)), rate => pct(rate, 2)),
   'payroll.examplePrivateTax': usd(privateExample.wages! * BOARD_PRIVATE_RATE),
   'payroll.examplePrivateHighTax': usd(privateHighExample.wages! * BOARD_PRIVATE_RATE),
 

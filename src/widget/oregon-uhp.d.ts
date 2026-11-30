@@ -21,6 +21,8 @@ export interface WidgetOptions {
   /** Overrides the employer the coverage choice implies. */
   initialEmployer?: EmployerKind;
   initialPayroll?: number;
+  /** The part of the starting income that is wages. Left out, all income counts as wages. */
+  initialWages?: number;
   /** Overrides the starting "what you pay now" the coverage choice implies. */
   initialCurrentCost?: number;
   /** `auto` follows the reader's system setting. A host with one fixed look should name it. */

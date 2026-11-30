@@ -6,9 +6,10 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 ## Unreleased
 
-Still built on the October 2026 drafts. **No figure has changed:** the calculation engine
-and its data (`src/model/`) and the calculator (`src/widget/`) are unchanged since 0.1.0,
-and the tests still reproduce the Board's worked examples as before. Planned work is in
+Still built on the October 2026 drafts. **No figure has changed:** the data in
+`src/model/` is unchanged since 0.1.0, and the tests still reproduce the Board's worked
+examples as before. The calculator gained an optional wages field (#9); left blank, it
+gives the same results as 0.1.0. Planned work is in
 the [issues labeled `planned`](https://github.com/Malcom-IO/oregon-uhp-explainer/issues?q=is%3Aissue%20state%3Aopen%20label%3Aplanned).
 
 ### New
@@ -28,6 +29,16 @@ the [issues labeled `planned`](https://github.com/Malcom-IO/oregon-uhp-explainer
   light tint of the page's accent color. Cells that cost more stay unshaded, and the
   arrows and screen-reader words still carry the meaning. Hosts can change the shade
   with `--uhp-less`. [docs/reuse.md](docs/reuse.md)
+
+- **Wages apart from income** (#9, from #6). The household calculator has an optional
+  "Of that income, wages from this employer" field. Only wages earn the worker credit, so
+  a household with investment, rental or business income can now say how much of its
+  income is wages; left blank, all income counts as wages, as before. Wages above the
+  income are refused with a message. The chart keeps the same share of income as wages at
+  every income. Embeds can set it with `initialWages`, and `bill()` in the engine takes the
+  wages as an optional last argument. With their wages entered, the calculator reproduces
+  the Board's Table S3 within $4 and Table S2 within $40, the larger gap being the Board's
+  rounding of 9.04% to 9%.
 
 ### Corrections to the explainer
 

@@ -23,6 +23,7 @@ const COVERAGE = 'How you are covered today';
 const INCOME = 'Household income per year';
 const EMPLOYER = 'Who pays your wages';
 const PAYROLL = 'Its total payroll per year, roughly';
+const WAGES = 'Of that income, wages from this employer';
 const CURRENT_COST = 'What you pay for health care now, per year';
 const BUSINESS_KIND = 'Type of employer';
 const BUSINESS_PAYROLL = 'Total payroll per year';
@@ -72,11 +73,11 @@ function topRate(index: number) {
 }
 
 /** Every household card against the engine: title, amount, and the lines beneath it. */
-function expectBills(income: number, size: number, employer: EmployerKind, payroll?: number) {
+function expectBills(income: number, size: number, employer: EmployerKind, payroll?: number, wages?: number) {
   const cards = householdCards();
   expect(cards).toHaveLength(MODELS.length);
   MODELS.forEach((model, i) => {
-    const expected = bill(model, income, size, employer, payroll);
+    const expected = bill(model, income, size, employer, payroll, wages);
     const card = cards[i];
     expect(card.querySelector('.uhp-bill-title')?.textContent).toBe(`Model ${model.id} · ${topRate(i)}`);
     expect(card.querySelector('.uhp-bill-name')?.textContent).toBe(model.name);
@@ -96,8 +97,8 @@ function expectBills(income: number, size: number, employer: EmployerKind, payro
   });
 }
 
-function expectRange(income: number, size: number, employer: EmployerKind, payroll?: number) {
-  const totals = MODELS.map(model => bill(model, income, size, employer, payroll).household);
+function expectRange(income: number, size: number, employer: EmployerKind, payroll?: number, wages?: number) {
+  const totals = MODELS.map(model => bill(model, income, size, employer, payroll, wages).household);
   const [low, high] = [usd.format(Math.min(...totals)), usd.format(Math.max(...totals))];
   expect(rangeLine()).toBe(low === high
     ? `Your range across the five models: ${low} a year in every model, in today’s dollars. None has been chosen, and all of them are drafts that may change.`
@@ -401,6 +402,127 @@ describe('calculator widget', () => {
       }
     }
     expect(host.querySelector('fieldset')?.getAttribute('aria-describedby')).toBe(host.querySelector('fieldset .uhp-hint')!.id);
+  });
+
+  it("takes wages apart from income, and then reproduces the Board's Table S2 couple", () => {
+    destroy = mount(host, {
+      initialIncome: 85_000, initialHouseholdSize: 2, initialEmployer: 'private', initialPayroll: 8_500_000,
+    });
+    // Blank: all income counts as wages, as before.
+    expect(control(WAGES).value).toBe('');
+    expectBills(85_000, 2, 'private', 8_500_000);
+    change(WAGES, '80,000');
+    expectBills(85_000, 2, 'private', 8_500_000, 80_000);
+    expectRange(85_000, 2, 'private', 8_500_000, 80_000);
+    const board = SCENARIOS.find(s => s.id === 'private')!.rows.find(r => r.income === 85_000)!;
+    const shown = householdCards().map(card => parseAmount(card.querySelector('.uhp-bill-amount')!.textContent!.split(' ')[0].slice(1)));
+    // Within $40 of the Board's figures: the calculator keeps the 9.04% the Board rounds to 9%.
+    shown.forEach((amount, i) => expect(Math.abs(amount! - board.models[i])).toBeLessThanOrEqual(40));
+    // The chart's table at this income agrees with the cards.
+    const row = [...host.querySelectorAll('figure tbody tr')].find(r => r.firstElementChild?.textContent === usd.format(85_000));
+    expect([...row!.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(
+      MODELS.map(model => usd.format(bill(model, 85_000, 2, 'private', 8_500_000, 80_000).household)));
+    // Zero is an answer, not a blank: no wages, so no credit.
+    change(WAGES, '0');
+    expectBills(85_000, 2, 'private', 8_500_000, 0);
+    // Cleared again: back to all income.
+    change(WAGES, '');
+    expectBills(85_000, 2, 'private', 8_500_000);
+    // The income keeps its guidance for screen readers through all of it.
+    expect(control(INCOME).getAttribute('aria-describedby')).toContain(`${control(INCOME).id.replace(/income$/, 'income-guide')}`);
+  });
+
+  it('keeps the income guidance described, and says the wages, when wages are entered', () => {
+    vi.useFakeTimers();
+    destroy = mount(host, {
+      initialIncome: 85_000, initialHouseholdSize: 2, initialEmployer: 'private', initialPayroll: 8_500_000,
+    });
+    const guide = control(INCOME).getAttribute('aria-describedby');
+    expect(guide).toMatch(/income-guide$/);
+    const [live] = host.querySelectorAll<HTMLElement>('[role="status"]');
+    change(WAGES, '80,000');
+    vi.advanceTimersByTime(ANNOUNCE_DELAY);
+    expect(live.textContent).toContain('Employer payroll $8,500,000. Wages $80,000.');
+    expect(control(INCOME).getAttribute('aria-describedby')).toBe(guide);
+    change(INCOME, 'abc');
+    expect(control(INCOME).getAttribute('aria-describedby')).toMatch(/income-error .*income-guide$/);
+    change(INCOME, '85,000');
+    change(EMPLOYER, 'none', 'change');
+    vi.advanceTimersByTime(ANNOUNCE_DELAY);
+    expect(live.textContent).not.toContain('Wages');
+  });
+
+  it('ignores starting wages above the starting income', () => {
+    destroy = mount(host, {
+      initialIncome: 50_000, initialHouseholdSize: 1, initialEmployer: 'private', initialPayroll: 8_500_000, initialWages: 60_000,
+    });
+    expect(control(WAGES).value).toBe('');
+    expectBills(50_000, 1, 'private', 8_500_000);
+  });
+
+  it('starts with wages from the embed options', () => {
+    destroy = mount(host, {
+      initialIncome: 110_000, initialHouseholdSize: 1, initialEmployer: 'public', initialWages: 100_000,
+    });
+    expect(control(WAGES).value).toBe('100,000');
+    expectBills(110_000, 1, 'public', undefined, 100_000);
+  });
+
+  it('refuses wages above the income, and shows no results until they are fixed', () => {
+    destroy = mount(host, {
+      initialIncome: 85_000, initialHouseholdSize: 2, initialEmployer: 'private', initialPayroll: 8_500_000,
+    });
+    change(WAGES, '90,000');
+    expectNoResults(/Enter wages no more than the household income\./);
+    expect(control(WAGES).getAttribute('aria-invalid')).toBe('true');
+    expect(host.querySelector(`#${control(WAGES).id}-error`)?.textContent).toBe('Enter wages no more than the household income.');
+    // Raising the income above the wages brings the results back.
+    change(INCOME, '95,000');
+    expectBills(95_000, 2, 'private', 8_500_000, 90_000);
+    change(WAGES, 'abc');
+    expectNoResults(new RegExp(BAD_AMOUNT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  });
+
+  it('hides wages, and ignores them, when no employer pays any', () => {
+    destroy = mount(host, {
+      initialIncome: 85_000, initialHouseholdSize: 2, initialEmployer: 'private', initialPayroll: 8_500_000, initialWages: 40_000,
+    });
+    change(EMPLOYER, 'none', 'change');
+    const wagesField = control(WAGES).closest('.uhp-field') as HTMLElement;
+    expect(wagesField.hidden).toBe(true);
+    expect(control(WAGES).disabled).toBe(true);
+    expectBills(85_000, 2, 'none');
+  });
+
+  it('draws no worker credit at any income for $0 of wages at $0 of income', () => {
+    destroy = mount(host, {
+      initialIncome: 0, initialHouseholdSize: 2, initialEmployer: 'private', initialPayroll: 8_500_000, initialWages: 0,
+    });
+    const scale = axes();
+    const [path] = [...host.querySelectorAll('.uhp-plot path.uhp-series')];
+    const points = [...path.getAttribute('d')!.matchAll(/[ML]([\d.-]+),([\d.-]+)/g)].map(m => ({ x: Number(m[1]), y: Number(m[2]) }));
+    for (const point of points) {
+      const expected = bill(MODELS[0], scale.incomeAt(point.x), 2, 'private', 8_500_000, 0).household;
+      expect(Math.abs(point.y - scale.y(expected))).toBeLessThan(0.05);
+    }
+  });
+
+  it('draws the chart with the same share of income as wages at every income', () => {
+    destroy = mount(host, {
+      initialIncome: 100_000, initialHouseholdSize: 2, initialEmployer: 'private', initialPayroll: 8_500_000, initialWages: 50_000,
+    });
+    const scale = axes();
+    const paths = [...host.querySelectorAll('.uhp-plot path.uhp-series')];
+    expect(paths).toHaveLength(MODELS.length);
+    paths.forEach((path, i) => {
+      const points = [...path.getAttribute('d')!.matchAll(/[ML]([\d.-]+),([\d.-]+)/g)]
+        .map(match => ({ x: Number(match[1]), y: Number(match[2]) }));
+      for (const point of points) {
+        const at = scale.incomeAt(point.x);
+        const expected = bill(MODELS[i], at, 2, 'private', 8_500_000, at / 2).household;
+        expect(Math.abs(point.y - scale.y(expected))).toBeLessThan(0.05);
+      }
+    });
   });
 
   it('requires a private payroll above zero and clears old results when it is removed', () => {
