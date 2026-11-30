@@ -176,6 +176,15 @@ describe('bill with wages entered', () => {
     expect(none.household).toBe(none.gross);
   });
 
+  it('refuses wages that are not a finite number, and does not cap them at the income', () => {
+    for (const bad of [Number.NaN, Infinity, -Infinity]) {
+      expect(() => bill(MODELS[0], 85_000, 2, 'private', 8_500_000, bad)).toThrow(RangeError);
+    }
+    // Above the income: the credit is on the wages as given (a loss can leave income below wages).
+    const over = bill(MODELS[0], 85_000, 2, 'private', 8_500_000, 100_000);
+    expect(over.employer).toBeCloseTo(100_000 * employerRate('private', MODELS[0], 8_500_000), 6);
+  });
+
   it('has no wages without an employer, and none below zero', () => {
     expect(bill(MODELS[0], 85_000, 2, 'none', 0, 80_000)).toEqual(bill(MODELS[0], 85_000, 2, 'none'));
     expect(bill(MODELS[0], 85_000, 2, 'private', 8_500_000, -5_000).credit).toBe(0);

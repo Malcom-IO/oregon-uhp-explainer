@@ -309,7 +309,14 @@ describe('the stylesheet', () => {
   it('shades a cell that costs less than today, and only that one, with a tint of the accent', () => {
     expect(css).toContain('--_less: var(--uhp-less, color-mix(in srgb, var(--_accent) 12%, transparent));');
     expect(css).toContain('.uhp-page .xp-table .xp-less { background: var(--_less); }');
-    expect(css).not.toMatch(/\.xp-more[^{]*\{[^}]*background/);
+    // No other rule may put a background on a table, its rows or its cells, however it is
+    // written (a plain td rule, :not(.xp-less), .xp-more), so equal and dearer cells stay unshaded.
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const shading = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , body]) => /(^|;|\s)background(-[a-z]+)?\s*:/.test(body))
+      .flatMap(([, prelude]) => prelude.replace(/@[^{]+\{/g, '').split(/,(?![^()]*\))/).map((sel) => sel.trim()))
+      .filter((sel) => /xp-table|\b(td|th|tr|tbody|thead)\b|xp-num|xp-more|xp-less/.test(sel));
+    expect(shading).toEqual(['.uhp-page .xp-table .xp-less']);
   });
 
   it('uses the calculator’s color properties with the same defaults', () => {

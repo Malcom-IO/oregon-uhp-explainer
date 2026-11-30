@@ -193,6 +193,10 @@ describe('households', () => {
       'Figure AFR4Fc', 'Figure AFR4Fc', 'Figure AFR4Fc', 'Figure AFR4Fc',
       'Figure AFR4Fc', 'Figure AFR4Fc, $400,000 row', 'Figure AFR4Fc, $400,000 row',
     ];
+    // The wages each employee row shows, pinned too: Appendix FR Figure AFR4Fb (p. 38) at $45,000
+    // and $80,000, report Table S2 for the couple ($7,200 at 9%), Figure AFR4Fc (p. 40) for the families.
+    const wagesShown = [42_300, 73_300, 0, 80_000, 0, 65_000, 99_000, 99_000, 180_000, 0, 0, 0];
+    expect(HOUSEHOLD_EXAMPLES.map((h) => h.wages)).toEqual(wagesShown);
     expect(rows).toHaveLength(sources.length);
     expect(HOUSEHOLD_EXAMPLES).toHaveLength(sources.length);
     rows.forEach((tr, i) => {

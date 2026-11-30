@@ -212,7 +212,8 @@ figures use each table's own setup, stated above it. In Table S2 that is the Boa
 rounded 9% payroll tax rate; the calculator page works the rate out from the payroll
 ($8.5 million gives 9.04%), so typing the same couple, with its wages, into it gives
 figures that differ from this table by up to about $35. Leave the calculator's wages
-field blank and it counts all income as wages, which gives a larger worker credit.
+field blank and it counts all income as wages, which can give a larger worker credit in
+the models that have one.
 
 ${worked.text}
 

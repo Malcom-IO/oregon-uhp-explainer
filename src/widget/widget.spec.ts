@@ -494,6 +494,46 @@ describe('calculator widget', () => {
     expectBills(85_000, 2, 'none');
   });
 
+  it('uses the wage share in the hover readout and in every row of the chart table', () => {
+    destroy = mount(host, {
+      initialIncome: 85_000, initialHouseholdSize: 2, initialEmployer: 'private', initialPayroll: 8_500_000, initialWages: 80_000,
+    });
+    const share = 80_000 / 85_000;
+    const expected = (income: number) => MODELS.map(model => bill(model, income, 2, 'private', 8_500_000, income * share).household);
+    // Pinned once by hand: Model 1 at $100,000 keeps $94,118 of wages.
+    expect(usd.format(expected(100_000)[0])).toBe('$3,405');
+    const svg = host.querySelector<SVGSVGElement>('.uhp-plot svg')!;
+    const [width] = svg.getAttribute('viewBox')!.split(' ').slice(2).map(Number);
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width, height: 360, right: width, bottom: 360, x: 0, y: 0, toJSON: () => ({}) });
+    const scale = axes();
+    for (const income of [100_000, 150_000]) {
+      svg.dispatchEvent(new PointerEvent('pointermove', { clientX: scale.x(income), pointerType: 'mouse' }));
+      const tip = host.querySelector<HTMLElement>('.uhp-tip')!;
+      expect([...tip.querySelectorAll('span:has(> b)')].map(row => row.textContent)).toEqual(
+        MODELS.map((model, i) => `Model ${model.id}${usd.format(expected(income)[i])}`));
+    }
+    // Every row of the table under the chart, not only the reader's own income.
+    const rows = [...host.querySelectorAll('figure tbody tr')];
+    expect(rows.length).toBeGreaterThan(3);
+    for (const row of rows) {
+      const income = parseAmount(row.firstElementChild!.textContent!.slice(1))!;
+      expect([...row.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(expected(income).map(v => usd.format(v)));
+    }
+  });
+
+  it('describes the wages field with its hint, and with its error while wages are above the income', () => {
+    destroy = mount(host, {
+      initialIncome: 85_000, initialHouseholdSize: 2, initialEmployer: 'private', initialPayroll: 8_500_000,
+    });
+    const field = control(WAGES);
+    expect(field.getAttribute('aria-describedby')).toBe(`${field.id}-hint`);
+    change(WAGES, '90,000');
+    expect(field.getAttribute('aria-describedby')).toBe(`${field.id}-hint ${field.id}-error`);
+    change(WAGES, '80,000');
+    expect(field.getAttribute('aria-describedby')).toBe(`${field.id}-hint`);
+    expect(field.hasAttribute('aria-invalid')).toBe(false);
+  });
+
   it('draws no worker credit at any income for $0 of wages at $0 of income', () => {
     destroy = mount(host, {
       initialIncome: 0, initialHouseholdSize: 2, initialEmployer: 'private', initialPayroll: 8_500_000, initialWages: 0,
