@@ -24,13 +24,18 @@ that reads complete with JavaScript off, inside one element with the class
   remembered (delete the `data-uhp-theme-switch` element to leave it out), the
   page title in the bar at the top once the title scrolls away (delete the
   `data-uhp-bar` element to leave the bar out), and `?theme=light` or
-  `?theme=dark` (`src/site/main.ts`).
+  `?theme=dark` (`src/site/enhance.ts`, run by `src/site/main.ts`).
 - **Styles** are in `src/site/site.css`, every rule under `.uhp-page`, with the
   calculator's `--uhp-*` color properties and the same defaults. Set them on
   `.uhp-page` or above it and the page and both calculators follow. The page
   opens in light colors because `.uhp-page` carries `data-uhp-theme="light"`;
   set it to `"dark"` to open dark, or remove it to follow the reader's device
   setting. The light and dark button still switches either way.
+
+Another site can place this page in its own: the npm package carries it under
+`oregon-uhp-explainer/explainer` (`src/site/explainer.ts`, `src/site/fragment.ts`). The
+`uhp-part` comments in `index.html` mark the top bar and the skip link, which such a
+site can leave out. See [the embedding guide](reuse.md#the-whole-explainer-page-in-your-own-site).
 
 The page's text is under [CC BY 4.0](../LICENSE-CONTENT.md); its markup, styles
 and scripts are under the [MIT license](../LICENSE).

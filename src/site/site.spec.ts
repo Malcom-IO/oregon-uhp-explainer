@@ -7,7 +7,7 @@ import { MODELS, SCENARIOS } from '../model/uhp-model';
 import { HIGH_PLAN, RATE_RESET } from '../model/uhp-statewide';
 import { BUSINESS_PAYROLLS, renderBlocks } from './blocks';
 import { figures } from './figures';
-import { enhance, themeFrom } from './main';
+import { enhance, themeFrom } from './enhance';
 import css from './site.css?raw';
 import widgetCss from '../widget/widget.css?raw';
 

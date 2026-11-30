@@ -7,7 +7,9 @@ calculator library is also published to npm as
 [`oregon-uhp-explainer`](https://www.npmjs.com/package/oregon-uhp-explainer). Each
 release has:
 
-- `oregon-uhp.js`, `oregon-uhp.css` and `oregon-uhp.d.ts`: the calculator as a module;
+- `oregon-uhp.js`, `oregon-uhp.css` and `oregon-uhp.d.ts`: the calculator as a module
+  (the npm package also carries `explainer.js`, `explainer.css` and `explainer.d.ts`,
+  the explainer page for other sites);
 - the explainer as a PDF;
 - the whole site as a ZIP, built with relative paths so it works at any address;
 - `SHA256SUMS`, a checksum for each file.

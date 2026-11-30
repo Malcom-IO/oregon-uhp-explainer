@@ -24,7 +24,9 @@
     -->
     <!-- The page opens in light colors. Remove data-uhp-theme to follow the reader's device setting instead. -->
     <div class="uhp-page" data-uhp-theme="light">
+      <!-- uhp-part:skip-link -->
       <a class="xp-skip" href="#short-version">Skip to the short version</a>
+      <!-- /uhp-part:skip-link -->
 
       <!--
         A bar that stays at the top while the page scrolls. Its title repeats the
@@ -32,7 +34,11 @@
         page title has scrolled away. The script also puts a light and dark
         button in the [data-uhp-theme-switch] element. Remove that element to
         leave the button out, or remove the whole bar.
+
+        The "uhp-part" comments mark what a site that reuses this page from the
+        npm package can leave out (src/site/fragment.ts).
       -->
+      <!-- uhp-part:bar -->
       <div class="xp-bar" data-uhp-bar>
         <div class="xp-wrap xp-bar-inner">
           <p class="xp-bar-title" aria-hidden="true">
@@ -43,6 +49,7 @@
           <div class="xp-theme-switch" data-uhp-theme-switch></div>
         </div>
       </div>
+      <!-- /uhp-part:bar -->
 
       <!-- ================================================================ hero -->
       <header class="xp-hero">

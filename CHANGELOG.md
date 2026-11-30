@@ -40,6 +40,13 @@ the [issues labeled `planned`](https://github.com/Malcom-IO/oregon-uhp-explainer
   the Board's Table S3 within $4 and Table S2 within $40, the larger gap being the Board's
   rounding of 9.04% to 9%.
 
+- **The explainer page, for other sites** (#14). The npm package now carries the page
+  itself under `oregon-uhp-explainer/explainer`: `explainerHtml()` returns its text,
+  tables and charts as one element with every figure filled in, and
+  `enhanceExplainer()` adds the calculators and can be undone. A host can leave out the
+  top bar and the skip link, point in-page links at its own address and set the theme.
+  The page's styles are in `explainer.css`. [docs/reuse.md](docs/reuse.md#the-whole-explainer-page-in-your-own-site)
+
 - **A pointer to the project on GitHub** (#13). After the household calculator, the
   explainer now says in a callout that the calculator is open source, with links to the
   project and the embedding guide, the license and the version.

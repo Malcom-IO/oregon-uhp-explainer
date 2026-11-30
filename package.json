@@ -13,7 +13,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
-    "build": "vite build && vite build --config vite.lib.config.ts",
+    "build": "vite build && vite build --config vite.lib.config.ts && vite build --config vite.explainer.config.ts",
     "preview": "vite preview",
     "pdf": "node scripts/make-pdf.mjs",
     "numbers": "UPDATE_NUMBERS=1 vitest run src/site/numbers.spec.ts",
