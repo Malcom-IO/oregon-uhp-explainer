@@ -468,6 +468,8 @@ export function raised(groups: readonly RaisedGroup[]): string {
 export const blocks: Readonly<Record<string, () => string>> = Object.freeze({
   // The software version, from package.json; the source snapshot is stated beside it.
   'version': () => `Version ${version}`,
+  // The same, inside a sentence: "MIT license · version 0.1.0".
+  'version-lower': () => `version ${version}`,
   'model-cards': () => modelCards(MODELS),
   'models-table': () => modelsTable(MODELS),
   'fifths-table': () => fifthsTable(MODELS),
