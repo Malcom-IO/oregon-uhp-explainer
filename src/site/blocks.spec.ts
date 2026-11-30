@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import page from '../../index.html?raw';
 import comparePage from '../../compare/index.html?raw';
-import { HOUSEHOLD_EXAMPLES, HOUSEHOLD_ROWS } from '../model/uhp-households';
-import { MODELS, SCENARIOS, payrollTax } from '../model/uhp-model';
+import { BOARD_PRIVATE_RATE, HOUSEHOLD_EXAMPLES, HOUSEHOLD_ROWS } from '../model/uhp-households';
+import { MODELS, SCENARIOS, bill, employerRate, payrollTax } from '../model/uhp-model';
 import {
   BEST,
   BOARD,
@@ -15,6 +15,7 @@ import {
   SCENARIOS_STATEWIDE,
 } from '../model/uhp-statewide';
 import { blocks, markers, renderBlocks } from './blocks';
+import { BOARD_PRIVATE_PAYROLL } from './figures';
 
 // The spec formats numbers on its own, so a slip in the page's formatters fails here.
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -171,17 +172,63 @@ describe('households', () => {
     const table = render('households-table').querySelector('table')!;
     expect(texts(table, 'thead th')).toEqual(['Household', 'Pays today', ...MODEL_HEADS]);
     expect(HOUSEHOLD_ROWS).toHaveLength(12);
-    expect(bodyRows(table)).toEqual(HOUSEHOLD_ROWS.map((row, i) => [
-      `${HOUSEHOLD_EXAMPLES[i].who}, ${usd(HOUSEHOLD_EXAMPLES[i].income)}${HOUSEHOLD_EXAMPLES[i].detail}`,
-      usd(HOUSEHOLD_EXAMPLES[i].now),
-      ...row.models.map((v) => compared(v, row.now, 0.5)),
-    ]));
-    // The couple of Table S2, to the dollar.
+    expect(bodyRows(table).map((cells) => cells.slice(2))).toEqual(HOUSEHOLD_ROWS.map((row) =>
+      row.models.map((v) => compared(v, row.now, 0.5)),
+    ));
+    // The couple of Table S2, to the dollar, with its wages, payroll and source.
     expect(bodyRows(table)[3]).toEqual([
-      'Couple, private employer, $85,0002 people, the median for two',
-      '$4,700', '↓Less than today: $2,032', '↓Less than today: $1,427', '↓Less than today: $3,208',
+      'Couple, private employer, $85,0002 people, the median for two'
+        + 'Wages $80,000; employer payroll $8.5 million, 9% tax',
+      '$4,700Source: Table S2', '↓Less than today: $2,032', '↓Less than today: $1,427', '↓Less than today: $3,208',
       '↓Less than today: $557', '↓Less than today: $2,263',
     ]);
+  });
+
+  it('shows the wages each employee row assumes, and where its cost today comes from', () => {
+    const rows = [...render('households-table').querySelectorAll('tbody tr')];
+    // Pinned, not derived from the data, so a wrong source in uhp-households.ts fails here.
+    // Checked against the report (Tables S1, S2, S4) and Appendix FR (pp. 38, 40).
+    const sources = [
+      'Figure AFR4Fb', 'Figure AFR4Fb', 'Table S1', 'Table S2', 'Table S4',
+      'Figure AFR4Fc', 'Figure AFR4Fc', 'Figure AFR4Fc', 'Figure AFR4Fc',
+      'Figure AFR4Fc', 'Figure AFR4Fc, $400,000 row', 'Figure AFR4Fc, $400,000 row',
+    ];
+    expect(rows).toHaveLength(sources.length);
+    expect(HOUSEHOLD_EXAMPLES).toHaveLength(sources.length);
+    rows.forEach((tr, i) => {
+      const h = HOUSEHOLD_EXAMPLES[i];
+      const details = [...tr.querySelectorAll('th .xp-row-detail')].map((e) => e.textContent);
+      const wages = {
+        private: [`Wages ${usd(h.wages)}; employer payroll $8.5 million, 9% tax`],
+        public: [`Wages ${usd(h.wages)}; public employer`],
+        none: [],
+      }[h.employer];
+      expect(details).toEqual([h.detail, ...wages]);
+      expect(tr.querySelector('th')?.textContent).toBe(`${h.who}, ${usd(h.income)}${[h.detail, ...wages].join('')}`);
+      expect(tr.querySelector('td .xp-row-detail')?.textContent).toBe(`Source: ${sources[i]}`);
+      expect(tr.querySelector('td .xp-row-detail .xp-vh')?.textContent).toBe('Source: ');
+      expect(tr.querySelector('td')?.textContent).toBe(`${usd(h.now)}Source: ${sources[i]}`);
+    });
+  });
+
+  it("rounds the Board's example payroll to the 9% the private rows use, under every model", () => {
+    for (const m of MODELS) {
+      const rate = employerRate('private', m, BOARD_PRIVATE_PAYROLL);
+      expect(Math.abs(rate - BOARD_PRIVATE_RATE)).toBeLessThan(0.0005);
+    }
+    expect(SCENARIOS.find((s) => s.id === 'private')!.who).toContain('$8.5 million payroll');
+  });
+
+  // The note under the table says the calculator, which counts all income as wages,
+  // gives each employee row a bill that is the same or lower.
+  it('gives no employee row a higher bill in the calculator than in the table', () => {
+    for (const row of HOUSEHOLD_ROWS.filter((r) => r.employer !== 'none')) {
+      MODELS.forEach((m, i) => {
+        const calculator = bill(m, row.income, row.size, row.employer, BOARD_PRIVATE_PAYROLL).household;
+        expect(calculator).toBeLessThanOrEqual(row.models[i] + 1e-9);
+      });
+    }
+    expect(page.replace(/\s+/g, ' ')).toContain('a bill that is the same or lower.');
   });
 
   it('marks less and more in words as well as with an arrow', () => {

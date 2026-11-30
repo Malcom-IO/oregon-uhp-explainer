@@ -34,6 +34,16 @@ the [issues labeled `planned`](https://github.com/Malcom-IO/oregon-uhp-explainer
   statement (p. 12) that the Board has not discussed the question. Before this, the
   card's "has not discussed" sentence gained its citation to the brief.
 
+- **Example households, side by side** (#6, #7; reported by Richard Gibson). Each
+  employee row now shows the wages it assumes, and each private-employer row the $8.5
+  million payroll and 9% payroll tax of the Board's example employer (Table S2). Each
+  row's cost today names its source under the amount (report Table S1, S2 or S4, or
+  Appendix FR Figure AFR4Fb or AFR4Fc). The note says the calculator counts all of an
+  employee's income as wages, so for these rows it shows a bill that is the same or
+  lower, and that the report and the appendix give different costs today for a single
+  public employee ($620 and $940), quoting Richard Gibson's comment on how uncertain
+  those estimates were. No figure changed.
+
 ### Sources
 
 - **SOURCES.md** lists the Task Force's final report (September 2022): the Legislature's

@@ -11,7 +11,7 @@
  * text carries the same data as the drawing.
  */
 import { version } from '../../package.json';
-import { HOUSEHOLD_ROWS } from '../model/uhp-households';
+import { BOARD_PRIVATE_RATE, HOUSEHOLD_ROWS } from '../model/uhp-households';
 import { MODELS, SCENARIOS, payrollTax } from '../model/uhp-model';
 import type { RevenueModel, Scenario as BoardExample } from '../model/uhp-model';
 import {
@@ -27,6 +27,7 @@ import {
 } from '../model/uhp-statewide';
 import type { Raised, Scenario as StatewideScenario, Step } from '../model/uhp-statewide';
 import { bn, esc, moreLess, pct, pct1, signed, usd, usd100 } from './format';
+import { BOARD_PRIVATE_PAYROLL, millions } from './figures';
 import { START, START_MODEL, checksList, groupOf2026, modelRows, modelsTable as compareModelsTable, owed, top1Start, whoPays } from '../compare/render';
 
 // ------------------------------------------------------------------ helpers
@@ -198,13 +199,44 @@ export function fifthsTable(models: readonly RevenueModel[]): string {
 
 export type HouseholdRow = (typeof HOUSEHOLD_ROWS)[number];
 
+/** Where each example household's cost today is printed: report tables, appendix figures. */
+const TODAY_SOURCE: Readonly<Record<HouseholdRow['source'], string>> = {
+  S1: 'Table S1',
+  S2: 'Table S2',
+  S4: 'Table S4',
+  AFR4Fb: 'Figure AFR4Fb',
+  AFR4Fc: 'Figure AFR4Fc',
+};
+
+/** The highest income in Appendix FR Figure AFR4Fc; rows above it keep its last cost today. */
+const AFR4FC_TOP_INCOME = 400_000;
+
+/** The wages a row assumes and the employer behind them, the inputs the worker credit uses. */
+function wagesLine(row: HouseholdRow): string {
+  if (row.employer === 'private') {
+    return `Wages ${usd(row.wages)}; employer payroll ${millions(BOARD_PRIVATE_PAYROLL)}, ${pct(BOARD_PRIVATE_RATE)} tax`;
+  }
+  if (row.employer === 'public') return `Wages ${usd(row.wages)}; public employer`;
+  return '';
+}
+
+/** The source of a row's cost today, shown under the amount. */
+export function todaySource(row: HouseholdRow): string {
+  const source = TODAY_SOURCE[row.source];
+  return row.source === 'AFR4Fc' && row.income > AFR4FC_TOP_INCOME
+    ? `${source}, ${usd(AFR4FC_TOP_INCOME)} row`
+    : source;
+}
+
 /** The example households: what each pays today beside its contribution under each model. */
 export function householdsTable(rows: readonly HouseholdRow[], models: readonly RevenueModel[]): string {
   const body = rows.map(
     (row) =>
       `<tr><th scope="row">${esc(row.who)}, ${usd(row.income)}` +
-      `<span class="xp-row-detail">${esc(row.detail)}</span></th>` +
-      `<td class="xp-num">${usd(row.now)}</td>` +
+      `<span class="xp-row-detail">${esc(row.detail)}</span>` +
+      (wagesLine(row) ? `<span class="xp-row-detail">${esc(wagesLine(row))}</span>` : '') +
+      `</th>` +
+      `<td class="xp-num">${usd(row.now)}<span class="xp-row-detail"><span class="xp-vh">Source: </span>${esc(todaySource(row))}</span></td>` +
       row.models.map((v) => comparedCell(v, row.now, 0.5)).join('') +
       `</tr>`,
   );
