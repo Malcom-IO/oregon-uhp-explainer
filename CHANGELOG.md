@@ -40,6 +40,10 @@ the [issues labeled `planned`](https://github.com/Malcom-IO/oregon-uhp-explainer
   the Board's Table S3 within $4 and Table S2 within $40, the larger gap being the Board's
   rounding of 9.04% to 9%.
 
+- **A pointer to the project on GitHub** (#13). After the household calculator, the
+  explainer now says in a callout that the calculator is open source, with links to the
+  project and the embedding guide, the license and the version.
+
 ### Corrections to the explainer
 
 - **"A plan you buy yourself"** (#2, #3; reported by Charlie Swanson). The card said

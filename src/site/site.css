@@ -268,6 +268,40 @@
 .uhp-page .xp-callout { max-inline-size: 46em; margin-block: 1.75em 0; }
 .uhp-page .xp-callout p { margin: 0; }
 .uhp-page .xp-callout p + p { margin-block-start: .6em; }
+/* The open-source callout: where the project lives, after the household calculator. */
+.uhp-page .xp-oss {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5em;
+  margin-block: 2em 0;
+  padding: 1.75em;
+  border: 1px solid var(--_line);
+  border-radius: 1em;
+  background: var(--_paper);
+}
+.uhp-page .xp-oss-mark { flex: none; inline-size: 3.25em; block-size: 3.25em; fill: currentColor; }
+.uhp-page .xp-oss .xp-eyebrow { margin-block-end: .4em; }
+.uhp-page .xp-oss-title { margin: 0 0 .5em; font-size: clamp(1.35em, 3vw, 1.75em); letter-spacing: -.01em; }
+.uhp-page .xp-oss-text { max-inline-size: 44em; margin: 0 0 1.1em; color: var(--_muted); }
+.uhp-page .xp-oss-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75em 1.5em; margin: 0; }
+.uhp-page .xp-oss-button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75em;
+  padding: .5em 1.1em;
+  border-radius: .6em;
+  background: var(--_accent);
+  color: var(--_surface);
+  font-weight: 600;
+  text-decoration: none;
+}
+.uhp-page .xp-oss-button:hover { text-decoration: underline; }
+.uhp-page .xp-oss-link { font-weight: 600; }
+.uhp-page .xp-oss-meta { margin: 1em 0 0; color: var(--_muted); font-size: .85em; }
+@media (max-width: 36em) {
+  .uhp-page .xp-oss { flex-direction: column; gap: .75em; padding: 1.25em; }
+  .uhp-page .xp-oss-mark { inline-size: 2.5em; block-size: 2.5em; }
+}
 .uhp-page .xp-official {
   align-self: start;
   padding: 1.4em 1.5em 1.5em;
