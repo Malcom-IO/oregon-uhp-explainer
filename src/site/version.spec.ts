@@ -6,6 +6,7 @@ import readme from '../../README.md?raw';
 import { version } from '../../package.json';
 import { copy } from '../widget/strings';
 import { renderBlocks } from './blocks';
+import { SNAPSHOT } from './fragment';
 
 describe('the version', () => {
   it('is the same in package.json, CITATION.cff and the top CHANGELOG entry', () => {
@@ -27,6 +28,8 @@ describe('the version', () => {
     expect(callout).toContain('href="https://github.com/Malcom-IO/oregon-uhp-explainer" rel="noopener">View the project on GitHub</a>');
     expect(callout).toContain('href="https://github.com/Malcom-IO/oregon-uhp-explainer/blob/main/docs/reuse.md"');
     expect(callout).toContain('<a href="#sources">Sources</a>');
+    // The page module for other sites names the same snapshot.
+    expect(copy.snapshot.endsWith(`Source snapshot · ${SNAPSHOT}`)).toBe(true);
     expect(copy.snapshot).toBe(`Version ${version} · Source snapshot · October 2026 drafts`);
     // The changelog names the same snapshot for this version.
     expect(changelog).toMatch(new RegExp(`^## ${version.replace(/\./g, '\\.')} · October 2026 drafts$`, 'm'));

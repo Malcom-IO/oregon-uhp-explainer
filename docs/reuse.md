@@ -1,4 +1,4 @@
-# Reuse the calculator
+# Reuse the calculator or the whole page
 
 ## Run it locally
 
@@ -21,7 +21,8 @@ the calculator with working examples. The demo page loads the built library,
 so open it from a build (`npm run build`, then `npm run preview`), not from
 `npm run dev`.
 
-The calculator can be reused two ways.
+The calculator can be reused two ways, and [the whole explainer page](#the-whole-explainer-page-in-your-own-site)
+can be placed in your own site.
 
 ## As a page, for an iframe
 
@@ -77,6 +78,65 @@ $4,700 a year the Board says such a couple pays today. The employer calculator
 opens with an example $1.1 million payroll and $110,000 of benefit spending,
 labeled as an example. Readers change any of it and the results follow as they
 type.
+
+## The whole explainer page, in your own site
+
+The npm package also carries the explainer page itself: its text, tables and charts as
+HTML, with every figure already filled in and checked by this project's tests. A site
+that places it gets each correction with a version bump, instead of keeping a copy by
+hand.
+
+```js
+import { explainerHtml, enhanceExplainer } from 'oregon-uhp-explainer/explainer';
+import 'oregon-uhp-explainer/explainer.css';
+import 'oregon-uhp-explainer/oregon-uhp.css'; // the calculators inside the page
+
+// While your page is built or prerendered, so it reads complete without scripts:
+const html = explainerHtml({ bar: false, skipLink: false, anchorBase: '/health-plan' });
+
+// In the browser, once that HTML is in the document:
+const page = document.querySelector('.uhp-page');
+const explainer = enhanceExplainer(page, { theme: 'light' });
+// explainer.setTheme('dark') when your own light and dark control changes;
+// explainer.destroy() when your site removes the page.
+```
+
+`explainerHtml(options)` returns one `<div class="uhp-page">` element as a string. It
+is the page as [the project's site](https://malcom-io.github.io/oregon-uhp-explainer/)
+shows it, from the title to the footer with its license and credit lines. Links that
+are relative on that site (the calculator page, the comparison page, the demo and the
+PDF) are full addresses to it. Options, all optional:
+
+| Option | Meaning |
+| --- | --- |
+| `bar` | `false` leaves out the bar that stays at the top, with the title, "Check this page" and the light and dark button. Use it when your site has its own header. |
+| `skipLink` | `false` leaves out the "Skip to the short version" link, for a site with its own. |
+| `anchorBase` | The address of your page, put before every in-page link, so `#sources` becomes `/health-plan#sources`. Needed where your document has a `<base>` element (an Angular app, for example), which would otherwise send those links to another page. |
+| `theme` | The look the page starts in: `'light'` (the default), `'dark'`, or `'auto'` to follow the reader's device. |
+
+Put the string into your page as it is. The charts are drawn with `style` attributes and
+inline SVG, and the scripts find their places by `id` and `data-` attributes, so a
+sanitizer that strips those breaks the page. In Angular, `[innerHTML]` sanitizes: pass
+the string through `DomSanitizer.bypassSecurityTrustHtml`. The HTML comes from this
+package at the version you pinned and holds no script.
+
+`enhanceExplainer(page, { theme })` adds what scripts add: the two calculators, the
+picker over the Board's example households, and collapsed sections opened for printing.
+It changes nothing outside the page element, reads nothing from the address and stores
+nothing. It returns `setTheme(theme)` and `destroy()`; `destroy` puts the element back
+as it was placed. Without a `theme`, the page keeps the look `explainerHtml` gave it. Run it in the browser only. The module also exports `version`,
+`snapshot` and `siteUrl`.
+
+Every style rule is under `.uhp-page`, so the page's styles do not reach the rest of
+your site, and the [color properties below](#colors-and-font) restyle the page and both
+calculators together. Your own content goes before or after the element.
+
+Please keep the page whole and unofficial: the notice at its top, the sources, and the
+footer's license and credit lines are part of it. Its text is under
+[CC BY 4.0](../LICENSE-CONTENT.md), which asks for credit, a link to the license and a
+note of any changes; its markup, styles and scripts are under the MIT license. This
+project takes no position on the plan. If you place the page beside your own views,
+make clear which words are yours.
 
 ## Colors and font
 

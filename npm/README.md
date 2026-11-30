@@ -17,8 +17,8 @@ Every input and the Board's own worked examples are on
 npm install oregon-uhp-explainer
 ```
 
-The package's main import is the calculator. More of the explainer, such as the
-calculation engine on its own, may be added under its own import path later.
+The package's main import is the calculator. The explainer page itself is under
+`oregon-uhp-explainer/explainer`.
 
 ```js
 import { mount } from 'oregon-uhp-explainer';
@@ -33,9 +33,26 @@ Options, colors and themes are in the
 [embedding guide](https://github.com/Malcom-IO/oregon-uhp-explainer/blob/main/docs/reuse.md).
 Types are included.
 
+## The whole explainer page
+
+```js
+import { explainerHtml, enhanceExplainer } from 'oregon-uhp-explainer/explainer';
+import 'oregon-uhp-explainer/explainer.css';
+import 'oregon-uhp-explainer/oregon-uhp.css';
+
+const html = explainerHtml({ bar: false, anchorBase: '/health-plan' }); // while building the page
+const explainer = enhanceExplainer(document.querySelector('.uhp-page'), { theme: 'light' }); // in the browser
+```
+
+`explainerHtml()` returns the page's text, tables and charts as one
+`<div class="uhp-page">` element, with every figure filled in, so it reads complete
+without scripts. `enhanceExplainer()` adds the calculators and returns `setTheme` and
+`destroy`. The page's text is under CC BY 4.0 (`LICENSE-CONTENT.md`). See the
+[embedding guide](https://github.com/Malcom-IO/oregon-uhp-explainer/blob/main/docs/reuse.md#the-whole-explainer-page-in-your-own-site).
+
 ## License and credit
 
-MIT. Keep the license notice at the top of `oregon-uhp.js`; if your bundler moves
+Code: MIT. The explainer page's text: CC BY 4.0. Keep the license notice at the top of `oregon-uhp.js`; if your bundler moves
 license comments into a separate file (Angular's `3rdpartylicenses.txt`, for example),
 publish that file with your site. If you publish results,
 please cite the project and its source snapshot:
