@@ -40,7 +40,7 @@ describe('figures in the prose', () => {
     // so the number of spans is pinned: removing a guard has to be done on purpose.
     const counts: Record<string, number> = {};
     for (const { key } of found) counts[key] = (counts[key] ?? 0) + 1;
-    expect(found).toHaveLength(94);
+    expect(found).toHaveLength(95);
     expect(Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 1).sort())).toEqual({
       'household.exemption200Family': 2,
       'household.model1ReportRate': 3,
@@ -108,6 +108,7 @@ describe('figures in the prose', () => {
       'payroll.publicRateModel1': '9.6%',
       'payroll.publicRateOtherModels': '14%',
       'payroll.examplePrivateRate': '9%',
+      'payroll.examplePrivateExactRate': '9.04%',
       'payroll.examplePrivatePayroll': '$8.5 million',
       'payroll.examplePrivateTax': '$7,200',
       'payroll.examplePrivateHighTax': '$18,000',
@@ -308,7 +309,14 @@ describe('the stylesheet', () => {
   it('shades a cell that costs less than today, and only that one, with a tint of the accent', () => {
     expect(css).toContain('--_less: var(--uhp-less, color-mix(in srgb, var(--_accent) 12%, transparent));');
     expect(css).toContain('.uhp-page .xp-table .xp-less { background: var(--_less); }');
-    expect(css).not.toMatch(/\.xp-more[^{]*\{[^}]*background/);
+    // No other rule may put a background on a table, its rows or its cells, however it is
+    // written (a plain td rule, :not(.xp-less), .xp-more), so equal and dearer cells stay unshaded.
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const shading = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , body]) => /(^|;|\s)background(-[a-z]+)?\s*:/.test(body))
+      .flatMap(([, prelude]) => prelude.replace(/@[^{]+\{/g, '').split(/,(?![^()]*\))/).map((sel) => sel.trim()))
+      .filter((sel) => /xp-table|\b(td|th|tr|tbody|thead)\b|xp-num|xp-more|xp-less/.test(sel));
+    expect(shading).toEqual(['.uhp-page .xp-table .xp-less']);
   });
 
   it('uses the calculator’s color properties with the same defaults', () => {

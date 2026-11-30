@@ -615,10 +615,12 @@
             </p>
             <p class="xp-note">
               The private-employer rows use the <span data-fig="payroll.examplePrivateRate">9%</span> payroll tax of the board's example employer, with
-              an <span data-fig="payroll.examplePrivatePayroll">$8.5 million</span> payroll, and assume it drops its plan and pay stays the same. The
-              calculator counts all of an employee's income as wages, so for the employee rows,
-              public ones too, at the same <span data-fig="payroll.examplePrivatePayroll">$8.5 million</span> payroll it gives a worker credit at least
-              as large as the table's and a bill that is the same or lower. At a
+              an <span data-fig="payroll.examplePrivatePayroll">$8.5 million</span> payroll, and assume it drops its plan and pay stays the same. With its wages field
+              left blank, the calculator counts all of an employee's income as wages, so for the
+              employee rows, public ones too, at the same <span data-fig="payroll.examplePrivatePayroll">$8.5 million</span> payroll it gives a worker credit
+              at least as large as the table's and a bill that is the same or lower. With the row's
+              wages entered, the public rows match, and the private rows differ only because the
+              calculator keeps the <span data-fig="payroll.examplePrivateExactRate">9.04%</span> that payroll works out to. At a
               smaller employer the worker credit is smaller, and under <span data-fig="payroll.exemption">$500,000</span> of payroll there is
               none: the single worker would then owe <span data-fig="household.singleWithoutCredit">$1,766, $1,576 and $1,474</span> under Models 1, 2 and
               4 instead of <span data-fig="household.exampleSinglePrivatePayment">$0</span>. The employer's own payroll tax on those wages (<span data-fig="payroll.examplePrivateRate">9%</span> private, <span data-fig="payroll.publicRateModel1">9.6%</span> to
@@ -687,8 +689,10 @@
                   would pay the top rate from the first dollar.
                 </li>
                 <li>
-                  If you have an employer, all your income is treated as wages. Investment, rental or
-                  business income would raise your bill, because the credit only applies to wages.
+                  If you have an employer and leave the wages field blank, all your income is treated
+                  as wages. In the models with a worker credit, investment, rental or business income
+                  can raise your bill, because the credit only applies to wages, so enter your wages if
+                  part of your income is not.
                 </li>
                 <li>
                   Amounts are in today's dollars and compared with what you pay today. The plan would not start for years, and both sets of amounts would be different by then.

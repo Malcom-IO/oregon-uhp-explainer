@@ -125,6 +125,72 @@ describe('bill', () => {
   });
 });
 
+describe('bill with wages entered', () => {
+  it('counts all income as wages when wages are left out', () => {
+    for (const model of MODELS) {
+      for (const income of [40_000, 85_000, 220_000]) {
+        expect(bill(model, income, 2, 'private', 8_500_000, income)).toEqual(bill(model, income, 2, 'private', 8_500_000));
+      }
+    }
+  });
+
+  it("reproduces the Board's private-employer examples (Table S2) from their wages, within $40", () => {
+    // The Board rounds the $8.5 million payroll's 9.04% to 9.0%; the calculator keeps 9.04%, so
+    // its worker credit is larger by the credit share of that gap on the wages: $35.53 at most.
+    const private2 = SCENARIOS.find((s) => s.id === 'private')!;
+    for (const row of private2.rows) {
+      MODELS.forEach((model, i) => {
+        const ours = bill(model, row.income, 2, 'private', 8_500_000, row.wages).household;
+        const gap = model.household.creditShare * (employerRate('private', model, 8_500_000) - 0.09) * row.wages!;
+        // The Board prints to the dollar, so half a dollar either way.
+        expect(row.models[i] - ours).toBeLessThanOrEqual(gap + 0.5);
+        expect(Math.abs(ours - row.models[i])).toBeLessThanOrEqual(40);
+        // Never above the Board's figure, which is printed to the dollar.
+        expect(ours).toBeLessThanOrEqual(row.models[i] + 0.5);
+      });
+    }
+  });
+
+  it("reproduces the Board's public-employer examples (Table S3) from their wages, within $4", () => {
+    const public3 = SCENARIOS.find((s) => s.id === 'public')!;
+    for (const row of public3.rows) {
+      MODELS.forEach((model, i) => {
+        const ours = bill(model, row.income, 1, 'public', 0, row.wages).household;
+        expect(Math.abs(ours - row.models[i])).toBeLessThanOrEqual(4);
+      });
+    }
+  });
+
+  it('gives fewer wages a smaller credit and the employer a smaller tax', () => {
+    const all = bill(MODELS[0], 85_000, 2, 'private', 8_500_000);
+    const some = bill(MODELS[0], 85_000, 2, 'private', 8_500_000, 40_000);
+    expect(some.credit).toBeLessThan(all.credit);
+    expect(some.household).toBeGreaterThan(all.household);
+    expect(some.employer).toBeCloseTo(40_000 * employerRate('private', MODELS[0], 8_500_000), 6);
+  });
+
+  it('gives no credit and no employer tax for wages of zero', () => {
+    const none = bill(MODELS[0], 85_000, 2, 'private', 8_500_000, 0);
+    expect(none.credit).toBe(0);
+    expect(none.employer).toBe(0);
+    expect(none.household).toBe(none.gross);
+  });
+
+  it('refuses wages that are not a finite number, and does not cap them at the income', () => {
+    for (const bad of [Number.NaN, Infinity, -Infinity]) {
+      expect(() => bill(MODELS[0], 85_000, 2, 'private', 8_500_000, bad)).toThrow(RangeError);
+    }
+    // Above the income: the credit is on the wages as given (a loss can leave income below wages).
+    const over = bill(MODELS[0], 85_000, 2, 'private', 8_500_000, 100_000);
+    expect(over.employer).toBeCloseTo(100_000 * employerRate('private', MODELS[0], 8_500_000), 6);
+  });
+
+  it('has no wages without an employer, and none below zero', () => {
+    expect(bill(MODELS[0], 85_000, 2, 'none', 0, 80_000)).toEqual(bill(MODELS[0], 85_000, 2, 'none'));
+    expect(bill(MODELS[0], 85_000, 2, 'private', 8_500_000, -5_000).credit).toBe(0);
+  });
+});
+
 describe('employer payroll tax', () => {
   it('is marginal: nothing at or below $500,000, and no cliff just above it', () => {
     expect(payrollTax(420_000, 1)).toBe(0);

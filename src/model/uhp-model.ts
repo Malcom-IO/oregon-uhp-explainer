@@ -227,8 +227,15 @@ export interface Bill<P extends Proposal = RevenueModel> {
 }
 
 /**
- * A household's yearly bill under one proposal, treating all income as wages when
- * there is an employer. `payroll` is the employer's total yearly payroll.
+ * A household's yearly bill under one proposal. `payroll` is the employer's total
+ * yearly payroll. `wages` is the part of income paid by that employer, which is what
+ * earns the worker credit; left out, all income counts as wages when there is an
+ * employer. With no employer there are no wages, whatever `wages` says.
+ *
+ * Given wages must be a finite number, or this throws a RangeError; below zero counts
+ * as zero. They are not capped at the income: a year with a loss can leave adjusted
+ * gross income below wages, and how the plan treats that is not settled. The calculator
+ * refuses wages above the income instead of guessing.
  */
 export function bill<P extends Proposal>(
   model: P,
@@ -236,10 +243,12 @@ export function bill<P extends Proposal>(
   size: number,
   kind: EmployerKind,
   payroll = 0,
+  wages?: number,
 ): Bill<P> {
+  if (wages !== undefined && !Number.isFinite(wages)) throw new RangeError(`Wages must be a finite number, not ${wages}.`);
   const eRate = employerRate(kind, model, payroll);
-  const wages = kind === 'none' ? 0 : Math.max(0, income);
+  const wageBase = kind === 'none' ? 0 : Math.max(0, wages ?? income);
   const gross = grossContribution(income, schedule(model, size));
-  const household = contribution(model, income, wages, size, eRate);
-  return { model, household, gross, credit: gross - household, employer: eRate * wages };
+  const household = contribution(model, income, wageBase, size, eRate);
+  return { model, household, gross, credit: gross - household, employer: eRate * wageBase };
 }

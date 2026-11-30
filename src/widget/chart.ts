@@ -8,8 +8,15 @@ interface ChartInput {
   size: number;
   employer: EmployerKind;
   payroll?: number;
+  /** The share of income that is wages; left out, all income is. */
+  wageShare?: number;
   currentCost?: number;
   bills: readonly Bill[];
+}
+
+/** The wages at an income on the chart: the entered share of it, or all of it. */
+function wagesAt(income: number, values: ChartInput): number | undefined {
+  return values.wageShare === undefined ? undefined : income * values.wageShare;
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -74,7 +81,7 @@ export function createChart(doc: Document) {
   let inspect: ((event: PointerEvent) => void) | undefined;
 
   function seriesValues(income: number, values: ChartInput) {
-    return MODELS.map(model => bill(model, income, values.size, values.employer, values.payroll).household);
+    return MODELS.map(model => bill(model, income, values.size, values.employer, values.payroll, wagesAt(income, values)).household);
   }
 
   function hideTip() {
@@ -138,11 +145,11 @@ export function createChart(doc: Document) {
         if (bracket.from < xMax) incomes.add(bracket.from);
       }
       const points = [...incomes].sort((a, b) => a - b).map((income, i) => {
-        const amount = bill(model, income, values.size, values.employer, values.payroll).household;
+        const amount = bill(model, income, values.size, values.employer, values.payroll, wagesAt(income, values)).household;
         return `${i ? 'L' : 'M'}${x(income).toFixed(2)},${y(amount).toFixed(2)}`;
       });
       content.append(svgNode(doc, 'path', { d: points.join(' '), class: `uhp-series ${seriesClass(index)}` }));
-      ends.push({ id: String(model.id), y: y(bill(model, xMax, values.size, values.employer, values.payroll).household) });
+      ends.push({ id: String(model.id), y: y(bill(model, xMax, values.size, values.employer, values.payroll, wagesAt(xMax, values)).household) });
     });
 
     // Lines that finish within a text height of each other share one label.

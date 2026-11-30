@@ -68,7 +68,7 @@ optional:
 | `header` | `false` leaves out the title, the source snapshot line and the “unofficial” note. The page around the calculator must then state all three itself. |
 | `sectionTitles` | `false` leaves out the section titles ("Household calculator", "Employer payroll tax calculator") under a heading your page already has. Each section keeps the title as its accessible name, and the headings inside move up a level. |
 | `initialCoverage` | `'employer'` (the default), `'own'`, `'medicare'`, `'ohp'` or `'none'`: how the household is covered today. It sets the starting “what you pay now” to the Board's example for that coverage, and the employer it implies. |
-| `initialIncome`, `initialHouseholdSize`, `initialEmployer`, `initialPayroll`, `initialCurrentCost` | Starting values. A value the matching field would not accept is ignored. |
+| `initialIncome`, `initialHouseholdSize`, `initialEmployer`, `initialPayroll`, `initialWages`, `initialCurrentCost` | Starting values. A value the matching field would not accept is ignored. `initialWages` is the part of the income that is wages; left out, all of it is. |
 | `initialBusinessKind`, `initialBusinessPayroll`, `initialBusinessSpend` | Starting values for the employer calculator: `'private'` or `'public'`, a payroll above zero, and current benefit spending. |
 
 The calculator opens with results already showing: the Board's example couple,

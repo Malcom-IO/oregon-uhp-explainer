@@ -114,8 +114,10 @@ Each row is one cell of the Board's tables: what the Board printed, what the
 calculator's engine gives for the same household, and the difference in dollars. The
 figures use each table's own setup, stated above it. In Table S2 that is the Board's
 rounded 9% payroll tax rate; the calculator page works the rate out from the payroll
-($8.5 million gives 9.04%), so typing the same couple into it gives figures that
-differ from this table by up to about $35.
+($8.5 million gives 9.04%), so typing the same couple, with its wages, into it gives
+figures that differ from this table by up to about $35. Leave the calculator's wages
+field blank and it counts all income as wages, which can give a larger worker credit in
+the models that have one.
 
 ### Table S1, report page 43: Self-employed
 
