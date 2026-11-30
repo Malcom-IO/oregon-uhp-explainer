@@ -44,6 +44,32 @@ npmjs.com is set to this repository's `release.yml`. No npm token is stored. A s
 version is not public: approve it on the package's page on npmjs.com, or with
 `npm stage list oregon-uhp-explainer` and `npm stage approve <id>`, which ask for
 two-factor authentication. Until then `npm install` keeps getting the previous version.
+npm first runs an automated review of the staged version, shown as "Validating" on the
+package's Versions tab; approve it once it shows "Staged".
+
+A trusted publisher must be used within its validation window, about two days after it
+is created ("Pending validation" on the package's Settings page). One that is never used
+expires, and the staging step then fails with `E401`, "your authentication token seems
+to be invalid". Delete the expired one and add it again: GitHub Actions, organization
+`Malcom-IO`, repository `oregon-uhp-explainer`, workflow `release.yml`, no environment,
+and neither "Allow npm publish" nor "Allow npm dist-tag", so the workflow can only stage.
+
+## If a release fails partway
+
+The workflow publishes the GitHub Release before it stages the npm package. If a step
+fails after the Release exists, re-running the failed job stops at "Publish the
+release", because the Release is already there. To recover without a new version:
+
+1. Fix the cause.
+2. Delete the GitHub Release, not the tag: `gh release delete v<version> --yes`.
+3. Re-run the failed job from the run's page on the Actions tab, or with
+   `gh run rerun <run-id> --failed`. It rebuilds from the same tag, publishes the
+   Release again and stages the package.
+4. Approve the staged version on npmjs.com.
+
+The rebuilt library files and npm package are the same as before, since they come from
+the same tag. The PDF and the site ZIP may differ byte for byte, so `SHA256SUMS` may
+change.
 
 A release cannot be quietly changed afterward, on GitHub or on npm: fix a mistake with a
 new patch version.
