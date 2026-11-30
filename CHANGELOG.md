@@ -4,9 +4,9 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
-## Unreleased
+## 0.2.0 · October 2026 drafts
 
-Still built on the October 2026 drafts. **No figure has changed:** the data in
+Released November 30, 2026. Still built on the October 2026 drafts. **No figure has changed:** the data in
 `src/model/` is unchanged since 0.1.0, and the tests still reproduce the Board's worked
 examples as before. The calculator gained an optional wages field (#9); left blank, it
 gives the same results as 0.1.0. Planned work is in
