@@ -19,9 +19,9 @@ release has:
 1. Pick the number. A change of source snapshot (new Board documents, new numbers) is
    a minor version before 1.0 (0.1.0 to 0.2.0); a fix that changes no figure is a
    patch (0.1.0 to 0.1.1).
-2. Set it in `package.json` and in `CITATION.cff` (`version` and `date-released`), and
-   add a `## <version> · <snapshot>` entry at the top of `CHANGELOG.md`.
-   `npm test` fails until the three agree.
+2. Set it in `package.json`, in `CITATION.cff` (`version` and `date-released`) and in
+   the README's citation line, and add a `## <version> · <snapshot>` entry at the top of
+   `CHANGELOG.md`. `npm test` fails until they all agree.
 3. Check the files locally:
 
    ```sh
