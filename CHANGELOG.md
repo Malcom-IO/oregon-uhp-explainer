@@ -4,6 +4,16 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
+## Unreleased
+
+### New
+
+- **The demo shows the whole explainer page, not only the calculator** (#25). Two new
+  examples on `demo/`: the explainer in an iframe, with no script on the host page, and
+  the explainer placed with `explainerHtml`, with buttons for the default colors in
+  light and dark, sample host colors, and the same without glows; the CSS behind the
+  sample is shown beside it. The calculator examples list the current color properties.
+
 ## 0.3.0 · October 2026 drafts
 
 Released November 30, 2026. Still built on the October 2026 drafts. **No figure has
