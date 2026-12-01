@@ -8,6 +8,9 @@
  * or above it and both follow; unset ones keep these defaults. A host that
  * sets its own colors should also set data-uhp-theme="light" or "dark" on
  * .uhp-page, so the reader's system setting does not swap in the other set.
+ *
+ * The page adds its own color roles (good, caution, info, the step hues and
+ * the glow strength), set the same way and documented in docs/reuse.md.
  */
 .uhp-page {
   color-scheme: light;
@@ -26,11 +29,20 @@
   --_series-3: var(--uhp-series-3, #21715c);
   --_series-4: var(--uhp-series-4, #835196);
   --_series-5: var(--uhp-series-5, #855c0b);
+  --_good: var(--uhp-good, #18703a);
+  --_caution: var(--uhp-caution, #8f5600);
+  --_info: var(--uhp-info, #1a5fb4);
+  --_step-3: var(--uhp-step-3, #0e7468);
   background: var(--_surface);
   color: var(--_ink);
   --_mono: var(--uhp-font-mono, ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace);
   /* The shade of a cell that costs less than today: a tint of the accent, so it follows the theme. */
   --_less: var(--uhp-less, color-mix(in srgb, var(--_accent) 12%, transparent));
+  /* Steps 1 and 2 default to the good and info roles; step 3 has its own hue above. */
+  --_step-1: var(--uhp-step-1, var(--_good));
+  --_step-2: var(--uhp-step-2, var(--_info));
+  /* How strong the soft corner washes are: 1 as designed, 0 for none. */
+  --_glow: var(--uhp-glow, 1);
   font: 400 1em/1.65 var(--uhp-font, system-ui, sans-serif);
   text-align: start;
   overflow-wrap: anywhere;
@@ -56,6 +68,10 @@
     --_series-3: var(--uhp-series-3, #72d5b0);
     --_series-4: var(--uhp-series-4, #d5aaf1);
     --_series-5: var(--uhp-series-5, #e8c075);
+    --_good: var(--uhp-good, #6fcf8e);
+    --_caution: var(--uhp-caution, #f2b45c);
+    --_info: var(--uhp-info, #8ab8ff);
+    --_step-3: var(--uhp-step-3, #5ccfc0);
   }
 }
 
@@ -76,6 +92,10 @@
   --_series-3: var(--uhp-series-3, #72d5b0);
   --_series-4: var(--uhp-series-4, #d5aaf1);
   --_series-5: var(--uhp-series-5, #e8c075);
+  --_good: var(--uhp-good, #6fcf8e);
+  --_caution: var(--uhp-caution, #f2b45c);
+  --_info: var(--uhp-info, #8ab8ff);
+  --_step-3: var(--uhp-step-3, #5ccfc0);
 }
 
 .uhp-page *:where(:not(.oregon-uhp, .oregon-uhp *)) { box-sizing: border-box; }
@@ -238,7 +258,7 @@
 .uhp-page .xp-hero {
   padding-block: clamp(2.5em, 8vw, 5em) clamp(2em, 5vw, 3.5em);
   background:
-    radial-gradient(110% 80% at 85% 0%, color-mix(in srgb, var(--_accent) 9%, transparent), transparent 60%),
+    radial-gradient(110% 80% at 85% 0%, color-mix(in srgb, var(--_accent) calc(9% * var(--_glow)), transparent), transparent 60%),
     var(--_surface);
 }
 .uhp-page .xp-hero-grid { display: grid; gap: 2em; }
@@ -365,8 +385,9 @@
 }
 @media (min-width: 36em) { .uhp-page .xp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 62em) { .uhp-page .xp-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Settled facts keep the neutral accent (one of them is new taxes); what is not decided is caution. */
 .uhp-page .xp-fact { padding: 1.4em 1.5em; border-block-start: 3px solid var(--_accent); background: var(--_paper); }
-.uhp-page .xp-fact-open { border-block-start-color: var(--_control-line); }
+.uhp-page .xp-fact-open { border-block-start-color: var(--_caution); }
 .uhp-page .xp-fact h3 {
   margin-block-end: .5em;
   color: var(--_muted);
@@ -482,6 +503,44 @@
 .uhp-page .xp-step-fig { font-family: var(--_mono); font-size: 1.75em; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
 .uhp-page .xp-step-unit { color: var(--_muted); font-size: .85em; margin-block-end: .6em; }
 .uhp-page .xp-step-text { color: var(--_muted); font-size: .925em; line-height: 1.45; margin-block-start: .25em; }
+
+/* ---------------------------------------------------------- color roles */
+/* A role class names what a group of cards means; the cards below read its color as
+   --_role. Words and marks always carry the same meaning, so color is never the only signal. */
+.uhp-page .xp-good { --_role: var(--_good); }
+.uhp-page .xp-caution { --_role: var(--_caution); }
+.uhp-page .xp-info { --_role: var(--_info); }
+.uhp-page .xp-band:is(.xp-good, .xp-caution, .xp-info) { color: var(--_role); }
+.uhp-page .xp-band:is(.xp-good, .xp-caution, .xp-info)::before {
+  content: "";
+  flex: none;
+  inline-size: .6em;
+  block-size: .6em;
+  border-radius: 50%;
+  background: currentColor;
+}
+.uhp-page :is(.xp-pairs, .xp-open):is(.xp-good, .xp-caution, .xp-info) li,
+.uhp-page .xp-callout:is(.xp-good, .xp-caution, .xp-info) { border-inline-start-color: var(--_role); }
+/* A check on what the plan would cover, never on a claim about what it would do. */
+.uhp-page .xp-pairs.xp-ticked li > strong::before { content: '\2713\00a0'; content: '\2713\00a0' / ''; color: var(--_role); }
+.uhp-page .xp-pill:is(.xp-good, .xp-caution, .xp-info) {
+  border-color: var(--_role);
+  background: color-mix(in srgb, var(--_role) 12%, var(--_paper));
+  color: var(--_role);
+}
+
+/* Glow cards: a tinted edge on top and a soft wash from one corner, in the card's role. */
+.uhp-page .xp-steps li:nth-child(1) { --_role: var(--_step-1); }
+.uhp-page .xp-steps li:nth-child(2) { --_role: var(--_step-2); }
+.uhp-page .xp-steps li:nth-child(3) { --_role: var(--_step-3); }
+.uhp-page :is(.xp-steps li, .xp-sq.xp-caution > *) {
+  border-color: color-mix(in srgb, var(--_role) calc(30% * var(--_glow)), var(--_line));
+  border-block-start: 3px solid var(--_role);
+  background:
+    radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--_role) calc(10% * var(--_glow)), transparent), transparent 65%),
+    var(--_paper);
+}
+.uhp-page .xp-sq.xp-caution .xp-track > span, .uhp-page .xp-sq.xp-caution .xp-sq-dots .xp-on { background: var(--_role); border-color: var(--_role); }
 
 /* ------------------------------------------------------- figures, bars */
 .uhp-page .xp-figure { margin-block: 1.5em; padding: 1.25em 1.25em 1em; border: 1px solid var(--_line); border-radius: .75em; background: var(--_paper); }
@@ -624,7 +683,7 @@
   border-block-start: 3px solid var(--_accent);
   border-radius: 1em;
   background:
-    radial-gradient(85% 130% at 100% 0%, color-mix(in srgb, var(--_accent) 8%, transparent), transparent 65%),
+    radial-gradient(85% 130% at 100% 0%, color-mix(in srgb, var(--_accent) calc(8% * var(--_glow)), transparent), transparent 65%),
     var(--_paper);
 }
 .uhp-page .xp-est-name { font-size: 1.2em; font-weight: 650; margin: 0; }
@@ -710,6 +769,10 @@
     --_series-3: var(--uhp-series-3, #21715c);
     --_series-4: var(--uhp-series-4, #835196);
     --_series-5: var(--uhp-series-5, #855c0b);
+    --_good: var(--uhp-good, #18703a);
+    --_caution: var(--uhp-caution, #8f5600);
+    --_info: var(--uhp-info, #1a5fb4);
+    --_step-3: var(--uhp-step-3, #0e7468);
   }
   .uhp-page .xp-jump, .uhp-page .xp-picker, .uhp-page .xp-skip, .uhp-page .xp-bar { display: none; }
   .uhp-page .xp-hero { background: none; }

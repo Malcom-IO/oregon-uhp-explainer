@@ -18,6 +18,28 @@ function figuresIn(html: string): { key: string; text: string }[] {
   return [...html.matchAll(FIGURE)].map(([, key, text]) => ({ key, text }));
 }
 
+function channels(hex: string): number[] {
+  const full = hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex;
+  return [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = channels(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** WCAG 2 contrast ratio. */
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+/** color-mix(in srgb, a share, b), as a hex. */
+function mix(a: string, b: string, share: number): string {
+  const [x, y] = [channels(a), channels(b)];
+  return `#${x.map((c, i) => Math.round((c * share + y[i]! * (1 - share)) * 255).toString(16).padStart(2, '0')).join('')}`;
+}
+
 describe('figures in the prose', () => {
   const found = figuresIn(page);
 
@@ -320,11 +342,58 @@ describe('the stylesheet', () => {
   });
 
   it('uses the calculator’s color properties with the same defaults', () => {
-    const tokens = (source: string) => [...source.matchAll(/--_[\w-]+: var\(--uhp-[\w-]+, #[0-9a-f]+\);/g)].map((m) => m[0]);
+    const tokens = (source: string) => [...source.matchAll(/--_[\w-]+: var\(--uhp-[\w-]+, #[0-9a-f]+\);/g)]
+      .map((m) => m[0])
+      .filter((token) => !ROLE.test(token));
     expect(tokens(css)).toEqual(tokens(widgetCss));
     // Fifteen properties, four times: light, dark by system setting, dark by attribute, and light again for print.
     expect(tokens(css)).toHaveLength(60);
     expect(tokens(css).slice(45)).toEqual(tokens(css).slice(0, 15));
+  });
+
+  /** The page's own color roles, which the calculator does not use. */
+  const ROLE = /^--_(good|caution|info|step-3):/;
+
+  /** Each themed block's hex defaults, in source order: light, dark, dark, light for print. */
+  function themeBlocks(): Record<string, string>[] {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const blocks = [...bare.matchAll(/\{([^{}]*--_surface:[^{}]*)\}/g)].map(([, body]) =>
+      Object.fromEntries([...body.matchAll(/--_([\w-]+): var\(--uhp-[\w-]+, (#[0-9a-f]{6}|#[0-9a-f]{3})\);/g)].map(([, name, hex]) => [name, hex])));
+    return blocks;
+  }
+
+  it('gives every color role a default in each theme, the same for print as on screen', () => {
+    const blocks = themeBlocks();
+    expect(blocks).toHaveLength(4);
+    for (const block of blocks) {
+      for (const role of ['good', 'caution', 'info', 'step-3']) expect(block).toHaveProperty([role]);
+    }
+    expect(blocks[1]).toEqual(blocks[2]);
+    expect(blocks[3]).toEqual(blocks[0]);
+    expect(css).toContain('--_step-1: var(--uhp-step-1, var(--_good));');
+    expect(css).toContain('--_step-2: var(--uhp-step-2, var(--_info));');
+    expect(css).toContain('--_glow: var(--uhp-glow, 1);');
+  });
+
+  it('flags a color pair below the contrast it needs', () => {
+    // Known-true controls: #767676 on white is the classic 4.54:1 pass, #777 the 4.48:1 fail.
+    expect(contrast('#767676', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#777777', '#ffffff')).toBeLessThan(4.5);
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
+  });
+
+  it.each([['light', 0], ['dark', 1]] as const)('keeps role colors readable as text in the %s theme', (_theme, index) => {
+    const block = themeBlocks()[index]!;
+    // Steps 1 and 2 default to good and info, so the four hex roles cover all six.
+    for (const role of ['good', 'caution', 'info', 'step-3']) {
+      const color = block[role]!;
+      for (const ground of ['surface', 'paper', 'status']) {
+        expect({ role, ground, ratio: contrast(color, block[ground]!) >= 4.5 }).toEqual({ role, ground, ratio: true });
+      }
+      // A pill: role text on a 12% tint of the role over paper.
+      const pill = mix(color, block['paper']!, 0.12);
+      expect({ role, ground: 'pill', ratio: contrast(color, pill) >= 4.5 }).toEqual({ role, ground: 'pill', ratio: true });
+    }
   });
 });
 

@@ -154,6 +154,24 @@ your column flush with the text around it. If you set colors, also pass `theme: 
 the reader's system setting does not swap in the other defaults, and check the
 contrast of what you choose. `demo/` shows an example.
 
+The explainer page also gives its cards colors by what they mean. Each role is one
+property; words and marks carry the same meaning, so the page still reads if you set
+them all to one color:
+
+| Property | Used for | Light | Dark |
+|---|---|---|---|
+| `--uhp-good` | What the plan would cover: the "Covered" list, "Kept" and "You would be covered" | `#18703a` | `#6fcf8e` |
+| `--uhp-caution` | Limits and what is not decided: "Limits worth knowing", open questions, the employer and provider notes, "Your employer decides", the short version's three facts that are not settled, and the costs of the current system in "If nothing changes" | `#8f5600` | `#f2b45c` |
+| `--uhp-info` | Coverage that is replaced or stays ("Likely replaced", "Stays"), and what the board says the plan would fix | `#1a5fb4` | `#8ab8ff` |
+| `--uhp-step-1` to `--uhp-step-3` | The three sign-up steps | good, info, `#0e7468` | good, info, `#5ccfc0` |
+| `--uhp-glow` | How strong the soft corner glow is, on the sign-up steps, the status-quo cards, the estimate cards and the top of the page: a plain number, `1` as designed, `0` for none, anything between to soften it | `1` | `1` |
+
+Each role color is used as text on `--uhp-surface`, `--uhp-paper` and `--uhp-status`,
+and on a 12% tint of itself over `--uhp-paper` (the labels on coverage cards). The
+defaults meet 4.5:1 contrast in each of those places, in both themes; if you set your
+own, check the same pairs. Tints, glows and tinted borders are mixed from these
+colors, so they follow whatever you set.
+
 ## How it fits into a host page
 
 Every style rule is scoped under the `.oregon-uhp` class and every inner class
