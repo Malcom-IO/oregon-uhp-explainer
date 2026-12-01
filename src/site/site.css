@@ -685,7 +685,8 @@
 /* ------------------------------------------------------ statewide math */
 .uhp-page .xp-est { margin-block: 1.75em; gap: 1.25em; }
 @media (min-width: 62em) { .uhp-page .xp-est { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.uhp-page .xp-est-card {
+/* Inside .xp-est, so it outranks the shared card rule above (whose :is() counts as .xp-steps li). */
+.uhp-page .xp-est .xp-est-card {
   padding: 1.6em 1.75em;
   border-block-start: 3px solid var(--_edge);
   border-radius: 1em;

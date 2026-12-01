@@ -10,6 +10,7 @@ import { figures } from './figures';
 import { enhance, themeFrom } from './enhance';
 import css from './site.css?raw';
 import widgetCss from '../widget/widget.css?raw';
+import reuseDoc from '../../docs/reuse.md?raw';
 
 /** Every keyed figure in the page: `<span data-fig="key">text</span>`. */
 const FIGURE = /<span data-fig="([^"]*)">([^<]*)<\/span>/g;
@@ -17,6 +18,23 @@ const FIGURE = /<span data-fig="([^"]*)">([^<]*)<\/span>/g;
 function figuresIn(html: string): { key: string; text: string }[] {
   return [...html.matchAll(FIGURE)].map(([, key, text]) => ({ key, text }));
 }
+
+/** The CSS named colors (transparent and currentColor are not a color choice). */
+const NAMED_COLORS = ('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown '
+  + 'burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod '
+  + 'darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen '
+  + 'darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue '
+  + 'firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew '
+  + 'hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan '
+  + 'lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray '
+  + 'lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid '
+  + 'mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream '
+  + 'mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen '
+  + 'paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown '
+  + 'royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow '
+  + 'springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen '
+  + 'canvas canvastext linktext visitedtext activetext buttonface buttontext buttonborder field fieldtext highlight '
+  + 'highlighttext selecteditem selecteditemtext mark marktext graytext accentcolor accentcolortext').split(' ');
 
 function channels(hex: string): number[] {
   const full = hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex;
@@ -377,16 +395,26 @@ describe('the stylesheet', () => {
     expect(css).toContain('--_link: var(--uhp-link, var(--_accent));');
     expect(css).toContain('--_edge: var(--uhp-edge, var(--_accent));');
     expect(css).toContain('--_band: var(--uhp-band, var(--_status));');
+    // The estimate cards' own rule must outrank the shared card rule, or their edge and glow never paint.
+    expect(css).toContain('.uhp-page .xp-est .xp-est-card {');
     expect(widgetCss).toContain('--_shadow: var(--uhp-shadow, rgb(0 0 0 / 25%));');
     // The boxes under the title read the callout property, not the status color directly.
     expect(css).toMatch(/\.uhp-page \.xp-status, \.uhp-page \.xp-notice, \.uhp-page \.xp-callout \{[^}]*background: var\(--_callout\);/);
   });
 
   it('has no color a host cannot set: every literal is the fallback of a --uhp-* property', () => {
-    const literal = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black)\b(?!-)/;
-    // Known-true control: a planted hard-coded shadow is caught.
-    expect(literal.test('box-shadow: 0 1em 2em rgb(0 0 0 / 20%);')).toBe(true);
-    expect(literal.test('white-space: nowrap;')).toBe(false);
+    const literal = new RegExp(
+      String.raw`#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|device-cmyk)\(|(?<![\w.-])(?:${NAMED_COLORS.join('|')})\b(?![-(])`,
+      'i',
+    );
+    // Known-true controls: each planted hard-coded color is caught; ordinary words are not.
+    for (const planted of ['box-shadow: 0 1em 2em rgb(0 0 0 / 20%);', 'color: rebeccapurple;', 'color: RGB(33 18 210);',
+      'color: color(display-p3 .6 .1 .2);', 'border-color: #ABC;', 'background: White;']) {
+      expect({ planted, caught: literal.test(planted) }).toEqual({ planted, caught: true });
+    }
+    for (const fine of ['white-space: nowrap;', 'background: transparent;', 'stroke: currentColor;', 'color-mix(in srgb, var(--_x) 8%, transparent)', 'fill: none;', '.uhp-page .xp-mark { color: var(--_muted); }']) {
+      expect({ fine, caught: literal.test(fine) }).toEqual({ fine, caught: false });
+    }
     for (const [name, source] of [['site.css', css], ['widget.css', widgetCss], ['compare.css', compareCss]] as const) {
       const stray = source
         .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -395,6 +423,12 @@ describe('the stylesheet', () => {
         .filter((line) => literal.test(line));
       expect({ name, stray }).toEqual({ name, stray: [] });
     }
+  });
+
+  it('documents every --uhp-* property the styles read', () => {
+    const used = new Set([css, widgetCss, compareCss].flatMap((source) => [...source.matchAll(/var\((--uhp-[\w-]+)/g)].map((m) => m[1]!)));
+    expect(used.size).toBeGreaterThan(25);
+    expect([...used].filter((name) => !reuseDoc.includes(`\`${name}`) && !/^--uhp-(series-[2-4]|step-2)$/.test(name))).toEqual([]);
   });
 
   it('flags a color pair below the contrast it needs', () => {
