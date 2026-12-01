@@ -7,9 +7,12 @@ import { EmployerKind, MODELS, contribution, employerRate } from './uhp-model';
  *
  * The households are our choice, but nothing about them is invented: what each
  * pays today, and how much of its income is wages, come from the board's own
- * examples (report Tables S1, S2 and S4) or from Appendix FR Figures AFR4Fb
- * (household of one) and AFR4Fc (household of four). Above the appendix's top
- * income of $400,000 we hold its last status-quo figure.
+ * examples (final report Tables R11, R12 and R14) or from the Expenditure and
+ * Revenue Technical Memo, Figures TFR4Fb (household of one) and TFR4Fc
+ * (household of four). The October drafts called these Tables S1, S2 and S4 and
+ * Appendix FR Figures AFR4Fb and AFR4Fc; the figures used here are the same in
+ * both. Above the memo's top income of $400,000 we hold its last status-quo
+ * figure.
  */
 export interface HouseholdExample {
   who: string;
@@ -22,15 +25,16 @@ export interface HouseholdExample {
   employer: EmployerKind;
   /** What the household pays for health care today, per year, per `source`. */
   now: number;
-  source: 'S1' | 'S2' | 'S4' | 'AFR4Fb' | 'AFR4Fc';
+  source: 'R11' | 'R12' | 'R14' | 'TFR4Fb' | 'TFR4Fc';
 }
 
 /**
- * The payroll rate the board's Table S2 uses for its private employer (an $8.5
- * million payroll, rounded to 9%). It sets the worker credit in the private rows.
+ * The payroll rate the board's Table R12 employer payments work out to for its
+ * private employer (an $8.5 million payroll, 9% of wages). It sets the worker
+ * credit in the private rows.
  */
 export const BOARD_PRIVATE_RATE = 0.09;
-/** Status-quo cost of a family of four buying its own plan, AFR4Fc, $130,000 and up. */
+/** Status-quo cost of a family of four buying its own plan, TFR4Fc, $130,000 and up. */
 const FAMILY_MARKET = 22_871;
 
 export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
@@ -42,7 +46,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 42_300,
     employer: 'private',
     now: 2_150,
-    source: 'AFR4Fb',
+    source: 'TFR4Fb',
   },
   {
     who: 'Single public employee',
@@ -52,7 +56,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 73_300,
     employer: 'public',
     now: 940,
-    source: 'AFR4Fb',
+    source: 'TFR4Fb',
   },
   {
     who: 'Self-employed, buys own plan',
@@ -62,7 +66,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 0,
     employer: 'none',
     now: 6_900,
-    source: 'S1',
+    source: 'R11',
   },
   {
     who: 'Couple, private employer',
@@ -72,7 +76,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 80_000,
     employer: 'private',
     now: 4_700,
-    source: 'S2',
+    source: 'R12',
   },
   {
     who: 'Retired couple on Medicare',
@@ -82,7 +86,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 0,
     employer: 'none',
     now: 9_600,
-    source: 'S4',
+    source: 'R14',
   },
   {
     who: 'Family of four, private employer',
@@ -92,7 +96,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 65_000,
     employer: 'private',
     now: 10_000,
-    source: 'AFR4Fc',
+    source: 'TFR4Fc',
   },
   {
     who: 'Family of four, private employer',
@@ -102,7 +106,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 99_000,
     employer: 'private',
     now: 10_000,
-    source: 'AFR4Fc',
+    source: 'TFR4Fc',
   },
   {
     who: 'Family of four, public employer',
@@ -112,7 +116,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 99_000,
     employer: 'public',
     now: 4_000,
-    source: 'AFR4Fc',
+    source: 'TFR4Fc',
   },
   {
     who: 'Family of four, private employer',
@@ -122,7 +126,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 180_000,
     employer: 'private',
     now: 10_000,
-    source: 'AFR4Fc',
+    source: 'TFR4Fc',
   },
   {
     who: 'Family of four, self-employed',
@@ -132,7 +136,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 0,
     employer: 'none',
     now: FAMILY_MARKET,
-    source: 'AFR4Fc',
+    source: 'TFR4Fc',
   },
   {
     who: 'Family of four, self-employed',
@@ -142,7 +146,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 0,
     employer: 'none',
     now: FAMILY_MARKET,
-    source: 'AFR4Fc',
+    source: 'TFR4Fc',
   },
   {
     who: 'Family of four, self-employed',
@@ -152,7 +156,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     wages: 0,
     employer: 'none',
     now: FAMILY_MARKET,
-    source: 'AFR4Fc',
+    source: 'TFR4Fc',
   },
 ];
 

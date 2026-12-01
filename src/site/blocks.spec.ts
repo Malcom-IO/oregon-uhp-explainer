@@ -47,7 +47,11 @@ function compared(value: number, now: number, slack: number): string {
 describe('markers', () => {
   it('has a renderer for every marker in the pages, and a marker for every renderer', () => {
     // Each page uses a marker once; together they use every renderer.
-    for (const html of [page, comparePage]) expect(new Set(markers(html)).size).toBe(markers(html).length);
+    // The snapshot's name is the one marker a page may repeat: it is a few words inside a sentence.
+    for (const html of [page, comparePage]) {
+      const used = markers(html).filter((name) => name !== 'snapshot-name');
+      expect(new Set(used).size).toBe(used.length);
+    }
     const inPages = new Set([...markers(page), ...markers(comparePage)]);
     expect([...inPages].sort()).toEqual(Object.keys(blocks).sort());
   });
@@ -175,11 +179,11 @@ describe('households', () => {
     expect(bodyRows(table).map((cells) => cells.slice(2))).toEqual(HOUSEHOLD_ROWS.map((row) =>
       row.models.map((v) => compared(v, row.now, 0.5)),
     ));
-    // The couple of Table S2, to the dollar, with its wages, payroll and source.
+    // The couple of Table R12, to the dollar, with its wages, payroll and source.
     expect(bodyRows(table)[3]).toEqual([
       'Couple, private employer, $85,0002 people, the median for two'
         + 'Wages $80,000; employer payroll $8.5 million, 9% tax',
-      '$4,700Source: Table S2', '↓Less than today: $2,032', '↓Less than today: $1,427', '↓Less than today: $3,208',
+      '$4,700Source: Table R12', '↓Less than today: $2,032', '↓Less than today: $1,427', '↓Less than today: $3,208',
       '↓Less than today: $557', '↓Less than today: $2,263',
     ]);
   });
@@ -187,14 +191,14 @@ describe('households', () => {
   it('shows the wages each employee row assumes, and where its cost today comes from', () => {
     const rows = [...render('households-table').querySelectorAll('tbody tr')];
     // Pinned, not derived from the data, so a wrong source in uhp-households.ts fails here.
-    // Checked against the report (Tables S1, S2, S4) and Appendix FR (pp. 38, 40).
+    // Checked against the report (Tables R11, R12, R14) and the technical memo (pp. 40, 42).
     const sources = [
-      'Figure AFR4Fb', 'Figure AFR4Fb', 'Table S1', 'Table S2', 'Table S4',
-      'Figure AFR4Fc', 'Figure AFR4Fc', 'Figure AFR4Fc', 'Figure AFR4Fc',
-      'Figure AFR4Fc', 'Figure AFR4Fc, $400,000 row', 'Figure AFR4Fc, $400,000 row',
+      'Figure TFR4Fb', 'Figure TFR4Fb', 'Table R11', 'Table R12', 'Table R14',
+      'Figure TFR4Fc', 'Figure TFR4Fc', 'Figure TFR4Fc', 'Figure TFR4Fc',
+      'Figure TFR4Fc', 'Figure TFR4Fc, $400,000 row', 'Figure TFR4Fc, $400,000 row',
     ];
-    // The wages each employee row shows, pinned too: Appendix FR Figure AFR4Fb (p. 38) at $45,000
-    // and $80,000, report Table S2 for the couple ($7,200 at 9%), Figure AFR4Fc (p. 40) for the families.
+    // The wages each employee row shows, pinned too: the memo's Figure TFR4Fb (p. 40) at $45,000
+    // and $80,000, report Table R12 for the couple ($7,200 at 9%), Figure TFR4Fc (p. 42) for the families.
     const wagesShown = [42_300, 73_300, 0, 80_000, 0, 65_000, 99_000, 99_000, 180_000, 0, 0, 0];
     expect(HOUSEHOLD_EXAMPLES.map((h) => h.wages)).toEqual(wagesShown);
     expect(rows).toHaveLength(sources.length);
@@ -281,7 +285,7 @@ describe('households', () => {
         s.rows.map((row) => [usd(row.income), usd(row.now), ...row.models.map((v) => compared(v, row.now, 0))]),
       );
     });
-    // Table S1 at $90,000, with the cell the report prints as $3,699.
+    // Table R11 at $90,000, with the cell the report prints as $3,699.
     expect(bodyRows(examples[0].querySelector('table')!)[2]).toEqual([
       '$90,000', '$6,900', '↑More than today: $7,841', '↑More than today: $6,999', '↓Less than today: $4,466',
       '↓Less than today: $6,462', '↓Less than today: $3,699',

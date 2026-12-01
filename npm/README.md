@@ -3,7 +3,7 @@
 Code from the [Oregon Universal Health Plan explainer](https://malcom-io.github.io/oregon-uhp-explainer/),
 starting with its household and employer calculator: what a household or an employer
 would pay under each of the five financing models in the Universal Health Plan
-Governance Board's draft report, beside what they pay today.
+Governance Board's December 2026 final report, beside what they pay today.
 
 **Unofficial.** Not published, reviewed or endorsed by the Board or the State of Oregon.
 Each version names the Board documents its numbers come from; see the
@@ -57,8 +57,8 @@ license comments into a separate file (Angular's `3rdpartylicenses.txt`, for exa
 publish that file with your site. If you publish results,
 please cite the project and its source snapshot:
 
-> Oregon Universal Health Plan explainer and calculator (unofficial), October 2026
-> drafts snapshot. https://github.com/Malcom-IO/oregon-uhp-explainer
+> Oregon Universal Health Plan explainer and calculator (unofficial), December 2026
+> final report snapshot. https://github.com/Malcom-IO/oregon-uhp-explainer
 
 Report a wrong number or an unfair description in the
 [issues](https://github.com/Malcom-IO/oregon-uhp-explainer/issues).

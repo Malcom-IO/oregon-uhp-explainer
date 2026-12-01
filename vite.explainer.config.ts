@@ -29,7 +29,12 @@ export default defineConfig({
       if (id !== `\0${PAGE}`) return null;
       const blocks = await runnerImport<typeof import('./src/site/blocks')>(file('./src/site/blocks.ts'));
       const fragment = await runnerImport<typeof import('./src/site/fragment')>(file('./src/site/fragment.ts'));
-      const element = fragment.module.pageElement(blocks.module.renderBlocks(readFileSync(file('./index.html'), 'utf8')));
+      const edition = await runnerImport<typeof import('./src/edition')>(file('./src/edition.ts'));
+      const { version } = JSON.parse(readFileSync(file('./package.json'), 'utf8')) as { version: string };
+      // A release build sets UHP_SOURCE_REF to its tag: the page then links to its own version's files and PDF.
+      const ref = edition.module.sourceRef(process.env['UHP_SOURCE_REF']);
+      const built = blocks.module.renderBlocks(readFileSync(file('./index.html'), 'utf8'), { sourceRef: ref });
+      const element = fragment.module.pageElement(built, { version, ref });
       return `export default ${JSON.stringify(element)};`;
     },
     closeBundle() {

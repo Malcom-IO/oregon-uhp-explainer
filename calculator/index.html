@@ -5,10 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>Oregon Universal Health Plan calculator (unofficial)</title>
-    <style>body { margin: 0; }</style>
+    <style>
+      body { margin: 0; }
+      .fallback { max-inline-size: 40em; margin: 0 auto; padding: 1.5em 1em; font: 1em/1.5 system-ui, sans-serif; }
+    </style>
   </head>
   <body>
-    <main id="calculator"></main>
+    <main id="calculator">
+      <!--
+        Shown until the calculator's script replaces it: with scripts off, while the script
+        loads, and if it fails to load or to start (src/widget/standalone.ts).
+      -->
+      <div class="fallback">
+        <h1>Oregon Universal Health Plan calculator (unofficial)</h1>
+        <p>
+          This page estimates what a household or an employer would pay under the five financing models in the Board's final report for Oregon's proposed Universal Health Plan. The calculator
+          needs JavaScript and appears here once it loads.
+        </p>
+        <noscript>
+          <p>JavaScript is turned off or not available in this browser, so the calculator cannot run.</p>
+        </noscript>
+        <p data-uhp-failed hidden></p>
+        <p>
+          These need no JavaScript: the explainer's
+          <a href="../#households">example households</a> and
+          <a href="../#examples">the Board's own examples</a>.
+        </p>
+      </div>
+    </main>
     <script type="module" src="/src/widget/standalone.ts"></script>
   </body>
 </html>

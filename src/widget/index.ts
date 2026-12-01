@@ -17,12 +17,21 @@ export interface WidgetOptions {
   initialHouseholdSize?: number;
   /** How the household is covered today. Sets the starting "what you pay now" from the Board's examples. */
   initialCoverage?: CoverageKind;
-  /** Overrides the employer the coverage choice implies. */
+  /**
+   * Overrides the employer the coverage choice implies. It counts as the reader's own choice:
+   * a later change of coverage leaves it alone.
+   */
   initialEmployer?: EmployerKind;
   initialPayroll?: number;
-  /** The part of the starting income that is wages. Left out, all income counts as wages. */
+  /**
+   * The part of the starting income that is wages. Left out, all income counts as wages.
+   * It may be more than the income, as in a year with a loss elsewhere.
+   */
   initialWages?: number;
-  /** Overrides the starting "what you pay now" the coverage choice implies. */
+  /**
+   * Overrides the starting "what you pay now" the coverage choice implies. It counts as the
+   * reader's own amount: a later change of coverage leaves it alone.
+   */
   initialCurrentCost?: number;
   /** `auto` follows the reader's system setting. A host with one fixed look should name it. */
   theme?: WidgetTheme;
@@ -72,8 +81,8 @@ interface Coverage {
 
 /**
  * The starting "what you pay now" for each kind of coverage. A couple insured
- * through a private employer (Table S2), a 45-year-old buying a silver plan
- * (Table S1, before subsidies run out) and a couple on Medicare (Table S4).
+ * through a private employer (Table R12), a 45-year-old buying a silver plan
+ * (Table R11, before subsidies run out) and a couple on Medicare (Table R14).
  */
 const COVERAGES: readonly Coverage[] = [
   { kind: 'employer', typical: boardToday('private'), employer: 'private' },
@@ -83,7 +92,7 @@ const COVERAGES: readonly Coverage[] = [
   { kind: 'none', typical: 0, employer: 'none' },
 ];
 
-/** The Board's example employer: a private payroll of $8.5 million (report p. 43, Table S2). */
+/** The Board's example employer: a private payroll of $8.5 million (report p. 41, Table R12). */
 export const DEFAULT_PAYROLL = 8_500_000;
 /** The example the employer calculator opens with, labeled as an example beside it. */
 export const DEFAULT_BUSINESS_PAYROLL = 1_100_000;
@@ -129,8 +138,6 @@ interface MoneyFieldOptions {
   requiredPrompt?: string;
   /** Zero is not an answer for this field. */
   positive?: boolean;
-  /** The largest acceptable amount, read when the field is, and the message for one above it. */
-  atMost?: { limit: () => number | undefined; prompt: string };
 }
 
 /**
@@ -156,17 +163,20 @@ function moneyField(doc: Document, id: string, label: string, options: MoneyFiel
   error.id = `${id}-error`;
   const description = element(doc, 'p', options.hint ?? '', 'uhp-hint');
   description.hidden = !options.hint;
+  // A remark on an amount the field accepts, shown only while it applies.
+  const remark = element(doc, 'p', undefined, 'uhp-hint uhp-field-note');
+  remark.hidden = true;
+  remark.id = `${id}-note`;
   const field = element(doc, 'div', undefined, 'uhp-field');
   const caption = element(doc, 'label', label);
   caption.htmlFor = id;
   description.id = `${id}-hint`;
-  field.append(caption, box, description, error);
+  field.append(caption, box, description, remark, error);
   let invalid = false;
   let message: string | undefined;
 
   function describe() {
-    const describedBy = [description.hidden ? undefined : description.id, error.hidden ? undefined : error.id]
-      .filter(Boolean).join(' ');
+    const describedBy = [description, remark, error].filter(node => !node.hidden).map(node => node.id).join(' ');
     if (describedBy) control.setAttribute('aria-describedby', describedBy);
     else control.removeAttribute('aria-describedby');
   }
@@ -185,6 +195,12 @@ function moneyField(doc: Document, id: string, label: string, options: MoneyFiel
       description.hidden = text === '';
       describe();
     },
+    /** A remark on the amount entered; an empty string takes it away. */
+    set note(text: string) {
+      setText(remark, text);
+      remark.hidden = text === '';
+      describe();
+    },
     set value(amount: number) {
       control.value = fieldAmount.format(amount);
     },
@@ -200,12 +216,9 @@ function moneyField(doc: Document, id: string, label: string, options: MoneyFiel
     read(): number | undefined {
       const value = control.disabled ? undefined : parseAmount(control.value);
       const zero = options.positive === true && value === 0;
-      const limit = options.atMost?.limit();
-      const over = value !== undefined && !Number.isNaN(value) && limit !== undefined && value > limit;
-      invalid = Number.isNaN(value) || zero || over;
+      invalid = Number.isNaN(value) || zero;
       message = undefined;
       if (zero) message = copy.positivePrompt;
-      else if (over) message = options.atMost!.prompt;
       else if (invalid) message = copy.amountPrompt;
       else if (value === undefined && control.required && !control.disabled) message = options.requiredPrompt;
 
@@ -301,7 +314,7 @@ function billCard(doc: Document, level: number, result: Bill, index: number, cur
   const name = element(doc, 'p', modelName(model.id, model.name), 'uhp-bill-name');
   const total = element(doc, 'p', dollars.format(result.household), 'uhp-bill-amount');
   total.append(element(doc, 'span', ` ${copy.perYear}`));
-  card.append(title, name, total);
+  card.append(title, name, element(doc, 'p', copy.billLabel, 'uhp-bill-label'), total);
   const line = verdict(result, currentCost, coverage);
   if (line) card.append(verdictLine(doc, line.text, line.tone));
   if (result.household < ZERO) {
@@ -407,10 +420,11 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   income.field.querySelector('.uhp-money')!.after(slider, incomeHint);
 
   const employers = EMPLOYERS.map(({ kind, label }) => ({ value: kind, label: employerLabel(kind, label) }));
-  const initialEmployer = EMPLOYERS.some(({ kind }) => kind === options.initialEmployer)
-    ? options.initialEmployer as EmployerKind
-    : coverage.employer;
-  const employer = select(doc, id('employer'), employers, initialEmployer);
+  // An employer the host names, or the reader picks, is the reader's own: the coverage choice
+  // stops setting it from then on. A person can buy their own plan and still earn wages.
+  let employerChosen = EMPLOYERS.some(({ kind }) => kind === options.initialEmployer);
+  const employer = select(doc, id('employer'), employers,
+    employerChosen ? options.initialEmployer as EmployerKind : coverage.employer);
   const payroll = moneyField(doc, id('payroll'), copy.payroll, {
     initial: amountOption(options.initialPayroll, true) ?? DEFAULT_PAYROLL,
     hint: copy.payrollHint,
@@ -420,25 +434,27 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   payroll.field.classList.add('uhp-subfield');
   const rateNote = element(doc, 'p', undefined, 'uhp-hint uhp-employer-note');
   rateNote.id = id('employer-note');
-  // Optional: left blank, all income counts as wages. It may not exceed the income, which
-  // updateHousehold reads first; reading the income field again would reset its description.
-  let incomeAmount: number | undefined = income.read();
-  const initialWages = amountOption(options.initialWages);
+  // Optional: left blank, all income counts as wages. Wages may be more than the income, as in
+  // a year with a loss elsewhere; updateHousehold then says how that is figured.
   const wages = moneyField(doc, id('wages'), copy.wages, {
-    // A starting value above the starting income is ignored, like any value the field would refuse.
-    initial: initialWages !== undefined && incomeAmount !== undefined && initialWages <= incomeAmount
-      ? initialWages : undefined,
+    initial: amountOption(options.initialWages),
     hint: copy.wagesHint,
-    atMost: { limit: () => incomeAmount, prompt: copy.wagesAboveIncome },
   });
   wages.field.classList.add('uhp-subfield');
   const employerField = labeled(doc, copy.wageSource, employer);
   employerField.append(payroll.field, rateNote, wages.field);
 
+  // True while the amount in the box is an example this calculator put there. An amount from
+  // the host or the reader is theirs, and a change of coverage does not replace it.
+  let costIsSample = amountOption(options.initialCurrentCost) === undefined;
   const currentCost = moneyField(doc, id('current-cost'), copy.currentCost, {
     initial: amountOption(options.initialCurrentCost) ?? coverage.typical,
     hint: coverageCopy[coverage.kind].hint(dollars.format(coverage.typical)),
   });
+  // Offered while the box holds some other amount, so the example is one click away, never forced.
+  const useSample = element(doc, 'button', undefined, 'uhp-sample');
+  useSample.type = 'button';
+  currentCost.field.append(useSample);
   inputs.append(labeled(doc, copy.coverage, coverageSelect), sizeField, income.field, employerField, currentCost.field);
 
   const results = element(doc, 'div', undefined, 'uhp-results');
@@ -472,6 +488,7 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
 
   let announcedNote: string | undefined;
   let announcedCoverage: string | undefined;
+  let announcedLoss: string | undefined;
 
   function updateHousehold(quiet = false) {
     for (const button of buttons) {
@@ -482,7 +499,6 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     setText(sizeHint, exemptionHint(householdSize));
 
     const amount = income.read();
-    incomeAmount = amount;
     if (amount !== undefined) slider.value = String(positionOf(amount));
     // The slider only reaches round amounts; announce the income the results use.
     slider.setAttribute('aria-valuetext', dollars.format(amount ?? incomeAt(slider.valueAsNumber)));
@@ -501,13 +517,19 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     const payrollAmount = payroll.read();
     const wagesAmount = wages.read();
     const baseline = currentCost.read();
+    setText(useSample, (coverage.typical > 0 ? copy.useBoardExample : copy.useZero)(dollars.format(coverage.typical)));
+    useSample.hidden = costIsSample || baseline === coverage.typical;
+    // Wages above income are accepted; the note says how the bill is figured then.
+    const lossNote = kind !== 'none' && amount !== undefined && wagesAmount !== undefined && wagesAmount > amount
+      ? copy.wagesAboveIncomeNote : undefined;
+    wages.note = lossNote ?? '';
     const note = coverageCopy[coverage.kind].note;
     coverageNote.replaceChildren();
     if (note) coverageNote.append(element(doc, 'strong', `${coverageCopy[coverage.kind].label}:`), ` ${note}`);
     coverageNote.hidden = !note;
     assumptions.hidden = coverage.kind !== 'employer' || kind === 'none';
 
-    // Wages that are not an amount, or more than the income, stop the results rather than being guessed at.
+    // Wages that are not an amount stop the results rather than being guessed at.
     const missing = amount === undefined || (needsPayroll && payrollAmount === undefined) || wages.invalid;
     rateNote.hidden = missing;
     if (missing) employer.removeAttribute('aria-describedby');
@@ -521,13 +543,14 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
       rateNote.textContent = '';
       const blocking = amount === undefined ? income : needsPayroll && payrollAmount === undefined ? payroll : wages;
       const prompt = amount === undefined ? copy.enterIncome
-        : blocking === payroll ? copy.enterPayroll : copy.wagesAboveIncome;
+        : blocking === payroll ? copy.enterPayroll : copy.amountPrompt;
       setText(householdStatus, blocking === wages ? wages.message ?? prompt : prompt);
       // Announce the field's own error when there is one, so a rejected entry is heard.
       const fieldMessage = blocking.message;
       householdAnnouncer.say(fieldMessage ?? prompt, quiet);
       announcedNote = undefined;
       announcedCoverage = undefined;
+      announcedLoss = undefined;
       return;
     }
 
@@ -556,13 +579,17 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
         kind === 'none' || wagesAmount === undefined ? undefined : dollars.format(wagesAmount)),
       // The note changes only with the employer or payroll; say it again only when it does.
       rates === announcedNote ? undefined : rates,
+      // Said when wages first pass the income, not with every keystroke after.
+      lossNote === announcedLoss ? undefined : lossNote,
       comparison,
     ].filter(Boolean).join(' '), quiet);
     announcedNote = rates;
+    announcedLoss = lossNote;
     announcedCoverage = coverageSaid;
     cards.replaceChildren(...bills.map((result, i) =>
       billCard(doc, innerLevel + 1, result, i, baseline, coverage.kind)));
-    // The chart keeps the entered share of income as wages at every income it draws.
+    // The chart keeps the entered share of income as wages at every income it draws. The share is
+    // above 1 when wages are more than the income, and has no value at $0 of income, where it is drawn as 0.
     const wageShare = kind === 'none' || wagesAmount === undefined ? undefined
       : amount === 0 ? 0 : wagesAmount / amount;
     chart.update({ income: amount, size: householdSize, employer: kind, payroll: payrollAmount, wageShare, currentCost: baseline, bills });
@@ -570,12 +597,21 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
 
   coverageSelect.addEventListener('change', () => {
     coverage = COVERAGES.find(c => c.kind === coverageSelect.value) ?? COVERAGES[0];
-    // Choosing how you are covered fills in the Board's example cost and, where the choice implies it, the employer.
-    currentCost.value = coverage.typical;
+    // Choosing how you are covered fills in the Board's example cost and, where the choice implies it,
+    // the employer, but only over what this calculator filled in itself, never over the reader's entries.
+    if (costIsSample) currentCost.value = coverage.typical;
     currentCost.hint = coverageCopy[coverage.kind].hint(dollars.format(coverage.typical));
-    employer.value = coverage.employer;
+    if (!employerChosen) employer.value = coverage.employer;
     updateHousehold();
   });
+  useSample.addEventListener('click', () => {
+    currentCost.value = coverage.typical;
+    costIsSample = true;
+    // The button goes away once its amount is in the box, so focus moves to the box.
+    currentCost.control.focus();
+    updateHousehold();
+  });
+  currentCost.control.addEventListener('input', () => { costIsSample = false; });
   slider.addEventListener('input', () => {
     income.control.value = fieldAmount.format(incomeAt(slider.valueAsNumber));
     updateHousehold();
@@ -583,7 +619,10 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   for (const control of [income.control, payroll.control, wages.control, currentCost.control]) {
     control.addEventListener('input', () => updateHousehold());
   }
-  employer.addEventListener('change', () => updateHousehold());
+  employer.addEventListener('change', () => {
+    employerChosen = true;
+    updateHousehold();
+  });
 
   // ------------------------------------------------------------- business
   const business = element(doc, 'section', undefined, 'uhp-section uhp-business');
@@ -607,10 +646,11 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   const businessHeading = heading(doc, innerLevel, copy.businessResults, 'uhp-results-title uhp-visually-hidden');
   const businessCards = element(doc, 'div', undefined, 'uhp-bills uhp-bills-few');
   const businessNote = element(doc, 'p', copy.businessAssumption, 'uhp-hint');
+  const businessScope = element(doc, 'p', copy.businessScope, 'uhp-hint uhp-business-scope');
   const businessStatus = element(doc, 'p', undefined, 'uhp-result-status');
   const businessLive = status(doc);
   const businessAnnouncer = announcer(businessLive);
-  businessResults.append(businessHeading, businessStatus, businessCards, businessNote, businessLive);
+  businessResults.append(businessHeading, businessStatus, businessCards, businessScope, businessNote, businessLive);
   businessLayout.append(businessInputs, businessResults);
   business.append(businessLayout);
 
@@ -620,6 +660,7 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     const missing = yearlyPayroll === undefined;
     businessCards.hidden = missing;
     businessNote.hidden = missing;
+    businessScope.hidden = missing;
     businessStatus.hidden = !missing;
     if (missing) {
       businessCards.replaceChildren();

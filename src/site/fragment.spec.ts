@@ -19,7 +19,10 @@ describe('the page element for another site', () => {
     expect(element.endsWith('</div>')).toBe(true);
     const body = /<body>([\s\S]*)<\/body>/.exec(built)![1];
     // Nothing a reader sees is lost or added.
-    expect(text(explainerHtml(element))).toBe(text(body));
+    // Nothing a reader sees is lost, and one thing is added: the footer's note on which links show the current version.
+    const note = /<p class="xp-current-note"[^>]*>[\s\S]*?<\/p>/;
+    expect(element).toMatch(note);
+    expect(text(explainerHtml(element).replace(note, ''))).toBe(text(body));
     expect(count(element, 'data-fig="')).toBe(count(page, 'data-fig="'));
     expect(count(element, 'data-fig="')).toBeGreaterThan(90);
     expect([...element.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])).toEqual([...built.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
@@ -228,5 +231,74 @@ describe('the page inside a host’s document', () => {
       enhanced.destroy();
       expect(root.outerHTML).toBe(before);
     }
+  });
+});
+
+describe('the page in a host document (docs/reuse.md, "Where it can go in your page")', () => {
+  const HOST_BEFORE = '<header id="host-header"><nav id="nav" aria-label="Host"><a href="#sources">The host’s own sources</a></nav></header>'
+    + '<form id="host-form"><label for="income">Income</label><input id="income" name="income" value="1"><button id="go">Go</button></form>';
+  const HOST_AFTER = '<footer id="host-footer"><a href="about">About the host</a></footer>';
+
+  function host(copies = 1): HTMLElement {
+    document.head.innerHTML = '<base href="https://host.example/app/">';
+    const placed = explainerHtml(element, { bar: false, skipLink: false, anchorBase: '/health-plan' });
+    document.body.innerHTML = `${HOST_BEFORE}<div id="slot">${placed.repeat(copies)}</div>${HOST_AFTER}`;
+    return document.querySelector<HTMLElement>('.uhp-page')!;
+  }
+  const ids = () => [...document.querySelectorAll('[id]')].map((node) => node.id);
+  const repeated = (list: string[]) => [...new Set(list.filter((id, i) => list.indexOf(id) !== i))];
+  const hostParts = () => ['#host-header', '#host-form', '#host-footer'].map((part) => document.querySelector(part)!.outerHTML);
+
+  it('brings the document’s one main landmark and its one h1 when placed beside the host’s header and footer', () => {
+    const root = host();
+    expect(document.querySelectorAll('main')).toHaveLength(1);
+    expect(root.querySelectorAll('main')).toHaveLength(1);
+    expect(document.querySelectorAll('h1')).toHaveLength(1);
+    expect(root.querySelector('h1')!.textContent).toContain('(unofficial)');
+  });
+
+  it('keeps every id apart from the host’s, before and after scripts run, and gives its fields ids of its own', () => {
+    const root = host();
+    expect(repeated(ids())).toEqual([]);
+    const enhanced = enhancePage(root);
+    expect(repeated(ids())).toEqual([]);
+    const fields = [...root.querySelectorAll<HTMLElement>('input, select, textarea')];
+    expect(fields.length).toBeGreaterThan(5);
+    for (const field of fields) expect(field.id, field.outerHTML.slice(0, 80)).toMatch(/^oregon-uhp-/);
+    // A label in the page never points at a host field, and the host's label still points at its own.
+    for (const label of root.querySelectorAll('label[for]')) expect(root.querySelector(`#${CSS.escape(label.getAttribute('for')!)}`)).not.toBeNull();
+    expect(document.querySelector('label[for="income"]')!.closest('form')!.id).toBe('host-form');
+    enhanced.destroy();
+  });
+
+  it('sends its in-page links to the host’s address under a base element, each to an id inside the page', () => {
+    const root = host();
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('a[href*="#"]')].map((a) => a.getAttribute('href')!)
+      .filter((href) => !/^https?:/.test(href));
+    expect(links.length).toBeGreaterThan(5);
+    for (const href of links) {
+      expect(href).toMatch(/^\/health-plan#/);
+      expect(root.querySelector(`#${CSS.escape(href.split('#')[1])}`), href).not.toBeNull();
+    }
+    // No link is left relative, where the base element would send it to the host's own pages.
+    expect([...root.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!).filter((href) => !/^(https:\/\/|\/health-plan#)/.test(href))).toEqual([]);
+  });
+
+  it('leaves the host’s navigation, form and footer exactly as they were, enhanced and undone', () => {
+    const root = host();
+    const before = hostParts();
+    const enhanced = enhancePage(root, { theme: 'dark' });
+    document.querySelector<HTMLInputElement>('#income')!.value = '2';
+    expect(hostParts()).toEqual(before);
+    expect(document.querySelector<HTMLInputElement>('#income')!.value).toBe('2');
+    enhanced.destroy();
+    expect(hostParts()).toEqual(before);
+    expect(document.querySelector('base')!.getAttribute('href')).toBe('https://host.example/app/');
+  });
+
+  it('is for one copy a page: a second copy repeats its ids and its main landmark', () => {
+    host(2);
+    expect(repeated(ids())).toEqual(expect.arrayContaining(['sources', 'calculator', 'households']));
+    expect(document.querySelectorAll('main')).toHaveLength(2);
   });
 });

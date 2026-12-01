@@ -51,7 +51,7 @@ describe("the report's cost tables are transcribed consistently", () => {
     near(LOW.plan - BOARD.drugSavings - BOARD.fraudSavings - BOARD.adminSavings, BOARD.plan);
   });
 
-  it('plan plus Part B minus public funding is the revenue target (Table E11)', () => {
+  it('plan plus Part B minus public funding is the revenue target (Table E12)', () => {
     near(BEST.plan + PART_B - BEST.publicFunding, REVENUE_TARGET.best);
     near(BOARD.plan + PART_B - LOW.publicFunding, REVENUE_TARGET.board);
   });

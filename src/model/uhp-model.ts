@@ -3,18 +3,18 @@
  *
  * The engine holds no rates, thresholds or tiers of its own. It computes from a
  * proposal (see proposal.ts for what one can express), and the Board's five
- * models are data in proposals/uhpgb-2026-10.ts, each figure with its source.
- * The Board's worked examples in proposals/uhpgb-2026-10-examples.ts are what
+ * models are data in proposals/uhpgb-2026-12.ts, each figure with its source.
+ * The Board's worked examples in proposals/uhpgb-2026-12-examples.ts are what
  * the engine is tested against (see uhp-model.spec.ts).
  *
  * Framework-free, with no dependencies.
  */
 import { Proposal, ProposalId, PublishedFigures, thresholdFor } from './proposal';
-import { BOARD_PROPOSALS, BoardProposal } from './proposals/uhpgb-2026-10';
+import { BOARD_PROPOSALS, BoardProposal } from './proposals/uhpgb-2026-12';
 
-export { FPL_138, FPL_200, PAYROLL_EXEMPT, PAYROLL_UPPER_TIER } from './proposals/uhpgb-2026-10';
-export { SCENARIOS } from './proposals/uhpgb-2026-10-examples';
-export type { Scenario, ScenarioRow } from './proposals/uhpgb-2026-10-examples';
+export { FPL_138, FPL_200, PAYROLL_EXEMPT, PAYROLL_UPPER_TIER } from './proposals/uhpgb-2026-12';
+export { SCENARIOS } from './proposals/uhpgb-2026-12-examples';
+export type { Scenario, ScenarioRow } from './proposals/uhpgb-2026-12-examples';
 
 /** The Board numbers its models 1 to 5; any other proposal brings its own ID. */
 export type ModelId = ProposalId;
@@ -234,8 +234,12 @@ export interface Bill<P extends Proposal = RevenueModel> {
  *
  * Given wages must be a finite number, or this throws a RangeError; below zero counts
  * as zero. They are not capped at the income: a year with a loss can leave adjusted
- * gross income below wages, and how the plan treats that is not settled. The calculator
- * refuses wages above the income instead of guessing.
+ * gross income below wages. The contribution is then figured on the income and the
+ * worker credit on the wages, and the credit cannot take the bill below zero: the
+ * final report says the credit is "credited against their HHCC liability", and the
+ * Legislative Revenue Office's appendix to it (Appendix C) calls the payroll tax credit
+ * "non-refundable". The Board's examples include no such household; the calculator
+ * accepts the wages and says so beside them.
  */
 export function bill<P extends Proposal>(
   model: P,

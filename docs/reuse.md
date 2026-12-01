@@ -127,6 +127,33 @@ nothing. It returns `setTheme(theme)` and `destroy()`; `destroy` puts the elemen
 as it was placed. Without a `theme`, the page keeps the look `explainerHtml` gave it. Run it in the browser only. The module also exports `version`,
 `snapshot` and `siteUrl`.
 
+### Where it can go in your page
+
+- **Once per page.** The element holds fixed ids (`#sources`, `#calculator` and so on) that
+  its own links and scripts use. Two copies in one document repeat every id, so place one.
+- **Outside your own `<main>`.** The element holds its own `<main>` landmark, around
+  everything between its header and footer. HTML allows one visible `<main>` in a document,
+  so put the element beside your site's header and footer, not inside a `<main>` of yours.
+  If your layout needs a wrapper around it, use a `<div>`.
+- **It brings the page's `<h1>`.** Its title is an `<h1>`, with `<h2>` sections under it.
+  Use it as the page's main heading, and leave out a second `<h1>` of your own.
+- **A `<base>` element needs `anchorBase`**, as in the table above. Without it, in-page
+  links lead to your base address.
+- **Your own forms and navigation are left alone.** Scripts and styles act only inside the
+  element, and the page's fields have ids that start with `oregon-uhp-`.
+
+The project's tests place the page in a host document with a `<base>` address, its own
+navigation and its own form, and check each of these points.
+
+### Which version its links lead to
+
+Links to this project's SOURCES.md and docs point at the files of the version you
+installed (its release tag), and the "Download this page as a PDF" link leads to that
+release's own PDF. The calculator page, the comparison page and the embedding demo are
+only on the project's site, which always shows the current version. The page's footer
+says so, with the version and source snapshot of the page you placed, so a reader of an
+older version is told that those pages may be newer.
+
 Every style rule is under `.uhp-page`, so the page's styles do not reach the rest of
 your site, and the [color properties below](#colors-and-font) restyle the page and both
 calculators together. Your own content goes before or after the element.

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { SNAPSHOT } from '../edition';
 import page from '../../index.html?raw';
 import comparePage from '../../compare/index.html?raw';
 import compareCss from '../compare/compare.css?raw';
@@ -80,26 +81,31 @@ describe('figures in the prose', () => {
     // so the number of spans is pinned: removing a guard has to be done on purpose.
     const counts: Record<string, number> = {};
     for (const { key } of found) counts[key] = (counts[key] ?? 0) + 1;
-    expect(found).toHaveLength(95);
+    expect(found).toHaveLength(109);
     expect(Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 1).sort())).toEqual({
+      'household.examplePrivateWages': 2,
+      'household.exampleSelfIncome': 2,
       'household.exemption200Family': 2,
-      'household.model1ReportRate': 3,
-      'household.model1TopRate': 3,
+      'household.model1TopRate': 2,
+      'household.model5At90000': 2,
+      'household.reportedModel5At90000': 2,
       'household.topShareRange': 2,
       'household.workerCreditShare': 3,
       'payroll.examplePrivatePayroll': 2,
-      'payroll.examplePrivateRate': 2,
+      'payroll.examplePrivateRate': 4,
+      'payroll.examplePrivateTax': 2,
       'payroll.exemption': 9,
-      'payroll.firstPrivateRate': 4,
+      'payroll.firstPrivateRate': 5,
+      'payroll.model1FirstRunRate': 2,
       'payroll.publicRateModel1': 2,
       'payroll.publicRateOtherModels': 2,
       'payroll.topPrivateRate': 2,
       'payroll.upperTier': 3,
-      'statewide.bestRevenueTarget': 3,
-      'statewide.boardRevenueTarget': 3,
+      'statewide.bestRevenueTarget': 4,
+      'statewide.boardRevenueTarget': 4,
       'statewide.lowStatusQuo': 2,
+      'statewide.lroTotalRange': 3,
       'statewide.rateResetBest': 2,
-      'statewide.revenueIncrease': 3,
     });
   });
 
@@ -117,12 +123,14 @@ describe('figures in the prose', () => {
       'household.workerCreditShare': 'half',
       'household.model5At90000': '$3,669',
       'household.reportedModel5At90000': '$3,699',
+      'household.misprintMedicareIncome': '$110,000',
+      'household.reportedMedicareModel4': '$6,402',
+      'household.medicareModel4': '$6,407',
       'household.combinedRange': '6% to 13.5%',
       'household.middleFifthRange': '1% to 2.5%',
       'household.middleFifthCombinedRange': '8% to 10%',
       'household.topShareRange': '25% to 40%',
-      'household.reportRateRange': '7.69% to 12.05%',
-      'household.model1ReportRate': '12.0%',
+      'household.model1FirstRunRate': '12.0%',
       'household.model4ReportRate': '11.7%',
       'household.model5ReportRate': '10.4%',
       'household.model1TopRate': '13.5%',
@@ -152,6 +160,7 @@ describe('figures in the prose', () => {
       'payroll.examplePrivatePayroll': '$8.5 million',
       'payroll.examplePrivateTax': '$7,200',
       'payroll.examplePrivateHighTax': '$18,000',
+      'payroll.model1FirstRunRate': '9.89%',
       'statewide.highPlan': '86.5',
       'statewide.rateResetBest': '10%',
       'statewide.providerSavings': '$7.8 billion',
@@ -169,6 +178,9 @@ describe('figures in the prose', () => {
       'statewide.bestRevenueTarget': '$39 billion',
       'statewide.revenueIncrease': '30% more',
       'statewide.lowAddedCare': '$5.7',
+      'statewide.lroTotalRange': '$34.74 to $34.85 billion',
+      'statewide.payrollShareRange': '43% to 55%',
+      'statewide.householdShareRange': '40% to 52%',
     });
   });
 
@@ -223,7 +235,7 @@ describe('the page as a document', () => {
     expect(page.match(/class="uhp-page"/g)).toHaveLength(1);
     expect(page).toContain("<title>Oregon's proposed Universal Health Plan, explained (unofficial)</title>");
     expect(page).toMatch(/<h1>Oregon's proposed Universal Health Plan, explained \(unofficial\)<\/h1>/);
-    expect(page).toContain('Source snapshot &middot; October 2026 drafts');
+    expect(built).toContain(`Source snapshot &middot; ${SNAPSHOT}`);
     expect(page).toContain('not published, reviewed or endorsed by');
   });
 
@@ -290,7 +302,7 @@ describe('the comparison page as a document', () => {
     expect(comparePage.match(/class="uhp-page"/g)).toHaveLength(1);
     expect(comparePage).toContain('<title>How the five revenue models compare (unofficial)</title>');
     expect(comparePage).toMatch(/<h1>How the five revenue models compare \(unofficial\)<\/h1>/);
-    expect(comparePage).toContain('Source snapshot &middot; October 2026 drafts');
+    expect(built).toContain(`Source snapshot &middot; ${SNAPSHOT}`);
     expect(comparePage).toContain('<strong>This page is unofficial.</strong>');
     expect(comparePage).toContain('not published, reviewed or endorsed by');
   });
@@ -306,12 +318,14 @@ describe('the comparison page as a document', () => {
     expect(compareCss).not.toMatch(/url\(|@import|@font-face/);
   });
 
-  it('links only to its own sections, its sibling pages, the Board and the project', () => {
+  it('links only to its own sections, its sibling pages, the Board, the IRS table it is built from and the project', () => {
     const hrefs = [...built.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
     expect(hrefs).toHaveLength(built.split('<a ').length - 1);
     const ids = new Set([...built.matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]));
     for (const href of hrefs) {
       if (href.startsWith('#')) expect(ids, href).toContain(href.slice(1));
+      // The one address outside the Board's site and the project: the IRS file in SOURCES.md.
+      else if (href === 'https://www.irs.gov/pub/irs-soi/22in55cmcsv.csv') continue;
       else if (href.startsWith('https://')) {
         expect(href).toMatch(/^https:\/\/(www\.oregon\.gov\/uhpgb\/|github\.com\/Malcom-IO\/oregon-uhp-explainer(\/|$))/);
       } else expect(['../', '../calculator/']).toContain(href);

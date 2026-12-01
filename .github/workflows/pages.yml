@@ -41,6 +41,11 @@ jobs:
           PUBLIC_URL: ${{ steps.pages.outputs.base_url }}
           # What gets published must point at the published site.
           REQUIRE_PUBLIC_URL: ${{ github.ref == 'refs/heads/main' }}
+      # Before anything is deployed: every generated block in place, and every local
+      # link, script, stylesheet and image a file in dist/ (the PDF included).
+      - run: npm run site:check
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:

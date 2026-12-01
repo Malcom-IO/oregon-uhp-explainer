@@ -8,6 +8,7 @@ import { bill, employerRate, FPL_138, FPL_200, MODELS, PAYROLL_EXEMPT, PAYROLL_U
 import {
   BEST, BOARD, HIGH_PLAN, LOW, PART_B, RATE_RESET, REVENUE_TARGET, SCENARIOS_STATEWIDE,
 } from '../model/uhp-statewide';
+import { LRO_2032, LRO_MODEL_1_FIRST_RUN } from '../compare/lro';
 import { pct, pct1, usd } from './format';
 
 const [model1, model2, , model4, model5] = MODELS;
@@ -16,9 +17,9 @@ const topPayrollRates = MODELS.slice(1).map(model => model.payroll.tiers.at(-1)!
 const otherPublicRates = MODELS.slice(1).map(model => employerRate('public', model));
 const payrollExample = 520_000;
 const singleWorker = HOUSEHOLD_ROWS.find(row => row.size === 1 && row.employer === 'private')!;
-const couple = HOUSEHOLD_ROWS.find(row => row.source === 'S2')!;
+const couple = HOUSEHOLD_ROWS.find(row => row.source === 'R12')!;
 const privateFamily = HOUSEHOLD_ROWS.filter(row => row.size === 4 && row.employer === 'private');
-const selfExample = HOUSEHOLD_ROWS.find(row => row.source === 'S1')!;
+const selfExample = HOUSEHOLD_ROWS.find(row => row.source === 'R11')!;
 const selfScenario = SCENARIOS.find(scenario => scenario.id === 'self')!;
 const privateScenario = SCENARIOS.find(scenario => scenario.id === 'private')!;
 const privateExample = privateScenario.rows[1];
@@ -26,13 +27,14 @@ const privateHighExample = privateScenario.rows.at(-1)!;
 const [singleModel1, singleModel2, singleModel4] = [model1, model2, model4]
   .map(model => usd(bill(model, singleWorker.income, singleWorker.size, 'none').household));
 const reportedSelfExample = selfScenario.rows.find(row => row.income === selfExample.income)!;
+const medicareMisprint = SCENARIOS.find(scenario => scenario.id === 'medicare')!.rows.find(row => row.income === 110_000)!;
 const publicScenario = SCENARIOS.find(scenario => scenario.id === 'public')!;
 const singlePublic = HOUSEHOLD_ROWS.find(row => row.size === 1 && row.employer === 'public')!;
 
 /**
  * The payroll of the Board's example private employer, "the Oregon median payroll of
- * $8.5 million/year" (report p. 43, Table S2). The report rounds its payroll tax to the
- * 9% (`BOARD_PRIVATE_RATE`) that the example households' private-employer rows use.
+ * $8.5 million a year" (report p. 41, Table R12). The table's employer payments are 9%
+ * of wages (`BOARD_PRIVATE_RATE`), which the example households' private-employer rows use.
  */
 export const BOARD_PRIVATE_PAYROLL = 8_500_000;
 
@@ -70,12 +72,18 @@ export const figures: Readonly<Record<string, string>> = Object.freeze({
     rate => rate === 0.5 ? 'half' : pct(rate)),
   'household.model5At90000': usd(bill(model5, selfExample.income, selfExample.size, 'none').household),
   'household.reportedModel5At90000': usd(reportedSelfExample.models[4]),
+  'household.misprintMedicareIncome': usd(medicareMisprint.income),
+  'household.reportedMedicareModel4': usd(medicareMisprint.models[3]),
+  'household.medicareModel4': usd(bill(model4, medicareMisprint.income, 2, 'none').household),
   'household.combinedRange': percentRange(MODELS.flatMap(model => model.combinedByFifth), 0, 1),
   'household.middleFifthRange': percentRange(MODELS.map(model => model.middleFifthRate), 0, 1),
   'household.middleFifthCombinedRange': percentRange(MODELS.map(model => model.combinedByFifth[2])),
   'household.topShareRange': percentRange(MODELS.map(model => model.top1Share)),
-  'household.reportRateRange': percentRange(MODELS.map(model => model.reportRate ?? model.topRate), 2, 2),
-  'household.model1ReportRate': pct1(model1.reportRate!),
+  'household.model1FirstRunRate': pct1(LRO_MODEL_1_FIRST_RUN.householdRate),
+  'payroll.model1FirstRunRate': pct(LRO_MODEL_1_FIRST_RUN.payrollRate, 2),
+  'statewide.lroTotalRange': `$${Math.min(...Object.values(LRO_2032).map(p => p.total)).toFixed(2)} to $${Math.max(...Object.values(LRO_2032).map(p => p.total)).toFixed(2)} billion`,
+  'statewide.payrollShareRange': percentRange(Object.values(LRO_2032).map(p => p.ept / p.total)),
+  'statewide.householdShareRange': percentRange(Object.values(LRO_2032).map(p => p.hhcc / p.total)),
   'household.model4ReportRate': pct(model4.reportRate!),
   'household.model5ReportRate': pct(model5.reportRate!),
   'household.model1TopRate': pct(model1.topRate),

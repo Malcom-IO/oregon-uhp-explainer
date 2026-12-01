@@ -1,5 +1,6 @@
 import { Proposal, ProposalError, parseProposal, thresholdFor, validateProposal } from './proposal';
-import { BOARD_PROPOSALS } from './proposals/uhpgb-2026-10';
+import { BOARD_PROPOSALS } from './proposals/uhpgb-2026-12';
+import { KNOWN_MISPRINTS } from './proposals/uhpgb-2026-12-examples';
 import {
   MODELS,
   SCENARIOS,
@@ -184,7 +185,7 @@ describe('the board models as data', () => {
       m.creditShare,
     ]);
     expect(flat).toEqual([
-      ['200% FPL', 66_000, 0.135, 0.12, 0.545, 0.02, 0.307, 0.5],
+      ['200% FPL', 66_000, 0.135, undefined, 0.545, 0.02, 0.307, 0.5],
       ['200% FPL', 66_000, 0.1205, undefined, 0.604, 0.011, 0.339, 0.5],
       ['200% FPL', 66_000, 0.0769, undefined, 0.403, 0.025, 0.253, 0],
       ['138% FPL', 45_540, 0.143, 0.117, 0.649, 0.008, 0.399, 0.5],
@@ -247,7 +248,7 @@ describe('the board models as data', () => {
 
   /**
    * The control on the control: a wrong number in a proposal has to show up as
-   * a miss against the Board's published examples (report Tables S1 to S4).
+   * a miss against the Board's published examples (report Tables R11 to R14).
    * Every bracket rate of every model is moved by a tenth of a point, in turn.
    *
    * One rate is beyond the examples' reach, and the test says so on purpose:
@@ -268,7 +269,7 @@ describe('the board models as data', () => {
       for (const scenario of SCENARIOS) {
         const { size, rate } = setup[scenario.id];
         for (const row of scenario.rows) {
-          if (scenario.id === 'self' && row.income === 90_000 && column === 4) continue; // misprint
+          if (KNOWN_MISPRINTS.has(`${scenario.id}:${row.income}:${column + 1}`)) continue;
           const ours = contribution(proposal, row.income, row.wages ?? 0, size, rate(column + 1));
           worst = Math.max(worst, Math.abs(ours - row.models[column]));
         }

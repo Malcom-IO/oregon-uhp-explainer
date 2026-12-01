@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, runnerImport } from 'vite';
+import { SNAPSHOT, pinFileLinks, sourceRef } from './src/edition.ts';
 
 const license = readFileSync(new URL('./LICENSE', import.meta.url), 'utf8').trim();
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
@@ -8,7 +9,7 @@ const page = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 /** The license as a comment that survives minifying, for a script a host copies on its own. */
 export const banner =
-  `/*!\n * Oregon Universal Health Plan calculator ${version} (unofficial), October 2026 drafts snapshot\n * https://github.com/Malcom-IO/oregon-uhp-explainer\n *\n${license.split('\n').map(line => ` * ${line}`.trimEnd()).join('\n')}\n */`;
+  `/*!\n * Oregon Universal Health Plan calculator ${version} (unofficial), ${SNAPSHOT} snapshot\n * https://github.com/Malcom-IO/oregon-uhp-explainer\n *\n${license.split('\n').map(line => ` * ${line}`.trimEnd()).join('\n')}\n */`;
 
 // The site: the explainer at the root, the calculator alone at calculator/,
 // the five models side by side at compare/,
@@ -33,8 +34,18 @@ export default defineConfig({
       order: 'pre',
       async handler(html) {
         const { module } = await runnerImport<typeof import('./src/site/blocks')>(page('./src/site/blocks.ts'));
-        return module.renderBlocks(html);
+        // A release build sets UHP_SOURCE_REF to its tag, so its links to project files stay with that version.
+        return module.renderBlocks(html, { sourceRef: process.env['UHP_SOURCE_REF'] });
       },
+    },
+  }, {
+    name: 'pin-static-pages',
+    // The demo is a static page in public/, copied as it is. A release build points its
+    // links to project files at the release's tag, like the pages above.
+    writeBundle(options) {
+      const ref = sourceRef(process.env['UHP_SOURCE_REF']);
+      const demo = `${options.dir}/demo/index.html`;
+      if (existsSync(demo)) writeFileSync(demo, pinFileLinks(readFileSync(demo, 'utf8'), ref));
     },
   }, {
     name: 'ship-license',

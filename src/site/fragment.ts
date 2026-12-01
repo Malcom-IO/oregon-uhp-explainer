@@ -9,11 +9,36 @@
  * prerenders its page, and a reader without scripts gets the whole text.
  */
 
-/** Where the project's own site is published; relative links in the page lead here. */
-export const SITE_URL = 'https://malcom-io.github.io/oregon-uhp-explainer/';
+import { SITE_URL, SNAPSHOT, isReleaseRef, releasePdfUrl } from '../edition';
 
-/** The Board documents the page's numbers come from. src/site/version.spec.ts holds it to the changelog. */
-export const SNAPSHOT = 'October 2026 drafts';
+// Where the project's own site is published, and the Board documents the page's
+// numbers come from. Both are kept in src/edition.ts.
+export { SITE_URL, SNAPSHOT };
+
+/** The file name of the explainer's PDF on the project's site. */
+const PDF_FILE = 'oregon-uhp-explainer.pdf';
+
+/** What `pageElement` needs to know about the build it is cutting the page from. */
+export interface PageElementOptions {
+  /** The package version, such as "1.0.0". */
+  version?: string;
+  /** The branch or tag the build's links to project files use (src/edition.ts, `sourceRef`). */
+  ref?: string;
+}
+
+/**
+ * A sentence for the foot of the page a host places. The project's site always
+ * shows the current version, which can be newer than the version a host has
+ * installed, so the page says which of its links lead there.
+ */
+export function currentVersionNote(version: string | undefined): string {
+  const mine = version === undefined ? `this page (${SNAPSHOT})` : `this page (version ${version}, ${SNAPSHOT})`;
+  return (
+    `<p class="xp-current-note" data-uhp-current-note>The calculator page, the comparison page and the embedding demo ` +
+    `linked from this page are on the project's own site, which shows the project's current version. ` +
+    `It may be newer than ${mine}.</p>`
+  );
+}
 
 export interface ExplainerHtmlOptions {
   /** Set false to leave out the bar that stays at the top (title, "Check this page", light and dark button). */
@@ -45,24 +70,38 @@ function attribute(value: string): string {
  * The `.uhp-page` element of the built page: everything in its body except
  * scripts, with relative links made into full addresses on the project's site.
  * Comments are dropped, except the ones that mark a removable part.
+ *
+ * The project's site shows the current version, so a host that stays on an
+ * older version would otherwise send its readers to newer pages without saying
+ * so. Two things keep a placed page honest about that. When the build is a
+ * release (`ref` is a release tag), the PDF link leads to that release's own
+ * PDF. And the page's footer says that the calculator page, the comparison
+ * page and the demo it links to are the project's current ones.
  */
-export function pageElement(builtPage: string): string {
+export function pageElement(builtPage: string, options: PageElementOptions = {}): string {
   const body = /<body[^>]*>([\s\S]*)<\/body>/.exec(builtPage)?.[1];
   if (body === undefined) throw new Error('The page has no body.');
-  const element = body
+  const cut = body
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
     .replace(/<!--(?! \/?uhp-part:)[\s\S]*?-->/g, '')
-    .replace(/(\s)href="(?![a-z][a-z0-9+.-]*:|#|\/)([^"]*)"/gi, (_link, space: string, path: string) => `${space}href="${SITE_URL}${path}"`)
+    .replace(/(\s)href="(?![a-z][a-z0-9+.-]*:|#|\/)([^"]*)"/gi, (_link, space: string, path: string) => {
+      const pinned = path === PDF_FILE && options.version !== undefined && options.ref !== undefined && isReleaseRef(options.ref);
+      return `${space}href="${pinned ? releasePdfUrl(options.version!) : SITE_URL + path}"`;
+    })
     .replace(/^[ \t]*\n/gm, '')
     .trim();
-  if (!/^<div class="uhp-page"[^>]*>[\s\S]*<\/div>$/.test(element)) {
+  if (!/^<div class="uhp-page"[^>]*>[\s\S]*<\/div>$/.test(cut)) {
     throw new Error('The page body is not one element with the class "uhp-page".');
   }
   for (const name of PARTS) {
-    if (element.split(`<!-- uhp-part:${name} -->`).length !== 2 || element.split(`<!-- /uhp-part:${name} -->`).length !== 2) {
+    if (cut.split(`<!-- uhp-part:${name} -->`).length !== 2 || cut.split(`<!-- /uhp-part:${name} -->`).length !== 2) {
       throw new Error(`The page must mark the part "${name}" exactly once.`);
     }
   }
+  // The note goes at the end of the footer's own block, after its last paragraph.
+  const element = cut.replace(/(<footer class="xp-footer">[\s\S]*?)(\n?[ \t]*<\/div>\s*<\/footer>)/, (_footer, start: string, end: string) =>
+    `${start}\n          ${currentVersionNote(options.version)}${end}`);
+  if (!element.includes('data-uhp-current-note')) throw new Error('The page has no footer to hold the note about the current version.');
   return element;
 }
 

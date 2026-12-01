@@ -4,10 +4,101 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
-## Unreleased
+## 1.0.0 · December 2026 final report
+
+Not yet released. **The source snapshot changes** from the Board's October 2026 drafts to
+its final *Report to the Oregon Legislature*, dated December 2026, and the two memos
+published with it (#5). [SOURCES.md](SOURCES.md#what-changed-from-the-october-2026-drafts)
+lists every difference between the two sets of documents that touches this project.
+
+### What the Board changed
+
+- **Nothing the calculator computes from.** The payroll tax, the household rates and
+  brackets, the worker credit, the exemptions and every statewide cost figure are the same
+  in the final report as in the drafts.
+- **The Medicare example has new incomes.** Three of its five rows changed: $40,000,
+  $110,000 and $157,500 replace $45,000, $112,500 and $162,000.
+- **Model 1's 2032 projection is shown at the calculator's rates.** The drafts showed the
+  Legislative Revenue Office's first run of Model 1, at a 9.89% payroll rate and a 12.0%
+  household rate ($32.35 billion). The final report shows Model 1 at 9.6% and 13.5%, like
+  the other four ($34.85 billion). So the payroll tax is 43% to 55% of each model's revenue
+  and the household contribution 40% to 52%; the drafts gave 51% to 55% and 40% to 43%.
+- **Tables are renumbered.** The worked examples were Tables S1 to S4 and are now R11 to
+  R14. The drafts' Appendix FR is now the Expenditure and Revenue Technical Memo.
+- **New in the final report:** Medicare Part D premiums are not included, pending study;
+  the Legislature could leave Part B premiums out of the plan; Board members call $30.0 to
+  $33.2 billion the most likely amount for new taxes to raise; taxing public employers at the
+  top rate from the first dollar is called one option needing more analysis; and the report
+  states the Board's vote to approve it (October 15 and 29, 9 in favor, 0 opposed).
+- **Some sentences are gone or reworded,** including the draft's statements on wages, on
+  outside vetting and on a reserve of about $21 billion. The brief now gives the Board's
+  intended end state for plans bought from an insurer, which the October brief said the
+  Board had not discussed.
+
+### What the calculator changed as a result
+
+- **No result changes.** The same entries give the same amounts in 0.3.0 and 1.0.0. For
+  example, with wages left blank and an $8.5 million private payroll:
+
+  | Household | Model 1 | Model 2 | Model 3 | Model 4 | Model 5 |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | 2 people, $85,000, 0.3.0 | $1,792 | $1,187 | $3,208 | $317 | $2,263 |
+  | 2 people, $85,000, 1.0.0 | $1,792 | $1,187 | $3,208 | $317 | $2,263 |
+  | 1 person, $90,000, self-employed, 0.3.0 | $7,841 | $6,999 | $4,466 | $6,462 | $3,669 |
+  | 1 person, $90,000, self-employed, 1.0.0 | $7,841 | $6,999 | $4,466 | $6,462 | $3,669 |
+  | 4 people, $110,000, public employer, 0.3.0 | $660 | $0 | $3,384 | $0 | $2,512 |
+  | 4 people, $110,000, public employer, 1.0.0 | $660 | $0 | $3,384 | $0 | $2,512 |
+
+- **The Board's examples on the page and in the tests are the final report's** (#5). The
+  tests reproduce Tables R11 to R14 within $4, and now also three tables of the Board's
+  scenarios memo, 140 more cells, as a second check.
+- **A second likely misprint is recorded.** Table R14 prints $6,402 for the Medicare couple
+  at $110,000 under Model 4, where the Board's schedule and its scenarios memo give $6,407.
+  The memo also prints $3,669 for the cell the report prints as $3,699.
+- **The comparison page shows Model 1's projection from Table R4** ($34.85 billion, was
+  $32.35 billion).
+- **Every citation names the final documents**, and the explainer's text was checked
+  against them sentence by sentence. Quotations that are not in the final report were
+  replaced with what the final report, its brief or the memo says.
+- **The explainer says how a year with a loss is treated** (#4): the contribution is
+  figured on income and the worker credit on wages, the credit stops at $0, and no document
+  says whether a loss carries to another year.
+
+### What is still uncertain
+
+- The Board recommends no model and calls the five "design scenarios rather than final tax
+  schedules." It says final rates would be recalculated with current data.
+- The report's text for the private-employer example gives a 9.6% payroll rate and says
+  wages equal income. Its table's figures are 9% of wages below income. The project follows
+  the table and says so (SOURCES.md, Known discrepancies).
+- The factor that brings the memo's 2022 brackets to 2026 is still the project's inference.
+  The memo uses the same 17.4% for tax-return dollars, but does not say it of the brackets.
 
 ### New
 
+- **The calculator accepts wages above income** (#4), as in a year with a loss elsewhere,
+  and says what it does with them. The income help says which tax-return figure to use and
+  how to treat Social Security; the wages help says how one employer stands in for two
+  earners.
+- **The comparison page takes wages as an input and opens on the Board's example household**
+  (#30): $85,000 of income, $80,000 of it wages. It used to count all of that income as
+  wages, so it showed $1,792 for Model 1 where the calculator shows $2,018 for the Board's
+  example.
+- **Each page says what its figures measure** (#33): the household contribution apart from
+  the employer's payroll tax, 2026 dollars, 2022 tax returns, preliminary 2032 projections,
+  and business taxes other than the payroll tax. The employer calculator says it leaves out
+  the corporate tax add-ons. The coverage card for a plan you buy yourself gives the Board's
+  stated intent in place of "Likely replaced".
+- **The comparison page states the choices behind its "Who pays" figures** (#35): how
+  returns reporting a loss are counted and how much that moves the lowest fifth, the gap in
+  returns owing nothing (5.9 to 11.7 points), and that the top 0.1% is estimated.
+- **One record of the source snapshot** (#40), `src/edition.ts`, read by every label. A
+  released version links to the SOURCES.md and docs of its own tag, and the packaged
+  explainer links to its own release's PDF and says that the calculator, comparison and
+  demo pages it links to are the project's current ones.
+- **Checks for the next change of documents** (#39): `npm run sources:verify` downloads
+  every document in SOURCES.md and compares its checksum, and `npm run site:check` checks
+  the built site for unrendered tables and broken local links.
 - **The demo shows the whole explainer page, not only the calculator** (#25). Two new
   examples on `demo/`: the explainer in an iframe, with no script on the host page, and
   the explainer placed with `explainerHtml`, with buttons for the default colors in
@@ -16,9 +107,28 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 ### Fixed
 
+- **Choosing how you are covered today no longer overwrites your entries** (#29). A
+  spending amount you typed and an employer you chose are kept; the Board's example is
+  offered as a button.
+- **The comparison page no longer announces results for an entry that became unreadable**
+  (#31).
+- **Pages that need scripts say so** (#32). The calculator page shows a title, an
+  explanation and links to the example households when scripts are off or fail. On the
+  comparison page each model's "Who pays" link leads to that model's own chart and table.
+- **The "Who pays" charts share one scale** (#34), with 5%, 10% and 15% marked. An income
+  exactly on a group's starting point is placed in that group (#35).
+- **A release that fails partway can be resumed** (#38) without deleting anything public.
+  `package-lock.json` now carries the version.
 - **`?theme=auto` makes the explainer page follow the reader's device** (#27). It
   used to stay light, as with no theme at all. With no theme in the address the page
   still opens light.
+
+### Docs
+
+- The review guide explains the $4 and $40 tolerances and gives a recipe to reproduce one
+  of the Board's examples by hand (#36). The comparison page's method notes link to their
+  sources, and the measured column in `docs/compare.md` is checked by the tests.
+- `docs/reuse.md` says where the packaged explainer page can be placed in a host page (#37).
 
 ## 0.3.0 · October 2026 drafts
 

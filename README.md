@@ -9,8 +9,10 @@ business, and do it in the open, so anyone can check every number.**
 **[Check the numbers](docs/numbers.md)** ·
 [See how to embed it](https://malcom-io.github.io/oregon-uhp-explainer/demo/)
 
-> **Draft.** Built on the Universal Health Plan Governance Board's October 2026 draft
-> documents. The Board's final report may change the numbers.
+> **Source snapshot: December 2026 final report.** Built on the Universal Health Plan
+> Governance Board's final report to the Legislature and the memos published with it.
+> Versions before 1.0 used the Board's October 2026 drafts; [SOURCES.md](SOURCES.md) lists
+> what changed.
 
 ## What this project stands for
 
@@ -21,7 +23,8 @@ business, and do it in the open, so anyone can check every number.**
   Board document, page and table it comes from, with checksums so a changed document
   shows. [SOURCES.md](SOURCES.md)
 - **The math is tested against the Board's own examples.** The tests reproduce the
-  worked household examples in the Board's draft report for all five models.
+  worked household examples in the Board's final report for all five models, and three
+  more tables from the Board's scenarios memo.
   [Every number, and the Board's examples beside the calculator's](docs/numbers.md)
 - **Corrections are public.** If a number is wrong or a description is unfair,
   [open an issue](https://github.com/Malcom-IO/oregon-uhp-explainer/issues/new?template=issue.yml). Everyone
@@ -37,8 +40,8 @@ business, and do it in the open, so anyone can check every number.**
   the [MIT license](LICENSE), written content under
   [CC BY 4.0](LICENSE-CONTENT.md).
 
-**What it cannot tell you:** the models are drafts, and the results are estimates of
-the payments in those drafts, not a prediction of what anyone will finally pay or
+**What it cannot tell you:** the Board calls its models design scenarios, not final tax
+schedules, and the results are estimates of the payments in those models, not a prediction of what anyone will finally pay or
 save. [The limits, in full](docs/review.md#what-it-cannot-tell-you)
 
 ## What this project is not
@@ -72,7 +75,7 @@ save. [The limits, in full](docs/review.md#what-it-cannot-tell-you)
 
 If you publish results, please cite the project and the source snapshot:
 
-> Oregon Universal Health Plan explainer and calculator (unofficial), version 0.3.0,
-> October 2026 drafts snapshot. https://github.com/Malcom-IO/oregon-uhp-explainer
+> Oregon Universal Health Plan explainer and calculator (unofficial), version 1.0.0,
+> December 2026 final report snapshot. https://github.com/Malcom-IO/oregon-uhp-explainer
 
 Maintained by Marcus Malcom (Malcom IO LLC).

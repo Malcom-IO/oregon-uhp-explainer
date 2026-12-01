@@ -1,21 +1,26 @@
 /**
- * The Universal Health Plan Governance Board's five revenue models, October 2026 drafts.
+ * The Universal Health Plan Governance Board's five revenue models, from its
+ * December 2026 final report.
  *
- * Every figure here is transcribed from the Board's draft legislative report
- * (dated 2026-10-13), its legislative brief, or the report's Appendix FR (draft
- * 2026-10-13, "expenditure-revenue-appendix"), which holds the bracket schedule
- * for each model. The one thing we infer is how the appendix's 2022-dollar
- * brackets are brought to 2026 (see INDEX_2022_TO_2026). When the Board revises
- * its models, this file is where the numbers change.
+ * Every figure here is transcribed from the Board's Report to the Oregon
+ * Legislature (December 2026), the legislative brief in its Appendix A, or the
+ * Expenditure and Revenue Technical Memo (C. Swanson, 2026), which holds the
+ * bracket schedule for each model. The memo replaces the October drafts'
+ * Appendix FR, and the rates, thresholds and schedules used here are the same
+ * in both. The one thing we infer is how the memo's 2022-dollar brackets are
+ * brought to 2026 (see INDEX_2022_TO_2026). When the Board revises its models,
+ * this file is where the numbers change.
  *
- * RATES: all five models use the appendix's rates, which were set on one common
+ * RATES: all five models use the memo's rates, which were set on one common
  * basis (2022 tax data, the same revenue for each). Model 3 uses 7.69%, the
- * unrounded figure from the report's Table R4; the appendix prints 7.7% and the
- * Board's examples need 7.69%. The report's summary table lists different
- * "maximum" rates for three models: 12.0% for Model 1 (the Legislative Revenue
- * Office's 2032 projection, which also raises the payroll tax to 9.89%) and 11.7% / 10.4% for
- * Models 4 and 5 (which match the AVERAGE rate paid by the top 1%, not the top
- * marginal rate). The Board's own example tables use the appendix rates.
+ * figure in the report's Table R3; the memo's schedule prints 7.7% and the
+ * Board's examples need 7.69%. The report's Table R3 lists a "maximum" rate of
+ * 11.7% for Model 4 and 10.4% for Model 5, which match the AVERAGE rate paid by
+ * the top 1% (Table R9), not the top marginal rate of the schedule (14.3% and
+ * 12%). The Board's own example tables use the memo's rates. The Legislative
+ * Revenue Office's first run of Model 1 used a 12.0% household rate and a 9.89%
+ * payroll rate (Table R1); the report compares the models with Model 1 at 13.5%
+ * and 9.6%, the rates here.
  */
 import {
   IndexFactor,
@@ -45,16 +50,18 @@ export const FPL_138: Readonly<Record<number, number>> = Object.freeze({
 });
 
 /**
- * The appendix states dollar bracket boundaries in 2022 dollars and says they are
- * inflation adjusted, without giving a factor. Growth in the ONE-person poverty
- * level (13,590 to 15,960) is our inference: it reproduces the Board's 2026
- * examples, and the two-person ratio does not.
+ * The memo states dollar bracket boundaries in 2022 dollars and says they are
+ * inflation adjusted, without giving a factor for them. Growth in the
+ * ONE-person poverty level (13,590 to 15,960, or 17.4%) is our inference: it
+ * reproduces the Board's 2026 examples, and the two-person ratio does not. The
+ * memo's Part 4F (page 38) inflates 2022 tax-return dollars to 2026 by the same
+ * 17.4%, but says so of its household comparisons, not of the brackets.
  */
 export const INDEX_2022_TO_2026: IndexFactor = Object.freeze({
   from: 13_590,
   to: 15_960,
   basis:
-    'Our inference, not a published factor: growth in the one-person federal poverty level, 2022 to 2026. It reproduces the examples in report Tables S1 to S4.',
+    'Our inference, not a published factor: growth in the one-person federal poverty level, 2022 to 2026. It reproduces the examples in report Tables R11 to R14.',
 });
 
 const AT_200_FPL: Threshold = {
@@ -68,7 +75,7 @@ const AT_138_FPL: Threshold = {
 };
 
 /**
- * A bracket boundary the appendix states in 2022 dollars for a household of
+ * A bracket boundary the memo states in 2022 dollars for a household of
  * one. It is twice as high for households of two or more.
  */
 function dollars2022(single: number): Threshold {
@@ -76,7 +83,7 @@ function dollars2022(single: number): Threshold {
   return {
     bySize: { 1: single, 2: joint, 3: joint, 4: joint, 5: joint },
     index: INDEX_2022_TO_2026,
-    source: 'Appendix FR, pages 31-35, in 2022 dollars',
+    source: 'Expenditure and Revenue Technical Memo, pages 36-37, in 2022 dollars',
   };
 }
 
@@ -86,7 +93,7 @@ export const PAYROLL_EXEMPT = 500_000;
 export const PAYROLL_UPPER_TIER = 10_000_000;
 
 const PAYROLL_SOURCE =
-  'Report Table R4. Public employers: Appendix FR, "for public employers, the first dollar of payroll is subject to the highest EPT marginal rate" (report page 45).';
+  'Report Table R3 and pages 30-31. Public employers: Expenditure and Revenue Technical Memo, page 28, "for public employers, the first dollar of payroll is subject to the highest EPT marginal rate"; the report (pages 31 and 43) calls this one option that needs more analysis and models it in Table R13.';
 
 /** Model 1: one rate above the exemption. */
 const ONE_TIER: PayrollRule = {
@@ -107,9 +114,9 @@ const TWO_TIERS: PayrollRule = {
   source: PAYROLL_SOURCE,
 };
 
-const HOUSEHOLD_SOURCE = 'Appendix FR, pages 31-35; report Tables R3 and R4';
+const HOUSEHOLD_SOURCE = 'Expenditure and Revenue Technical Memo, pages 33-37; report Table R3';
 const PUBLISHED_SOURCE =
-  'Report Tables R3, R4, R5 and R7; brief pages 8-9; combined rates from Appendix FR Figure AFR4Fi and report Table R8';
+  'Report Tables R3, R7 and R9; brief (Appendix A) page 8; combined rates from report Table R10 and Expenditure and Revenue Technical Memo Figure TFR4Fi';
 
 /** A board model: a proposal with the Board's published figures. */
 export type BoardProposal = Proposal & { published: PublishedFigures };
@@ -141,7 +148,6 @@ const TRANSCRIBED: readonly BoardProposal[] = [
     },
     payroll: ONE_TIER,
     published: {
-      reportRate: 0.12,
       returnsOwingNothing: 0.545,
       middleFifthRate: 0.02,
       top1Share: 0.307,

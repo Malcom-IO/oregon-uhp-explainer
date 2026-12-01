@@ -11,6 +11,7 @@
  * text carries the same data as the drawing.
  */
 import { version } from '../../package.json';
+import { SNAPSHOT, pinFileLinks, sourceRef } from '../edition';
 import { BOARD_PRIVATE_RATE, HOUSEHOLD_ROWS } from '../model/uhp-households';
 import { MODELS, SCENARIOS, payrollTax } from '../model/uhp-model';
 import type { RevenueModel, Scenario as BoardExample } from '../model/uhp-model';
@@ -28,7 +29,7 @@ import {
 import type { Raised, Scenario as StatewideScenario, Step } from '../model/uhp-statewide';
 import { bn, esc, moreLess, pct, pct1, signed, usd, usd100 } from './format';
 import { BOARD_PRIVATE_PAYROLL, millions } from './figures';
-import { START, START_MODEL, checksList, groupOf2026, modelRows, modelsTable as compareModelsTable, owed, top1Start, whoPays } from '../compare/render';
+import { START, checksList, groupOf2026, modelRows, modelsTable as compareModelsTable, owed, top1Start, whoPaysAll, whoPaysChoices } from '../compare/render';
 
 // ------------------------------------------------------------------ helpers
 
@@ -199,17 +200,17 @@ export function fifthsTable(models: readonly RevenueModel[]): string {
 
 export type HouseholdRow = (typeof HOUSEHOLD_ROWS)[number];
 
-/** Where each example household's cost today is printed: report tables, appendix figures. */
+/** Where each example household's cost today is printed: report tables, memo figures. */
 const TODAY_SOURCE: Readonly<Record<HouseholdRow['source'], string>> = {
-  S1: 'Table S1',
-  S2: 'Table S2',
-  S4: 'Table S4',
-  AFR4Fb: 'Figure AFR4Fb',
-  AFR4Fc: 'Figure AFR4Fc',
+  R11: 'Table R11',
+  R12: 'Table R12',
+  R14: 'Table R14',
+  TFR4Fb: 'Figure TFR4Fb',
+  TFR4Fc: 'Figure TFR4Fc',
 };
 
-/** The highest income in Appendix FR Figure AFR4Fc; rows above it keep its last cost today. */
-const AFR4FC_TOP_INCOME = 400_000;
+/** The highest income in the memo's Figure TFR4Fc; rows above it keep its last cost today. */
+const TFR4FC_TOP_INCOME = 400_000;
 
 /** The wages a row assumes and the employer behind them, the inputs the worker credit uses. */
 function wagesLine(row: HouseholdRow): string {
@@ -223,8 +224,8 @@ function wagesLine(row: HouseholdRow): string {
 /** The source of a row's cost today, shown under the amount. */
 export function todaySource(row: HouseholdRow): string {
   const source = TODAY_SOURCE[row.source];
-  return row.source === 'AFR4Fc' && row.income > AFR4FC_TOP_INCOME
-    ? `${source}, ${usd(AFR4FC_TOP_INCOME)} row`
+  return row.source === 'TFR4Fc' && row.income > TFR4FC_TOP_INCOME
+    ? `${source}, ${usd(TFR4FC_TOP_INCOME)} row`
     : source;
 }
 
@@ -468,6 +469,10 @@ export function raised(groups: readonly RaisedGroup[]): string {
 export const blocks: Readonly<Record<string, () => string>> = Object.freeze({
   // The software version, from package.json; the source snapshot is stated beside it.
   'version': () => `Version ${version}`,
+  // The Board documents the figures come from, from src/edition.ts.
+  'snapshot': () => `Source snapshot &middot; ${esc(SNAPSHOT)}`,
+  // The same, as words inside a sentence.
+  'snapshot-name': () => esc(SNAPSHOT),
   // The same, inside a sentence: "MIT license · version 0.1.0".
   'version-lower': () => `version ${version}`,
   'model-cards': () => modelCards(MODELS),
@@ -481,9 +486,12 @@ export const blocks: Readonly<Record<string, () => string>> = Object.freeze({
   'statewide-scenarios': () => statewideScenarios(SCENARIOS_STATEWIDE),
   'raised': () => raised(RAISED_GROUPS),
   // The comparison page (compare/index.html), drawn for the Board's example household.
-  'compare-models': () => modelRows(owed(START.income, START.size, START.employer)),
+  // Its wages are part of the example: the script's first draw reads the same values from the form.
+  'compare-models': () => modelRows(owed(START.income, START.size, START.employer, START.wages)),
   'compare-models-table': () => compareModelsTable(),
-  'compare-who-pays': () => whoPays(START_MODEL, groupOf2026(START.income)),
+  // Every model's chart and table, so each "who pays" link has somewhere to go without scripts.
+  'compare-who-pays': () => whoPaysAll(groupOf2026(START.income)),
+  'compare-who-choices': () => whoPaysChoices(),
   'compare-checks': () => checksList(),
   'compare-top1-start': () => top1Start(),
 });
@@ -495,11 +503,25 @@ export function markers(html: string): string[] {
   return [...html.matchAll(MARKER)].map((match) => match[1]);
 }
 
-/** Replaces every marker in the page with its block. An unknown marker is an error, not a blank. */
-export function renderBlocks(html: string): string {
-  return html.replace(MARKER, (_comment, name: string) => {
+export interface RenderOptions {
+  /**
+   * The branch or tag that links to the project's own files should use. A
+   * release build passes its tag, so the page links to the SOURCES.md and docs
+   * of its own version. Anything else, or nothing, means the default branch.
+   */
+  sourceRef?: string;
+}
+
+/**
+ * Replaces every marker in the page with its block, and points the page's links
+ * to project files at the build's branch or tag. An unknown marker is an error,
+ * not a blank.
+ */
+export function renderBlocks(html: string, options: RenderOptions = {}): string {
+  const rendered = html.replace(MARKER, (_comment, name: string) => {
     const render = blocks[name];
     if (!render) throw new Error(`A page has the marker "uhp:${name}", which has no renderer in src/site/blocks.ts.`);
     return render();
   });
+  return pinFileLinks(rendered, sourceRef(options.sourceRef));
 }
