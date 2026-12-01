@@ -19,21 +19,21 @@ describe('example households', () => {
 
   // Three rows are the board's own households. They must print the board's
   // numbers, or the page would contradict the table that follows it.
-  it("matches report Table S2 for the couple at $85,000 (within $4)", () => {
+  it("matches report Table R12 for the couple at $85,000 (within $4)", () => {
     const row = ours('Couple, private employer', 85_000);
     const board = boardRow('private', 85_000);
     expect(row.now).toBe(board.now);
     row.models.forEach((v, i) => expect(Math.abs(v - board.models[i])).toBeLessThanOrEqual(4));
   });
 
-  it('matches report Table S4 for the Medicare couple at $75,000 (within $4)', () => {
+  it('matches report Table R14 for the Medicare couple at $75,000 (within $4)', () => {
     const row = ours('Retired couple on Medicare', 75_000);
     const board = boardRow('medicare', 75_000);
     expect(row.now).toBe(board.now);
     row.models.forEach((v, i) => expect(Math.abs(v - board.models[i])).toBeLessThanOrEqual(4));
   });
 
-  it('matches report Table S1 for the self-employed person at $90,000', () => {
+  it('matches report Table R11 for the self-employed person at $90,000', () => {
     const row = ours('Self-employed, buys own plan', 90_000);
     const board = boardRow('self', 90_000);
     expect(row.now).toBe(board.now);
@@ -43,9 +43,9 @@ describe('example households', () => {
     expect(Math.round(row.models[4])).toBe(3_669);
   });
 
-  // Appendix Figure AFR4Fc prints savings for Model 3, which has no worker
+  // The memo's Figure TFR4Fc prints savings for Model 3, which has no worker
   // credit and so does not depend on the employer's payroll rate.
-  it('matches Appendix Figure AFR4Fc under Model 3 for the families of four', () => {
+  it("matches the memo's Figure TFR4Fc under Model 3 for the families of four", () => {
     const saving = (who: string, income: number) => {
       const row = ours(who, income);
       return Math.round(row.now - row.models[2]);
@@ -56,7 +56,7 @@ describe('example households', () => {
     expect(saving('Family of four, private employer', 220_000)).toBe(-1_843);
   });
 
-  it('shows the single public employee paying more without the worker credit (AFR4Fb)', () => {
+  it('shows the single public employee paying more without the worker credit (TFR4Fb)', () => {
     const row = ours('Single public employee', 80_000);
     expect(Math.round(row.now - row.models[2])).toBe(-2_757);
   });

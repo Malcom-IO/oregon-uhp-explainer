@@ -85,7 +85,7 @@ execFileSync('zip', ['-qrX', `${site}.zip`, site], { cwd: OUT });
 rmSync(staging, { recursive: true });
 
 // The npm package: the same three calculator files and the explainer page module, with a
-// package.json and README. Published from the release workflow (or by hand: npm publish ./release/npm).
+// package.json and README. Published from the release workflow (which stages it; a maintainer approves it on npm).
 const pkg = join(OUT, 'npm');
 mkdirSync(pkg);
 for (const name of ['oregon-uhp.js', 'oregon-uhp.css', 'oregon-uhp.d.ts']) cpSync(join(OUT, name), join(pkg, name));
@@ -93,12 +93,14 @@ for (const name of ['explainer.js', 'explainer.css', 'explainer.d.ts']) cpSync(j
 cpSync(join(ROOT, 'LICENSE'), join(pkg, 'LICENSE'));
 // The page's text is under CC BY 4.0, apart from the code's MIT license.
 cpSync(join(ROOT, 'LICENSE-CONTENT.md'), join(pkg, 'LICENSE-CONTENT.md'));
-cpSync(join(ROOT, 'npm/README.md'), join(pkg, 'README.md'));
+// The package's README links to this version's own files, not to whatever the default branch holds later.
+writeFileSync(join(pkg, 'README.md'), readFileSync(join(ROOT, 'npm/README.md'), 'utf8')
+  .split('https://github.com/Malcom-IO/oregon-uhp-explainer/blob/main/').join(`https://github.com/Malcom-IO/oregon-uhp-explainer/blob/v${version}/`));
 const repo = 'https://github.com/Malcom-IO/oregon-uhp-explainer';
 writeFileSync(join(pkg, 'package.json'), `${JSON.stringify({
   name: 'oregon-uhp-explainer',
   version,
-  description: `Unofficial explainer for Oregon's proposed Universal Health Plan: a calculator of what households and employers would pay under the Board's draft financing models, and the explainer page itself for other sites to reuse (${snapshot} snapshot).`,
+  description: `Unofficial explainer for Oregon's proposed Universal Health Plan: a calculator of what households and employers would pay under the Board's five financing models, and the explainer page itself for other sites to reuse (${snapshot} snapshot).`,
   license: 'MIT AND CC-BY-4.0',
   author: 'Marcus Malcom (Malcom IO LLC)',
   homepage: 'https://malcom-io.github.io/oregon-uhp-explainer/',

@@ -231,6 +231,18 @@
 .oregon-uhp.uhp-root :focus-visible { outline: .15em solid var(--_accent); outline-offset: .15em; }
 .oregon-uhp.uhp-root .uhp-hint { color: var(--_muted); font-size: .9em; }
 .oregon-uhp.uhp-root .uhp-field-error { color: var(--_muted); font-size: .9em; }
+.oregon-uhp.uhp-root .uhp-field-note { color: var(--_ink); }
+.oregon-uhp.uhp-root .uhp-sample {
+  justify-self: start;
+  padding: .25em 0;
+  border: 0;
+  background: none;
+  color: var(--_accent);
+  font: inherit;
+  font-size: .9em;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .oregon-uhp.uhp-root .uhp-money:has(input[aria-invalid="true"]) { border-color: var(--_error); }
 .oregon-uhp.uhp-root .uhp-money:has(input[aria-invalid="true"]) ~ .uhp-field-error { color: var(--_error); font-weight: 650; }
 
@@ -288,6 +300,7 @@
 .oregon-uhp.uhp-root .uhp-bill-title { font-size: .95em; font-weight: 650; }
 .oregon-uhp.uhp-root .uhp-bill-rate { color: var(--_muted); font-weight: 400; }
 .oregon-uhp.uhp-root .uhp-bill-name { color: var(--_muted); font-size: .85em; }
+.oregon-uhp.uhp-root .uhp-bill-label { margin-block-start: .35em; color: var(--_muted); font-size: .8em; }
 .oregon-uhp.uhp-root .uhp-bill-amount {
   margin-block: .15em .05em;
   font-size: 1.9em;

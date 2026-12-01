@@ -1,4 +1,4 @@
-import { EXAMPLE_SETUP, KNOWN_MISPRINTS } from './proposals/uhpgb-2026-10-examples';
+import { EXAMPLE_SETUP, KNOWN_MISPRINTS, MEMO_EXAMPLES, MISPRINT_SCHEDULE_FIGURES } from './proposals/uhpgb-2026-12-examples';
 import {
   FPL_138,
   FPL_200,
@@ -14,7 +14,7 @@ import {
 
 /**
  * The control for this page: our schedules have to reproduce the dollar figures
- * the board published in its own example tables (report Tables S1 to S4), for
+ * the board published in its own example tables (report Tables R11 to R14), for
  * all five models. If these fail, the calculator is not computing what the
  * board describes.
  */
@@ -23,8 +23,9 @@ describe('all five models reproduce the board examples', () => {
   // that does not fit the report's own schedule, are in the examples file.
   const setup = EXAMPLE_SETUP;
 
-  it('treats exactly one cell as a misprint, and sets up every table', () => {
-    expect([...KNOWN_MISPRINTS]).toEqual(['self:90000:5']);
+  it('treats exactly two cells as misprints, and sets up every table', () => {
+    expect([...KNOWN_MISPRINTS]).toEqual(['self:90000:5', 'medicare:110000:4']);
+    expect(Object.keys(MISPRINT_SCHEDULE_FIGURES)).toEqual([...KNOWN_MISPRINTS]);
     expect(Object.keys(setup).sort()).toEqual(SCENARIOS.map((s) => s.id).sort());
     expect(setup['self'].rate(0)).toBe(0);
     expect(setup['private'].rate(0)).toBe(0.09);
@@ -49,10 +50,51 @@ describe('all five models reproduce the board examples', () => {
     });
   }
 
-  it('our figure for the misprinted cell', () => {
-    const ours = contribution(MODELS[4], 90_000, 0, 1, 0);
-    expect(Math.round(ours)).toBe(3_669);
+  it('our figures for the misprinted cells', () => {
+    expect(Math.round(contribution(MODELS[4], 90_000, 0, 1, 0))).toBe(3_669);
+    expect(Math.round(contribution(MODELS[3], 110_000, 0, 2, 0))).toBe(6_407);
+    // Each misprinted cell is a small slip in the print, not a different schedule.
+    for (const key of KNOWN_MISPRINTS) {
+      const [id, income, model] = key.split(':');
+      const row = SCENARIOS.find((s) => s.id === id)!.rows.find((r) => r.income === Number(income))!;
+      const printed = row.models[Number(model) - 1];
+      const { size, rate } = setup[id];
+      const ours = contribution(MODELS[Number(model) - 1], row.income, row.wages ?? 0, size, rate(Number(model) - 1));
+      expect(Math.round(ours)).toBe(MISPRINT_SCHEDULE_FIGURES[key]);
+      expect(Math.abs(ours - printed)).toBeGreaterThan(4);
+      expect(Math.abs(ours - printed)).toBeLessThanOrEqual(31);
+    }
   });
+
+  // The memo the report's examples are drawn from prints both misprinted cells
+  // correctly: the same cases appear in its Figures AS4 and AS9.
+  it("the memo's own tables print the schedule's figure where the report's tables slip", () => {
+    const single = MEMO_EXAMPLES.find((e) => e.figure.startsWith('Figure AS4'))!.rows.find((r) => r.income === 90_000)!;
+    const selfRow = SCENARIOS.find((s) => s.id === 'self')!.rows.find((r) => r.income === 90_000)!;
+    expect(single.models[4]).toBe(MISPRINT_SCHEDULE_FIGURES['self:90000:5']);
+    expect(selfRow.models[4]).toBe(3_699);
+    expect(single.models.slice(0, 4)).toEqual(selfRow.models.slice(0, 4));
+    const memoRow = MEMO_EXAMPLES.find((e) => e.figure.startsWith('Figure AS9'))!.rows.find((r) => r.income === 110_000)!;
+    const reportRow = SCENARIOS.find((s) => s.id === 'medicare')!.rows.find((r) => r.income === 110_000)!;
+    expect(memoRow.models[3]).toBe(MISPRINT_SCHEDULE_FIGURES['medicare:110000:4']);
+    expect(reportRow.models[3]).toBe(6_402);
+    // Every other cell of that row is the same in both documents.
+    expect(memoRow.models.filter((_, i) => i !== 3)).toEqual(reportRow.models.filter((_, i) => i !== 3));
+  });
+
+  for (const example of MEMO_EXAMPLES) {
+    it(`${example.figure}: every cell within $4`, () => {
+      for (const row of example.rows) {
+        MODELS.forEach((model, i) => {
+          const ours = contribution(model, row.income, row.wages, example.size, example.rate);
+          expect(
+            Math.abs(ours - row.models[i]),
+            `${example.figure} $${row.income} model ${model.id}: ours ${ours.toFixed(0)}, memo ${row.models[i]}`,
+          ).toBeLessThanOrEqual(4);
+        });
+      }
+    });
+  }
 });
 
 describe('schedules', () => {
@@ -134,7 +176,7 @@ describe('bill with wages entered', () => {
     }
   });
 
-  it("reproduces the Board's private-employer examples (Table S2) from their wages, within $40", () => {
+  it("reproduces the Board's private-employer examples (Table R12) from their wages, within $40", () => {
     // The Board rounds the $8.5 million payroll's 9.04% to 9.0%; the calculator keeps 9.04%, so
     // its worker credit is larger by the credit share of that gap on the wages: $35.53 at most.
     const private2 = SCENARIOS.find((s) => s.id === 'private')!;
@@ -151,7 +193,7 @@ describe('bill with wages entered', () => {
     }
   });
 
-  it("reproduces the Board's public-employer examples (Table S3) from their wages, within $4", () => {
+  it("reproduces the Board's public-employer examples (Table R13) from their wages, within $4", () => {
     const public3 = SCENARIOS.find((s) => s.id === 'public')!;
     for (const row of public3.rows) {
       MODELS.forEach((model, i) => {

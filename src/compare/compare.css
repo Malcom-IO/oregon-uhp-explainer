@@ -5,7 +5,7 @@
  */
 
 /* Parts that need the script start hidden; a display rule must not show them early. */
-.uhp-page :is(.xp-cmp-you, .xp-picker)[hidden] { display: none; }
+.uhp-page :is(.xp-cmp-you, .xp-cmp-you label, .xp-picker, .xp-cmp-who-model)[hidden] { display: none; }
 
 /* Your household */
 .uhp-page .xp-cmp-you { display: flex; flex-wrap: wrap; gap: 1em 1.5em; align-items: end; margin-block: 1em .5em; }
@@ -20,8 +20,10 @@
 .uhp-page .xp-cmp-error { color: var(--_error); font-weight: 600; }
 
 /* The five models */
+/* What the bars and the dollar amounts measure, said where they are drawn. */
+.uhp-page .xp-cmp-basis { font-size: .9em; font-weight: 600; margin-block-end: .6em; }
 .uhp-page .xp-cmp-model {
-  display: grid; grid-template-columns: minmax(12em, 1fr) minmax(12em, 2fr) 5.5em 8.5em;
+  display: grid; grid-template-columns: minmax(11em, 1fr) minmax(11em, 2fr) 8em 11em;
   gap: .5em 1.25em; align-items: center; padding-block: 1.1em; border-block-start: 1px solid var(--_line);
 }
 .uhp-page .xp-cmp-model:first-child { padding-block-start: 2em; }
@@ -55,7 +57,9 @@
 /* Who pays */
 .uhp-page #who-pays-title:focus { outline: none; }
 .uhp-page #who-pays-title:focus-visible { outline: 2px solid var(--_link); outline-offset: 4px; }
-.uhp-page .xp-cmp-chart-title { font-weight: 650; margin-block: 1em .4em; }
+.uhp-page .xp-cmp-chart-title { font-size: 1em; font-weight: 650; margin-block: 1.6em .4em; }
+/* What the chart measures, and from which year's data, under the model's name. */
+.uhp-page .xp-cmp-chart-title span { display: block; font-weight: 400; font-size: .875em; color: var(--_muted); }
 .uhp-page .xp-cmp-chart { max-inline-size: 46em; }
 /* The chart keeps a readable size on a phone and scrolls sideways; the table holds the same numbers. */
 .uhp-page .xp-cmp-chart svg { display: block; inline-size: 100%; min-inline-size: 34em; block-size: auto; overflow: visible; }
@@ -64,6 +68,9 @@
 .uhp-page .xp-cmp-chart .xp-cmp-me { fill: var(--_accent); font-weight: 700; }
 .uhp-page .xp-cmp-panel { fill: var(--_status); }
 .uhp-page .xp-cmp-axis { stroke: var(--_line); }
+/* The marked shares: the same heights in every model's chart. */
+.uhp-page .xp-cmp-grid { stroke: var(--_grid); }
+.uhp-page .xp-cmp-chart .xp-cmp-tick { font-size: 12px; }
 .uhp-page .xp-cmp-link-line { stroke: var(--_muted); stroke-dasharray: 3 3; fill: none; }
 .uhp-page .xp-cmp-outline { fill: none; stroke: var(--_ink); stroke-width: 1.5; }
 .uhp-page .xp-cmp-row-me :is(th, td) { font-weight: 700; }

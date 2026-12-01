@@ -5,6 +5,11 @@ name: Release
 # site as a ZIP, and their checksums. scripts/release-assets.mjs assembles them
 # and refuses a tag that does not match the version in package.json,
 # CITATION.cff and CHANGELOG.md. docs/releasing.md has the steps.
+#
+# A run that fails partway can be run again: it builds and checks everything
+# again, then does only the publishing steps that are still to do. A Release
+# that already exists is compared with the build and left as it is, never
+# replaced, and a version already public on npm is not staged again.
 
 on:
   push:
@@ -15,6 +20,11 @@ on:
 
 permissions:
   contents: read
+
+# One run at a time for a tag, so two runs cannot both find the Release missing.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -43,22 +53,50 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: ./
+          # On a tag, the pages link to the SOURCES.md and docs of this version, and the packaged
+          # explainer to this release's own PDF (src/edition.ts). Off a tag it is empty: the default branch.
+          UHP_SOURCE_REF: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       - id: pages
         uses: actions/configure-pages@v5
       - run: npm run pdf
         env:
           PUBLIC_URL: ${{ steps.pages.outputs.base_url }}
           REQUIRE_PUBLIC_URL: 'true'
+      # The built site: every generated block in place, every local link a file (the PDF included).
+      - run: npm run site:check
+        env:
+          BASE_PATH: ./
       - run: npm run release:assets
         env:
           RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+      # The files as someone would receive them: the site ZIP unpacked into a nested folder,
+      # and the npm package installed into an empty project. Nothing is published before this passes.
+      - run: npm run release:check
       - if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
         with:
           name: release-dry-run
           path: release/
-      - name: Publish the release
+      # Reads only. No Release for the tag: release=missing, and the next step publishes it.
+      # A Release that carries this build's files, with the same library files: release=present,
+      # and it is left as it is. A draft, a missing file or a different library stops the run.
+      - name: Look for an existing release
+        id: github
         if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node scripts/release-state.mjs github
+      # Reads only, from the public registry, with no credentials, and before anything is
+      # published. The version is not public on npm: npm=absent, and the last step stages it.
+      # It is public with this build's files: npm=published, nothing to stage. Public with
+      # other files, or no clear answer: the run stops.
+      - name: Look for the version on npm
+        id: npm
+        if: github.ref_type == 'tag' && vars.NPM_PUBLISH == 'true'
+        run: node scripts/release-state.mjs npm
+      - name: Publish the release
+        if: github.event_name == 'push' && github.ref_type == 'tag' && steps.github.outputs.release == 'missing'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
@@ -70,6 +108,32 @@ jobs:
       # published: it goes public only when the maintainer approves it on npmjs.com with
       # two-factor authentication. Needs the package's trusted publisher set to this
       # workflow, and the repository variable NPM_PUBLISH set to true (docs/releasing.md).
+      #
+      # A version staged by an earlier run and not yet approved cannot be seen from here: npm does
+      # not let a workflow's identity list staged versions. Staging it again fails, and the last
+      # line says how to check by hand (docs/releasing.md, "If a release fails partway").
       - name: Stage the npm package
-        if: github.ref_type == 'tag' && vars.NPM_PUBLISH == 'true'
-        run: npm stage publish ./release/npm --provenance --access public
+        if: github.event_name == 'push' && github.ref_type == 'tag' && vars.NPM_PUBLISH == 'true' && steps.npm.outputs.npm == 'absent'
+        run: |
+          set +e
+          npm stage publish ./release/npm --provenance --access public 2>&1 | tee "$RUNNER_TEMP/npm-stage.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            node scripts/release-state.mjs stage-failed "$RUNNER_TEMP/npm-stage.log"
+            exit 1
+          fi
+      # The last word: whatever the steps above decided, a run for a pushed tag ends with a
+      # public Release for that tag, or it fails. A renamed step or output cannot go green
+      # with nothing published.
+      - name: Confirm the release is public
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
+          if [ "$draft" != "false" ]; then
+            echo "::error::No public release for $TAG at the end of the run."
+            exit 1
+          fi

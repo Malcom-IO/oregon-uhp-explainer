@@ -57,7 +57,7 @@ function spread(bracket: number, mean: number): number[] {
 
 /**
  * Residents on no Oregon tax return. The Board puts "more than 600,000" of them in the
- * lowest fifth (Appendix FR, PDF p. 31). The IRS table has no income for them, so they
+ * lowest fifth (technical memo, p. 33). The IRS table has no income for them, so they
  * are counted as people with no income and no contribution, only to place the fifths.
  */
 export const NONFILERS = 600_000;
@@ -115,7 +115,7 @@ export const WAGES_2022 = IRS_2022_OR.reduce((s, r) => s + r[8], 0) * 1e3;
 
 /**
  * Income groups by share of people, lowest first, as the Board defines its fifths: "by
- * people represented on tax returns" (Appendix FR, PDF p. 31). Each return counts once
+ * people represented on tax returns" (technical memo, p. 33). Each return counts once
  * per person on it: four fifths, then the top fifth
  * in five parts. `fifth` says which fifth a group belongs to.
  */
@@ -130,6 +130,12 @@ export const GROUPS = [
   { label: '99th–99.9th percentile', short: '99–99.9', to: 0.999, fifth: 4 },
   { label: 'Top 0.1%', short: 'Top 0.1', to: 1, fifth: 4 },
 ] as const;
+
+/**
+ * The group whose figures rest most on the fitted tail: the IRS puts every return of $1 million
+ * or more in one open bracket, and the top 0.1% lies wholly inside it. The page marks it.
+ */
+export const FITTED_GROUP = GROUPS.length - 1;
 
 /** People each point stands for. */
 const people = (i: number) => POPULATION.weight[i] * POPULATION.size[i];
@@ -148,16 +154,24 @@ export const GROUP_OF: Uint8Array = (() => {
   return g;
 })();
 
-/** The group a household with this 2022 income falls in. */
-export function groupOf(income2022: number): number {
-  const { income } = POPULATION;
-  let group = 0;
-  for (let i = 0; i < income.length && income[i] < income2022; i++) group = GROUP_OF[i];
-  return group;
-}
-
 /** Where each group starts, in 2022 dollars: the lowest income in it (0 for the lowest). */
 export const GROUP_FLOORS: number[] = GROUPS.map((_, k) => {
   const i = GROUP_OF.indexOf(k);
   return k === 0 ? 0 : Math.max(0, POPULATION.income[i]);
 });
+
+/**
+ * The group an income falls in, given where each group starts (same dollars as the income):
+ * the highest group whose start is at or below it. An income exactly on a group's start is
+ * in that group, so the "you" marker agrees with the starting points the page prints.
+ */
+export function groupAt(income: number, floors: readonly number[]): number {
+  let group = 0;
+  for (let k = 1; k < floors.length; k++) if (income >= floors[k]) group = k;
+  return group;
+}
+
+/** The group a household with this 2022 income falls in. */
+export function groupOf(income2022: number): number {
+  return groupAt(income2022, GROUP_FLOORS);
+}

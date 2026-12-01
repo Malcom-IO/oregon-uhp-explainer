@@ -10,5 +10,17 @@ if (host) {
   if (theme === 'light' || theme === 'dark') {
     document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme);
   }
-  mount(host, { headingLevel: 1, theme: (theme ?? 'auto') as WidgetTheme });
+  // What the page says without the calculator. A successful mount replaces it; if the
+  // mount throws, it goes back, with a line saying the calculator did not load.
+  const fallback = [...host.childNodes];
+  try {
+    mount(host, { headingLevel: 1, theme: (theme ?? 'auto') as WidgetTheme });
+  } catch {
+    host.replaceChildren(...fallback);
+    const failed = host.querySelector<HTMLElement>('[data-uhp-failed]');
+    if (failed) {
+      failed.textContent = copy.standaloneFailed;
+      failed.hidden = false;
+    }
+  }
 }

@@ -1,8 +1,8 @@
 /**
  * How the who-pays figures compare with the Board's published ones: one list, used by the
  * tests (each difference must stay inside its band, for every model), by the page (which
- * prints the measured differences) and by docs/compare.md (which prints the bands; a test
- * checks they match). The bands are the gaps we know of, with some room.
+ * prints the measured differences) and by docs/compare.md (which prints the bands and the
+ * measured differences; a test checks both match). The bands are the gaps we know of, with some room.
  */
 import { APPENDIX_2022, DISTRIBUTIONS } from './distribution';
 import type { Distribution } from './distribution';
@@ -26,30 +26,39 @@ const widest = (xs: number[]) => xs.reduce((a, b) => (Math.abs(b) > Math.abs(a) 
 
 export const CHECKS: readonly Check[] = [
   {
-    label: 'Statewide household contribution, 2022', source: 'Appendix FR, PDF pp. 31–35', unit: 'percent',
+    label: 'Statewide household contribution, 2022', source: 'Technical memo, pp. 33–37', unit: 'percent',
     diff: (d) => d.hhccTotal / 1e6 / APPENDIX_2022[Number(d.model.id)].hhcc - 1, lo: -0.03, hi: 0.07,
   },
   {
-    label: 'Combined rate, second to top fifth', source: 'Appendix FR Figure AFR4Fi', unit: 'points',
+    label: 'Combined rate, second to top fifth', source: 'Report Table R10', unit: 'points',
     diff: (d) => widest(d.byFifth.slice(1).map((v, f) => v - published(d).combinedByFifth[f + 1])), lo: -0.01, hi: 0.01,
   },
   {
-    label: 'Combined rate, lowest fifth', source: 'Appendix FR Figure AFR4Fi', unit: 'points',
+    label: 'Combined rate, lowest fifth', source: 'Report Table R10', unit: 'points',
     diff: (d) => d.byFifth[0] - published(d).combinedByFifth[0], lo: -0.005, hi: 0.015,
   },
   {
-    label: "Middle fifth's household contribution rate", source: 'Legislative brief, p. 9', unit: 'points',
+    label: "Middle fifth's household contribution rate", source: 'Report Table R9', unit: 'points',
     diff: (d) => d.middleFifthHhcc - published(d).middleFifthRate, lo: -0.003, hi: 0.003,
   },
   {
-    label: "Top 1%'s share of household contributions", source: 'Legislative brief, p. 9', unit: 'points',
+    label: "Top 1%'s share of household contributions", source: 'Report Table R7', unit: 'points',
     diff: (d) => d.top1Share - published(d).top1Share, lo: -0.055, hi: -0.01,
   },
   {
-    label: 'Returns owing no household contribution', source: 'Legislative brief, p. 9', unit: 'points',
+    label: 'Returns owing no household contribution', source: 'Report Table R3', unit: 'points',
     diff: (d) => d.owesNothing - published(d).returnsOwingNothing, lo: -0.14, hi: -0.04,
   },
 ];
+
+/**
+ * How far below the Board's published share the measured share of returns owing no household
+ * contribution falls, across the five models, in percentage points: "5.9" and "11.7".
+ */
+export function owingNothingGap(): { least: string; most: string } {
+  const gaps = DISTRIBUTIONS.map((d) => published(d).returnsOwingNothing - d.owesNothing);
+  return { least: (Math.min(...gaps) * 100).toFixed(1), most: (Math.max(...gaps) * 100).toFixed(1) };
+}
 
 /** "+4.8%" or "−3.8 points": a difference as the page and docs write it. */
 export function signed(value: number, unit: Check['unit']): string {

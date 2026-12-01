@@ -33,7 +33,7 @@ asking. It asks you to credit the source, link to the license, and say whether y
 changed anything. For example:
 
 > Adapted from the Oregon Universal Health Plan explainer and calculator
-> (unofficial), October 2026 drafts snapshot, by Malcom IO LLC, licensed under
+> (unofficial), December 2026 final report snapshot, by Malcom IO LLC, licensed under
 > CC BY 4.0. https://github.com/Malcom-IO/oregon-uhp-explainer
 
 Leave out "Adapted from" if you made no changes. The license gives no permission to

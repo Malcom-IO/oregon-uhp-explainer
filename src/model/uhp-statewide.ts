@@ -1,8 +1,10 @@
 /**
  * The statewide cost math, taken apart.
  *
- * INPUTS are transcribed from the board's draft legislative report (dated
- * 2026-10-13), Tables E2 to E11, in billions of dollars for 2032. Everything
+ * INPUTS are transcribed from the board's final Report to the Oregon
+ * Legislature (December 2026), Tables E2 to E12, in billions of dollars for
+ * 2032. The October 2026 draft printed the same figures; its Table E11 is the
+ * final report's Table E12. Everything
  * under DERIVED is our own arithmetic on those inputs and is labeled "our math"
  * on the page. The spec checks that the inputs add up the way the report says
  * they do, so a transcription slip fails a test.
@@ -78,11 +80,11 @@ export const BOARD = {
   plan: 66.2,
 };
 
-/** Medicare Part B premiums the plan would pay (report page 30). */
+/** Medicare Part B premiums the plan would pay (report Table E11, page 25). */
 export const PART_B = 3.5;
 /** Oregon's projected 2032 population (Table E2). */
 export const POPULATION_2032 = 4_423_000;
-/** New state revenue needed each year (Table E11). */
+/** New state revenue needed each year (Table E12). */
 export const REVENUE_TARGET = { best: 39.0, board: 30.0 };
 
 // ------------------------------------------------------------------ DERIVED
