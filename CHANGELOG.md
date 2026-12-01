@@ -22,7 +22,8 @@ No figure has changed.
   Words and marks still carry every meaning, so color is never the only signal. A test
   checks that each default meets 4.5:1 contrast as text in both themes. Hosts can set
   `--uhp-good`, `--uhp-caution`, `--uhp-info`, `--uhp-step-1` to `--uhp-step-3` and
-  `--uhp-glow` (0 turns the glows off). [docs/reuse.md](docs/reuse.md#colors-and-font)
+  `--uhp-glow` (0 turns the glows off), and `--uhp-callout` for the boxes under the
+  title and beside the calculators, which otherwise follow `--uhp-status`. [docs/reuse.md](docs/reuse.md#colors-and-font)
 
 ## 0.2.0 · October 2026 drafts
 

@@ -373,6 +373,9 @@ describe('the stylesheet', () => {
     expect(css).toContain('--_step-1: var(--uhp-step-1, var(--_good));');
     expect(css).toContain('--_step-2: var(--uhp-step-2, var(--_info));');
     expect(css).toContain('--_glow: var(--uhp-glow, 1);');
+    expect(css).toContain('--_callout: var(--uhp-callout, var(--_status));');
+    // The boxes under the title read the callout property, not the status color directly.
+    expect(css).toMatch(/\.uhp-page \.xp-status, \.uhp-page \.xp-notice, \.uhp-page \.xp-callout \{[^}]*background: var\(--_callout\);/);
   });
 
   it('flags a color pair below the contrast it needs', () => {

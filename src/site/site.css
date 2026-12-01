@@ -43,6 +43,8 @@
   --_step-2: var(--uhp-step-2, var(--_info));
   /* How strong the soft corner washes are: 1 as designed, 0 for none. */
   --_glow: var(--uhp-glow, 1);
+  /* The boxes under the title and the page's notes; the status color unless a host sets its own. */
+  --_callout: var(--uhp-callout, var(--_status));
   font: 400 1em/1.65 var(--uhp-font, system-ui, sans-serif);
   text-align: start;
   overflow-wrap: anywhere;
@@ -280,7 +282,7 @@
   padding: .85em 1.1em;
   border-inline-start: 3px solid var(--_accent);
   border-radius: 0 .5em .5em 0;
-  background: var(--_status);
+  background: var(--_callout);
 }
 .uhp-page .xp-status { margin-block: 1.5em 1.25em; }
 .uhp-page .xp-notice { border-inline-start-color: var(--_control-line); color: var(--_muted); font-size: .9em; }

@@ -164,6 +164,7 @@ them all to one color:
 | `--uhp-caution` | Limits and what is not decided: "Limits worth knowing", open questions, the employer and provider notes, "Your employer decides", the short version's three facts that are not settled, and the costs of the current system in "If nothing changes" | `#8f5600` | `#f2b45c` |
 | `--uhp-info` | Coverage that is replaced or stays ("Likely replaced", "Stays"), and what the board says the plan would fix | `#1a5fb4` | `#8ab8ff` |
 | `--uhp-step-1` to `--uhp-step-3` | The three sign-up steps | good, info, `#0e7468` | good, info, `#5ccfc0` |
+| `--uhp-callout` | The boxes with a colored left edge: "It is a proposal, not law", the unofficial notice under it, and the notes beside the calculators. Set it to `var(--uhp-paper)` for white boxes while the calculator keeps `--uhp-status` | `--uhp-status` | `--uhp-status` |
 | `--uhp-glow` | How strong the soft corner glow is, on the sign-up steps, the status-quo cards, the estimate cards and the top of the page: a plain number, `1` as designed, `0` for none, anything between to soften it | `1` | `1` |
 
 Each role color is used as text on `--uhp-surface`, `--uhp-paper` and `--uhp-status`,
