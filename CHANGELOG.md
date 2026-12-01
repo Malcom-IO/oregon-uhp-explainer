@@ -6,7 +6,7 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 ## 1.0.0 · December 2026 final report
 
-Not yet released. **The source snapshot changes** from the Board's October 2026 drafts to
+Released December 1, 2026. **The source snapshot changes** from the Board's October 2026 drafts to
 its final *Report to the Oregon Legislature*, dated December 2026, and the two memos
 published with it (#5). [SOURCES.md](SOURCES.md#what-changed-from-the-october-2026-drafts)
 lists every difference between the two sets of documents that touches this project.
