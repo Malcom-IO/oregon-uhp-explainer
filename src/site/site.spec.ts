@@ -10,12 +10,52 @@ import { figures } from './figures';
 import { enhance, themeFrom } from './enhance';
 import css from './site.css?raw';
 import widgetCss from '../widget/widget.css?raw';
+import reuseDoc from '../../docs/reuse.md?raw';
 
 /** Every keyed figure in the page: `<span data-fig="key">text</span>`. */
 const FIGURE = /<span data-fig="([^"]*)">([^<]*)<\/span>/g;
 
 function figuresIn(html: string): { key: string; text: string }[] {
   return [...html.matchAll(FIGURE)].map(([, key, text]) => ({ key, text }));
+}
+
+/** The CSS named colors (transparent and currentColor are not a color choice). */
+const NAMED_COLORS = ('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown '
+  + 'burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod '
+  + 'darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen '
+  + 'darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue '
+  + 'firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew '
+  + 'hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan '
+  + 'lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray '
+  + 'lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid '
+  + 'mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream '
+  + 'mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen '
+  + 'paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown '
+  + 'royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow '
+  + 'springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen '
+  + 'canvas canvastext linktext visitedtext activetext buttonface buttontext buttonborder field fieldtext highlight '
+  + 'highlighttext selecteditem selecteditemtext mark marktext graytext accentcolor accentcolortext').split(' ');
+
+function channels(hex: string): number[] {
+  const full = hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex;
+  return [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = channels(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** WCAG 2 contrast ratio. */
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+/** color-mix(in srgb, a share, b), as a hex. */
+function mix(a: string, b: string, share: number): string {
+  const [x, y] = [channels(a), channels(b)];
+  return `#${x.map((c, i) => Math.round((c * share + y[i]! * (1 - share)) * 255).toString(16).padStart(2, '0')).join('')}`;
 }
 
 describe('figures in the prose', () => {
@@ -320,11 +360,96 @@ describe('the stylesheet', () => {
   });
 
   it('uses the calculator’s color properties with the same defaults', () => {
-    const tokens = (source: string) => [...source.matchAll(/--_[\w-]+: var\(--uhp-[\w-]+, #[0-9a-f]+\);/g)].map((m) => m[0]);
+    const tokens = (source: string) => [...source.matchAll(/--_[\w-]+: var\(--uhp-[\w-]+, #[0-9a-f]+\);/g)]
+      .map((m) => m[0])
+      .filter((token) => !ROLE.test(token));
     expect(tokens(css)).toEqual(tokens(widgetCss));
     // Fifteen properties, four times: light, dark by system setting, dark by attribute, and light again for print.
     expect(tokens(css)).toHaveLength(60);
     expect(tokens(css).slice(45)).toEqual(tokens(css).slice(0, 15));
+  });
+
+  /** The page's own color roles, which the calculator does not use. */
+  const ROLE = /^--_(good|caution|info|step-3):/;
+
+  /** Each themed block's hex defaults, in source order: light, dark, dark, light for print. */
+  function themeBlocks(): Record<string, string>[] {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const blocks = [...bare.matchAll(/\{([^{}]*--_surface:[^{}]*)\}/g)].map(([, body]) =>
+      Object.fromEntries([...body.matchAll(/--_([\w-]+): var\(--uhp-[\w-]+, (#[0-9a-f]{6}|#[0-9a-f]{3})\);/g)].map(([, name, hex]) => [name, hex])));
+    return blocks;
+  }
+
+  it('gives every color role a default in each theme, the same for print as on screen', () => {
+    const blocks = themeBlocks();
+    expect(blocks).toHaveLength(4);
+    for (const block of blocks) {
+      for (const role of ['good', 'caution', 'info', 'step-3']) expect(block).toHaveProperty([role]);
+    }
+    expect(blocks[1]).toEqual(blocks[2]);
+    expect(blocks[3]).toEqual(blocks[0]);
+    expect(css).toContain('--_step-1: var(--uhp-step-1, var(--_good));');
+    expect(css).toContain('--_step-2: var(--uhp-step-2, var(--_info));');
+    expect(css).toContain('--_glow: var(--uhp-glow, 1);');
+    expect(css).toContain('--_callout: var(--uhp-callout, var(--_status));');
+    expect(css).toContain('--_link: var(--uhp-link, var(--_accent));');
+    expect(css).toContain('--_edge: var(--uhp-edge, var(--_accent));');
+    expect(css).toContain('--_band: var(--uhp-band, var(--_status));');
+    // The estimate cards' own rule must outrank the shared card rule, or their edge and glow never paint.
+    expect(css).toContain('.uhp-page .xp-est .xp-est-card {');
+    expect(widgetCss).toContain('--_shadow: var(--uhp-shadow, rgb(0 0 0 / 25%));');
+    // The boxes under the title read the callout property, not the status color directly.
+    expect(css).toMatch(/\.uhp-page \.xp-status, \.uhp-page \.xp-notice, \.uhp-page \.xp-callout \{[^}]*background: var\(--_callout\);/);
+  });
+
+  it('has no color a host cannot set: every literal is the fallback of a --uhp-* property', () => {
+    const literal = new RegExp(
+      String.raw`#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|device-cmyk)\(|(?<![\w.-])(?:${NAMED_COLORS.join('|')})\b(?![-(])`,
+      'i',
+    );
+    // Known-true controls: each planted hard-coded color is caught; ordinary words are not.
+    for (const planted of ['box-shadow: 0 1em 2em rgb(0 0 0 / 20%);', 'color: rebeccapurple;', 'color: RGB(33 18 210);',
+      'color: color(display-p3 .6 .1 .2);', 'border-color: #ABC;', 'background: White;']) {
+      expect({ planted, caught: literal.test(planted) }).toEqual({ planted, caught: true });
+    }
+    for (const fine of ['white-space: nowrap;', 'background: transparent;', 'stroke: currentColor;', 'color-mix(in srgb, var(--_x) 8%, transparent)', 'fill: none;', '.uhp-page .xp-mark { color: var(--_muted); }']) {
+      expect({ fine, caught: literal.test(fine) }).toEqual({ fine, caught: false });
+    }
+    for (const [name, source] of [['site.css', css], ['widget.css', widgetCss], ['compare.css', compareCss]] as const) {
+      const stray = source
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/var\(--uhp-[\w-]+, (?:#[0-9a-f]+|rgb\([^)]*\))\)/g, '')
+        .split('\n')
+        .filter((line) => literal.test(line));
+      expect({ name, stray }).toEqual({ name, stray: [] });
+    }
+  });
+
+  it('documents every --uhp-* property the styles read', () => {
+    const used = new Set([css, widgetCss, compareCss].flatMap((source) => [...source.matchAll(/var\((--uhp-[\w-]+)/g)].map((m) => m[1]!)));
+    expect(used.size).toBeGreaterThan(25);
+    expect([...used].filter((name) => !reuseDoc.includes(`\`${name}`) && !/^--uhp-(series-[2-4]|step-2)$/.test(name))).toEqual([]);
+  });
+
+  it('flags a color pair below the contrast it needs', () => {
+    // Known-true controls: #767676 on white is the classic 4.54:1 pass, #777 the 4.48:1 fail.
+    expect(contrast('#767676', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#777777', '#ffffff')).toBeLessThan(4.5);
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
+  });
+
+  it.each([['light', 0], ['dark', 1]] as const)('keeps role colors readable as text in the %s theme', (_theme, index) => {
+    const block = themeBlocks()[index]!;
+    // Steps 1 and 2 default to good and info, so the four hex roles cover all six.
+    for (const role of ['good', 'caution', 'info', 'step-3']) {
+      const color = block[role]!;
+      for (const ground of ['surface', 'paper', 'status']) {
+        expect({ role, ground, ratio: contrast(color, block[ground]!) >= 4.5 }).toEqual({ role, ground, ratio: true });
+      }
+      // A pill: role text on a 12% tint of the role over paper.
+      const pill = mix(color, block['paper']!, 0.12);
+      expect({ role, ground: 'pill', ratio: contrast(color, pill) >= 4.5 }).toEqual({ role, ground: 'pill', ratio: true });
+    }
   });
 });
 

@@ -4,6 +4,31 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
+## Unreleased
+
+No figure has changed.
+
+### New
+
+- **Meaning colors on the explainer page** (#21). Cards and labels now carry a color
+  for what they mean, in the project's own palette, in light and dark: **good** for what
+  the plan would cover (the "Covered" list, "Kept", "You would be covered"),
+  **caution** for limits and what is not decided (the "Limits worth knowing" list, open
+  questions, the employer and provider notes, "Your employer decides", the short
+  version's unsettled facts) and for the costs of the current system ("If nothing
+  changes"), and **info** for coverage that is replaced or stays ("Likely replaced",
+  "Stays") and for what the board says the plan would fix. The three sign-up steps, the
+  status-quo cards, the estimate cards and the top of the page have a soft corner glow.
+  Words and marks still carry every meaning, so color is never the only signal. A test
+  checks that each default meets 4.5:1 contrast as text in both themes. Hosts can set
+  `--uhp-good`, `--uhp-caution`, `--uhp-info`, `--uhp-step-1` to `--uhp-step-3` and
+  `--uhp-glow` (0 turns the glows off), and `--uhp-callout` for the boxes under the
+  title and beside the calculators, which otherwise follow `--uhp-status`. Colors that
+  `--uhp-accent` and `--uhp-status` used to set all at once can now be set apart:
+  `--uhp-link` (links and the focus ring), `--uhp-edge` (decorative edges, labels and
+  washes) and `--uhp-band` (the "How to check" section). `--uhp-shadow` sets the
+  calculator's drop shadows. Each defaults to today's color. [docs/reuse.md](docs/reuse.md#colors-and-font)
+
 ## 0.2.0 · October 2026 drafts
 
 Released November 30, 2026. Still built on the October 2026 drafts. **No figure has changed:** the data in
