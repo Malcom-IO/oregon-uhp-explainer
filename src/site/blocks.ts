@@ -145,8 +145,8 @@ export function modelCards(models: readonly RevenueModel[]): string {
 export function modelsTable(models: readonly RevenueModel[]): string {
   const rows = models.map(
     (m) =>
-      `<tr><th scope="row">${esc(m.id)}</th>` +
-      `<td>${esc(m.employerTax)}</td>` +
+      `<tr><th scope="row" class="xp-row-key">${esc(m.id)}</th>` +
+      `<td class="xp-wide">${esc(m.employerTax)}</td>` +
       `<td class="xp-num">${m.creditShare ? '50%' : 'None'}</td>` +
       `<td class="xp-num">${esc(m.exemption)}</td>` +
       `<td class="xp-num">${m.rates.length === 1 ? 'One' : m.rates.length}</td>` +

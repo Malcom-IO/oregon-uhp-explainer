@@ -4,6 +4,15 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
+## Unreleased
+
+### Fixed
+
+- **The five-models table fits its columns** (#44). Under "Show every figure as a table",
+  the employer payroll tax column was squeezed to five or six lines a cell. Column headings
+  now wrap, the Model column is only as wide as its number, and the payroll tax text has
+  room. No figure changed.
+
 ## 1.0.0 · December 2026 final report
 
 Released December 1, 2026. **The source snapshot changes** from the Board's October 2026 drafts to
