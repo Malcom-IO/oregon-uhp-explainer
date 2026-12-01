@@ -23,8 +23,9 @@ that reads complete with JavaScript off, inside one element with the class
   households (all four show without it), a light and dark button that is not
   remembered (delete the `data-uhp-theme-switch` element to leave it out), the
   page title in the bar at the top once the title scrolls away (delete the
-  `data-uhp-bar` element to leave the bar out), and `?theme=light` or
-  `?theme=dark` (`src/site/enhance.ts`, run by `src/site/main.ts`).
+  `data-uhp-bar` element to leave the bar out), and `?theme=light`,
+  `?theme=dark` or `?theme=auto`, which follows the reader's device
+  (`src/site/enhance.ts`, run by `src/site/main.ts`).
 - **Styles** are in `src/site/site.css`, every rule under `.uhp-page`, with the
   calculator's `--uhp-*` color properties and the same defaults. Set them on
   `.uhp-page` or above it and the page and both calculators follow. The page
