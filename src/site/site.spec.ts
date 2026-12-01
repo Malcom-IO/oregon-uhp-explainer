@@ -374,8 +374,27 @@ describe('the stylesheet', () => {
     expect(css).toContain('--_step-2: var(--uhp-step-2, var(--_info));');
     expect(css).toContain('--_glow: var(--uhp-glow, 1);');
     expect(css).toContain('--_callout: var(--uhp-callout, var(--_status));');
+    expect(css).toContain('--_link: var(--uhp-link, var(--_accent));');
+    expect(css).toContain('--_edge: var(--uhp-edge, var(--_accent));');
+    expect(css).toContain('--_band: var(--uhp-band, var(--_status));');
+    expect(widgetCss).toContain('--_shadow: var(--uhp-shadow, rgb(0 0 0 / 25%));');
     // The boxes under the title read the callout property, not the status color directly.
     expect(css).toMatch(/\.uhp-page \.xp-status, \.uhp-page \.xp-notice, \.uhp-page \.xp-callout \{[^}]*background: var\(--_callout\);/);
+  });
+
+  it('has no color a host cannot set: every literal is the fallback of a --uhp-* property', () => {
+    const literal = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black)\b(?!-)/;
+    // Known-true control: a planted hard-coded shadow is caught.
+    expect(literal.test('box-shadow: 0 1em 2em rgb(0 0 0 / 20%);')).toBe(true);
+    expect(literal.test('white-space: nowrap;')).toBe(false);
+    for (const [name, source] of [['site.css', css], ['widget.css', widgetCss], ['compare.css', compareCss]] as const) {
+      const stray = source
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/var\(--uhp-[\w-]+, (?:#[0-9a-f]+|rgb\([^)]*\))\)/g, '')
+        .split('\n')
+        .filter((line) => literal.test(line));
+      expect({ name, stray }).toEqual({ name, stray: [] });
+    }
   });
 
   it('flags a color pair below the contrast it needs', () => {

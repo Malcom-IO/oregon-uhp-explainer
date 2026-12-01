@@ -165,6 +165,10 @@ them all to one color:
 | `--uhp-info` | Coverage that is replaced or stays ("Likely replaced", "Stays"), and what the board says the plan would fix | `#1a5fb4` | `#8ab8ff` |
 | `--uhp-step-1` to `--uhp-step-3` | The three sign-up steps | good, info, `#0e7468` | good, info, `#5ccfc0` |
 | `--uhp-callout` | The boxes with a colored left edge: "It is a proposal, not law", the unofficial notice under it, and the notes beside the calculators. Set it to `var(--uhp-paper)` for white boxes while the calculator keeps `--uhp-status` | `--uhp-status` | `--uhp-status` |
+| `--uhp-link` | Links, the skip link, the "Check this page" and GitHub buttons, and the page's focus ring | `--uhp-accent` | `--uhp-accent` |
+| `--uhp-edge` | Decorative color: card top edges (sources, short-version facts, estimates, "How to check"), the left edge of the boxes under the title, small labels, the timeline's next date, and the wash at the top of the page | `--uhp-accent` | `--uhp-accent` |
+| `--uhp-band` | The background of the "How to check this page" section | `--uhp-status` | `--uhp-status` |
+| `--uhp-shadow` | The drop shadow under the calculator's sticky bill bar and chart tooltip | `rgb(0 0 0 / 25%)` | the same |
 | `--uhp-glow` | How strong the soft corner glow is, on the sign-up steps, the status-quo cards, the estimate cards and the top of the page: a plain number, `1` as designed, `0` for none, anything between to soften it | `1` | `1` |
 
 Each role color is used as text on `--uhp-surface`, `--uhp-paper` and `--uhp-status`,

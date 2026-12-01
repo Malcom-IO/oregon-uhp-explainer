@@ -45,6 +45,11 @@
   --_glow: var(--uhp-glow, 1);
   /* The boxes under the title and the page's notes; the status color unless a host sets its own. */
   --_callout: var(--uhp-callout, var(--_status));
+  /* Links and the focus ring; decorative edges, labels and washes; the "How to check" band.
+     Each follows the accent or status color unless a host sets its own. */
+  --_link: var(--uhp-link, var(--_accent));
+  --_edge: var(--uhp-edge, var(--_accent));
+  --_band: var(--uhp-band, var(--_status));
   font: 400 1em/1.65 var(--uhp-font, system-ui, sans-serif);
   text-align: start;
   overflow-wrap: anywhere;
@@ -121,10 +126,10 @@
 .uhp-page h4:where(:not(.oregon-uhp *)) { margin-block-end: .35em; font-size: 1.05em; font-weight: 650; }
 .uhp-page p:where(:not(.oregon-uhp *)) { margin-block: 0 1em; }
 .uhp-page :is(ul, ol, dl, dd, figure):where(:not(.oregon-uhp *)) { margin: 0; padding: 0; }
-.uhp-page a:where(:not(.oregon-uhp *)) { color: var(--_accent); text-underline-offset: .15em; }
+.uhp-page a:where(:not(.oregon-uhp *)) { color: var(--_link); text-underline-offset: .15em; }
 .uhp-page a:where(:not(.oregon-uhp *)):hover { text-decoration-thickness: 2px; }
 .uhp-page :is(a, summary, button, [tabindex]):where(:not(.oregon-uhp *)):focus-visible {
-  outline: 3px solid var(--_accent);
+  outline: 3px solid var(--_link);
   outline-offset: 2px;
 }
 .uhp-page small:where(:not(.oregon-uhp *)) { font-size: .85em; color: var(--_muted); }
@@ -145,7 +150,7 @@
   position: absolute;
   inset-inline-start: -999em;
   padding: .6em 1em;
-  border: 1px solid var(--_accent);
+  border: 1px solid var(--_link);
   border-radius: .5em;
   background: var(--_paper);
   font-family: var(--_mono);
@@ -200,7 +205,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--_accent);
+  color: var(--_edge);
   font-family: var(--_mono);
   font-size: .68em;
   font-weight: 600;
@@ -216,9 +221,9 @@
   min-block-size: 2.5em;
   margin-inline-start: auto;
   padding: .35em .85em;
-  border: 1px solid var(--_accent);
+  border: 1px solid var(--_link);
   border-radius: 999px;
-  color: var(--_accent);
+  color: var(--_link);
   font-size: .9em;
   font-weight: 600;
   text-decoration: none;
@@ -260,7 +265,7 @@
 .uhp-page .xp-hero {
   padding-block: clamp(2.5em, 8vw, 5em) clamp(2em, 5vw, 3.5em);
   background:
-    radial-gradient(110% 80% at 85% 0%, color-mix(in srgb, var(--_accent) calc(9% * var(--_glow)), transparent), transparent 60%),
+    radial-gradient(110% 80% at 85% 0%, color-mix(in srgb, var(--_edge) calc(9% * var(--_glow)), transparent), transparent 60%),
     var(--_surface);
 }
 .uhp-page .xp-hero-grid { display: grid; gap: 2em; }
@@ -269,7 +274,7 @@
   align-items: center;
   gap: .75em;
   margin-block-end: 1.1em;
-  color: var(--_accent);
+  color: var(--_edge);
   font-family: var(--_mono);
   font-size: .9em;
   font-weight: 600;
@@ -280,7 +285,7 @@
 .uhp-page .xp-lead { font-size: 1.15em; }
 .uhp-page .xp-status, .uhp-page .xp-notice, .uhp-page .xp-callout {
   padding: .85em 1.1em;
-  border-inline-start: 3px solid var(--_accent);
+  border-inline-start: 3px solid var(--_edge);
   border-radius: 0 .5em .5em 0;
   background: var(--_callout);
 }
@@ -312,7 +317,7 @@
   min-block-size: 2.75em;
   padding: .5em 1.1em;
   border-radius: .6em;
-  background: var(--_accent);
+  background: var(--_link);
   color: var(--_surface);
   font-weight: 600;
   text-decoration: none;
@@ -328,7 +333,7 @@
   align-self: start;
   padding: 1.4em 1.5em 1.5em;
   border: 1px solid var(--_line);
-  border-block-start: 3px solid var(--_accent);
+  border-block-start: 3px solid var(--_edge);
   border-radius: 1em;
   background: var(--_paper);
 }
@@ -353,7 +358,7 @@
   font-size: .875em;
   text-decoration: none;
 }
-.uhp-page .xp-jump a:is(:hover, :focus-visible) { border-color: var(--_accent); }
+.uhp-page .xp-jump a:is(:hover, :focus-visible) { border-color: var(--_link); }
 .uhp-page .xp-snapshot { margin: 0; color: var(--_muted); font-family: var(--_mono); font-size: .8em; }
 @media (min-width: 62em) {
   .uhp-page .xp-hero-grid { grid-template-columns: minmax(0, 46em) minmax(15em, 20em); justify-content: space-between; gap: 3em; }
@@ -388,7 +393,7 @@
 @media (min-width: 36em) { .uhp-page .xp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 62em) { .uhp-page .xp-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* Settled facts keep the neutral accent (one of them is new taxes); what is not decided is caution. */
-.uhp-page .xp-fact { padding: 1.4em 1.5em; border-block-start: 3px solid var(--_accent); background: var(--_paper); }
+.uhp-page .xp-fact { padding: 1.4em 1.5em; border-block-start: 3px solid var(--_edge); background: var(--_paper); }
 .uhp-page .xp-fact-open { border-block-start-color: var(--_caution); }
 .uhp-page .xp-fact h3 {
   margin-block-end: .5em;
@@ -403,7 +408,7 @@
 .uhp-page .xp-fact .xp-fact-lead { margin-block-end: .4em; color: var(--_ink); font-size: 1.35em; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
 .uhp-page .xp-kicker {
   margin-block-end: .4em;
-  color: var(--_accent);
+  color: var(--_edge);
   font-family: var(--_mono);
   font-size: .8em;
   font-weight: 600;
@@ -451,7 +456,7 @@
   gap: .15em;
   padding: .9em 1.1em;
   border: 1px solid var(--_line);
-  border-inline-start: 3px solid var(--_accent);
+  border-inline-start: 3px solid var(--_edge);
   border-radius: .6em;
   background: var(--_paper);
 }
@@ -490,7 +495,7 @@
   background: var(--_line);
   box-shadow: 0 0 0 3px var(--_surface);
 }
-.uhp-page .xp-timeline .xp-next::before { background: var(--_accent); }
+.uhp-page .xp-timeline .xp-next::before { background: var(--_edge); }
 .uhp-page .xp-timeline li > :not(.xp-when) { color: var(--_muted); }
 .uhp-page .xp-timeline .xp-next > :not(.xp-when) { color: var(--_ink); }
 .uhp-page .xp-when { padding-block-start: .15em; color: var(--_muted); font-family: var(--_mono); font-size: .875em; font-weight: 600; }
@@ -585,7 +590,7 @@
 .uhp-page .xp-model-num {
   display: block;
   margin-block-end: .15em;
-  color: var(--_accent);
+  color: var(--_edge);
   font-family: var(--_mono);
   font-size: .72em;
   font-weight: 600;
@@ -682,10 +687,10 @@
 @media (min-width: 62em) { .uhp-page .xp-est { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .uhp-page .xp-est-card {
   padding: 1.6em 1.75em;
-  border-block-start: 3px solid var(--_accent);
+  border-block-start: 3px solid var(--_edge);
   border-radius: 1em;
   background:
-    radial-gradient(85% 130% at 100% 0%, color-mix(in srgb, var(--_accent) calc(8% * var(--_glow)), transparent), transparent 65%),
+    radial-gradient(85% 130% at 100% 0%, color-mix(in srgb, var(--_edge) calc(8% * var(--_glow)), transparent), transparent 65%),
     var(--_paper);
 }
 .uhp-page .xp-est-name { font-size: 1.2em; font-weight: 650; margin: 0; }
@@ -729,7 +734,7 @@
 
 /* ------------------------------------------------ how to check this page */
 /* Set apart from the sections above: a tinted band, and each promise as its own card. */
-.uhp-page .xp-check { background: var(--_status); }
+.uhp-page .xp-check { background: var(--_band); }
 .uhp-page .xp-checks { display: grid; gap: .9em; list-style: none; margin-block: 1.5em 0; }
 @media (min-width: 48em) {
   .uhp-page .xp-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -738,7 +743,7 @@
 .uhp-page .xp-checks li {
   padding: 1.1em 1.25em;
   border: 1px solid var(--_line);
-  border-block-start: 3px solid var(--_accent);
+  border-block-start: 3px solid var(--_edge);
   border-radius: .75em;
   background: var(--_paper);
   color: var(--_muted);

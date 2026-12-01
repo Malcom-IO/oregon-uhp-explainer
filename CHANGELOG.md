@@ -23,7 +23,11 @@ No figure has changed.
   checks that each default meets 4.5:1 contrast as text in both themes. Hosts can set
   `--uhp-good`, `--uhp-caution`, `--uhp-info`, `--uhp-step-1` to `--uhp-step-3` and
   `--uhp-glow` (0 turns the glows off), and `--uhp-callout` for the boxes under the
-  title and beside the calculators, which otherwise follow `--uhp-status`. [docs/reuse.md](docs/reuse.md#colors-and-font)
+  title and beside the calculators, which otherwise follow `--uhp-status`. Colors that
+  `--uhp-accent` and `--uhp-status` used to set all at once can now be set apart:
+  `--uhp-link` (links and the focus ring), `--uhp-edge` (decorative edges, labels and
+  washes) and `--uhp-band` (the "How to check" section). `--uhp-shadow` sets the
+  calculator's drop shadows. Each defaults to today's color. [docs/reuse.md](docs/reuse.md#colors-and-font)
 
 ## 0.2.0 · October 2026 drafts
 
