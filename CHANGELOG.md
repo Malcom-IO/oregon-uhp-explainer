@@ -4,9 +4,11 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
-## Unreleased
+## 0.3.0 · October 2026 drafts
 
-No figure has changed.
+Released November 30, 2026. Still built on the October 2026 drafts. **No figure has
+changed:** the data in `src/model/` is unchanged since 0.2.0. This release gives the
+explainer page meaning colors and lets a host set every color the page and calculator use.
 
 ### New
 
@@ -28,6 +30,11 @@ No figure has changed.
   `--uhp-link` (links and the focus ring), `--uhp-edge` (decorative edges, labels and
   washes) and `--uhp-band` (the "How to check" section). `--uhp-shadow` sets the
   calculator's drop shadows. Each defaults to today's color. [docs/reuse.md](docs/reuse.md#colors-and-font)
+
+### Fixed
+
+- **The estimate cards' top edge and glow** under "The statewide math" now show. A
+  shared card rule outranked them, so they painted as plain cards in earlier versions (#21).
 
 ## 0.2.0 · October 2026 drafts
 
