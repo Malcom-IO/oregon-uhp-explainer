@@ -14,6 +14,12 @@ change of snapshot changes numbers; read its notes before relying on a figure.
   light and dark, sample host colors, and the same without glows; the CSS behind the
   sample is shown beside it. The calculator examples list the current color properties.
 
+### Fixed
+
+- **`?theme=auto` makes the explainer page follow the reader's device** (#27). It
+  used to stay light, as with no theme at all. With no theme in the address the page
+  still opens light.
+
 ## 0.3.0 · October 2026 drafts
 
 Released November 30, 2026. Still built on the October 2026 drafts. **No figure has

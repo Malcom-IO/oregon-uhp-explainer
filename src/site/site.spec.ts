@@ -468,6 +468,7 @@ describe('what scripts add', () => {
     const body = /<body>([\s\S]*)<\/body>/.exec(renderBlocks(page))![1].replace(/<script[^>]*><\/script>/, '');
     for (const [hostTheme, search, expected] of [
       ['light', '', 'light'], ['dark', '', 'dark'], ['dark', '?theme=light', 'light'], ['sepia', '', undefined],
+      ['light', '?theme=auto', undefined], ['light', '?theme=blue', 'light'],
     ] as const) {
       document.head.innerHTML = '<meta name="color-scheme" content="light dark">';
       document.body.innerHTML = body;
@@ -487,8 +488,9 @@ describe('what scripts add', () => {
   it('reads the theme from the address and nothing else', () => {
     expect(themeFrom('?theme=dark')).toBe('dark');
     expect(themeFrom('?theme=light')).toBe('light');
-    expect(themeFrom('?theme=blue')).toBe('auto');
-    expect(themeFrom('')).toBe('auto');
+    expect(themeFrom('?theme=auto')).toBe('auto');
+    expect(themeFrom('?theme=blue')).toBeUndefined();
+    expect(themeFrom('')).toBeUndefined();
   });
 
   it('mounts one household and one employer calculator, without their own header', () => {
@@ -512,6 +514,12 @@ describe('what scripts add', () => {
     expect(root.dataset['uhpTheme']).toBe('dark');
     expect([...root.querySelectorAll<HTMLElement>('.oregon-uhp')].map((el) => el.dataset['uhpTheme'])).toEqual(['dark', 'dark']);
     expect(document.querySelector('meta[name="color-scheme"]')?.getAttribute('content')).toBe('dark');
+  });
+
+  it('follows the device in the page and both calculators when the address says ?theme=auto', () => {
+    const root = load('?theme=auto');
+    expect([root, ...root.querySelectorAll<HTMLElement>('.oregon-uhp')].map((el) => el.dataset['uhpTheme'])).toEqual([undefined, undefined, undefined]);
+    expect(document.querySelector('meta[name="color-scheme"]')?.getAttribute('content')).toBe('light dark');
   });
 
   it('flips the page and both calculators between light and dark with one button, and stores nothing', () => {

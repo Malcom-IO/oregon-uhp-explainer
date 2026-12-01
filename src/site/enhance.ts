@@ -6,7 +6,8 @@
  *  - a picker over the Board's example households, which otherwise all show;
  *  - collapsed sections opened for printing;
  *  - a fixed light or dark look when the address says ?theme=light or
- *    ?theme=dark, or when a host has set data-uhp-theme on the page element;
+ *    ?theme=dark, or when a host has set data-uhp-theme on the page element,
+ *    and the device's setting when the address says ?theme=auto;
  *  - a light and dark button, where the page has a [data-uhp-theme-switch]
  *    element. It is not remembered: nothing is stored, and a reload starts
  *    from the device's setting again;
@@ -29,10 +30,14 @@ export const CALCULATOR_FAILED = 'The calculator could not load in this browser.
 /** The example shown first: the household insured through a private employer. */
 const FIRST_EXAMPLE = 'private';
 
-/** Reads ?theme=light or ?theme=dark. Anything else follows the reader's system setting. */
-export function themeFrom(search: string): WidgetTheme {
+/**
+ * Reads ?theme=light, ?theme=dark or ?theme=auto (follow the reader's system
+ * setting). Anything else, or no theme, is undefined: the page keeps the look
+ * its element names.
+ */
+export function themeFrom(search: string): WidgetTheme | undefined {
   const theme = new URLSearchParams(search).get('theme');
-  return theme === 'light' || theme === 'dark' ? theme : 'auto';
+  return theme === 'light' || theme === 'dark' || theme === 'auto' ? theme : undefined;
 }
 
 /**
@@ -280,7 +285,7 @@ export function enhance(doc: Document, search: string): void {
   const page = doc.querySelector<HTMLElement>('.uhp-page');
   if (!page) return;
 
-  // The address wins; otherwise a theme a host set on the page element; otherwise the reader's system.
-  const fromAddress = themeFrom(search);
-  enhancePage(page, { theme: fromAddress === 'auto' ? undefined : fromAddress, ownsDocument: true });
+  // The address wins (?theme=auto follows the reader's system); otherwise the look the page
+  // element names; otherwise the reader's system.
+  enhancePage(page, { theme: themeFrom(search), ownsDocument: true });
 }
