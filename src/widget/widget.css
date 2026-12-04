@@ -134,9 +134,9 @@
 
 .oregon-uhp.uhp-root .uhp-inputs {
   display: grid;
-  gap: 1.4em;
+  gap: 1.1em;
   min-inline-size: 0;
-  padding: clamp(1em, 3vw, 1.5em);
+  padding: clamp(1em, 3vw, 1.25em);
   border: 1px solid var(--_line);
   border-radius: .75em;
   background: var(--_paper);
@@ -276,11 +276,38 @@
 /* Five cards: one column when narrow; three across then two, so no card is left alone. */
 .oregon-uhp.uhp-root .uhp-bills { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1em; }
 @container uhp-results (min-width: 36em) {
-  .oregon-uhp.uhp-root .uhp-bills { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .oregon-uhp.uhp-root .uhp-bills > * { grid-column: span 2; }
-  .oregon-uhp.uhp-root .uhp-bills > :nth-child(n + 4) { grid-column: span 3; }
   .oregon-uhp.uhp-root .uhp-bills-few { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .oregon-uhp.uhp-root .uhp-bills-few > *, .oregon-uhp.uhp-root .uhp-bills-few > :nth-child(n + 4) { grid-column: auto; }
+}
+/* The household's five models as rows of one list, so the amounts line up to compare. */
+.oregon-uhp.uhp-root .uhp-rows {
+  gap: 0;
+  border: 1px solid var(--_line);
+  border-radius: .75em;
+  background: var(--_paper);
+}
+.oregon-uhp.uhp-root .uhp-rows > .uhp-bill {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .1em 1em;
+  padding: .55em 1.1em;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.oregon-uhp.uhp-root .uhp-rows > .uhp-bill + .uhp-bill { border-block-start: 1px solid var(--_line); }
+/* Each model's color runs down its row's edge; the name beside it is the signal that is not color. */
+.oregon-uhp.uhp-root .uhp-rows { overflow: hidden; }
+.oregon-uhp.uhp-root .uhp-rows > .uhp-bill { border-inline-start: .35em solid var(--series); }
+.oregon-uhp.uhp-root .uhp-rows .uhp-key { display: none; }
+.oregon-uhp.uhp-root .uhp-rows .uhp-bill-title { font-size: 1.05em; font-weight: 700; }
+.oregon-uhp.uhp-root .uhp-rows .uhp-bill-title { grid-column: 1; grid-row: 1; }
+.oregon-uhp.uhp-root .uhp-rows .uhp-bill-name { grid-column: 1; grid-row: 2; }
+.oregon-uhp.uhp-root .uhp-rows .uhp-bill-amount { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; font-size: 1.5em; text-align: end; }
+.oregon-uhp.uhp-root .uhp-rows :is(.uhp-verdict, .uhp-bill-detail) { grid-column: 1 / -1; }
+@container uhp-results (min-width: 36em) {
+  .oregon-uhp.uhp-root .uhp-rows > .uhp-bill { grid-template-columns: minmax(0, 12.5em) 8em minmax(0, 1fr); gap: .1em 1.5em; }
+  .oregon-uhp.uhp-root .uhp-rows .uhp-verdict:last-child { grid-row: 1 / span 2; align-self: center; }
+  .oregon-uhp.uhp-root .uhp-rows .uhp-verdict { grid-column: 3; grid-row: 1; }
+  .oregon-uhp.uhp-root .uhp-rows .uhp-bill-detail { grid-column: 3; grid-row: 2; }
 }
 .oregon-uhp.uhp-root .uhp-series-1 { --series: var(--_series-1); }
 .oregon-uhp.uhp-root .uhp-series-2 { --series: var(--_series-2); }
@@ -300,10 +327,10 @@
 .oregon-uhp.uhp-root .uhp-bill-title { font-size: .95em; font-weight: 650; }
 .oregon-uhp.uhp-root .uhp-bill-rate { color: var(--_muted); font-weight: 400; }
 .oregon-uhp.uhp-root .uhp-bill-name { color: var(--_muted); font-size: .85em; }
-.oregon-uhp.uhp-root .uhp-bill-label { margin-block-start: .35em; color: var(--_muted); font-size: .8em; }
 .oregon-uhp.uhp-root .uhp-bill-amount {
   margin-block: .15em .05em;
   font-size: 1.9em;
+  line-height: 1.1;
   font-weight: 700;
   letter-spacing: -.02em;
   white-space: nowrap;
@@ -410,6 +437,20 @@
 .oregon-uhp.uhp-root .uhp-tip b { margin-inline-start: auto; padding-inline-start: 1em; color: var(--_ink); font-variant-numeric: tabular-nums; }
 .oregon-uhp.uhp-root details { font-size: .9em; }
 .oregon-uhp.uhp-root details > summary { color: var(--_accent); font-weight: 650; cursor: pointer; }
+.oregon-uhp.uhp-root .uhp-more > summary { min-block-size: 2em; padding-inline-start: 1.1em; font-weight: 600; text-indent: -1.1em; }
+.oregon-uhp.uhp-root .uhp-notes {
+  display: grid;
+  gap: .5em;
+  padding: .8em 1.1em;
+  border-radius: .5em;
+  background: var(--_status);
+}
+.oregon-uhp.uhp-root .uhp-notes:not(:has(.uhp-hint:not([hidden]))) { display: none; }
+.oregon-uhp.uhp-root .uhp-note-pair > .uhp-hint { display: inline; }
+.oregon-uhp.uhp-root .uhp-note-pair:not(:has(.uhp-hint:not([hidden]))) { display: none; }
+.oregon-uhp.uhp-root .uhp-more > .uhp-hint { margin-block-start: .25em; font-size: 1em; }
+.oregon-uhp.uhp-root .uhp-callout .uhp-more { font-size: 1em; }
+.oregon-uhp.uhp-root .uhp-callout .uhp-more > summary { color: var(--_ink); }
 
 .oregon-uhp.uhp-root .uhp-table-scroll { min-inline-size: 0; overflow-x: auto; }
 .oregon-uhp.uhp-root details .uhp-table-scroll { margin-block-start: .4em; }

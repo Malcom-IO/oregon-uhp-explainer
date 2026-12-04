@@ -19,23 +19,25 @@ export const copy = {
   coverage: 'How you are covered today',
   size: 'People in your household',
   exemptFrom: (amount: string, models: string) => `the first ${amount} of income in ${models}`,
-  exemptHint: (parts: string) => `Not taxed: ${parts}.`,
+  exemptHint: (parts: string, size: number) => `Not taxed for a household of ${size}: ${parts}.`,
   everyModel: 'every model',
   income: 'Household income per year',
-  incomeHint:
-    'Start from the line labeled “adjusted gross income” on your federal tax return. If you get Social Security, ' +
-    'subtract only the “taxable amount” shown beside your Social Security benefits on the return. The rest of ' +
-    'your benefits was never part of adjusted gross income. If you are self-employed, count profit after ' +
-    'expenses, not sales. If the result is below zero, enter 0: the contribution is $0 at any income inside ' +
-    'the exemption.',
+  incomeHint: 'Use the “adjusted gross income” line on your federal tax return, in today’s dollars.',
+  incomeMoreSummary: 'Social Security or self-employed?',
+  incomeMore:
+    'If you get Social Security, subtract only the “taxable amount” shown beside your Social Security benefits ' +
+    'on the return. The rest of your benefits was never part of adjusted gross income. If you are ' +
+    'self-employed, count profit after expenses, not sales. If the result is below zero, enter 0: the ' +
+    'contribution is $0 at any income inside the exemption.',
   slider: 'Adjust household income',
   wageSource: 'Who pays your wages',
   payroll: 'Its total payroll per year, roughly',
-  payrollHint:
-    'A rough guess is fine: the number of employees times their typical pay. With two earners, use the larger employer.',
-  wages: 'Of that income, wages from this employer',
-  wagesHint:
-    'Leave blank to count all household income as wages. Only wages earn the worker credit, so investment, ' +
+  payrollHint: 'Roughly: employees times typical pay.',
+  wages: 'Wages from this employer',
+  wagesHint: 'Leave blank if all income is wages.',
+  wagesMoreSummary: 'Two earners, or other income?',
+  wagesMore:
+    'Only wages earn the worker credit, so investment, ' +
     'rental or business income does not. The calculator applies this one employer’s payroll tax rate to all ' +
     'the wages entered. With two earners at different employers, use the larger employer; the real credit ' +
     'will differ if the other employer is smaller or owes no payroll tax. With wages entered, the chart keeps ' +
@@ -44,7 +46,7 @@ export const copy = {
     'These wages are more than the income entered. That usually means a year with a loss somewhere else, such ' +
     'as a business loss. The contribution is figured on income and the worker credit on wages. The credit can ' +
     'bring the bill down to $0, but nothing is paid back. The Board’s examples do not include a case like this.',
-  currentCost: 'What you pay for health care now, per year',
+  currentCost: 'What you pay now, per year',
   useExample: (amount: string) => `Use the example, ${amount}`,
   useZero: (amount: string) => `Set this to ${amount}`,
   amountPrompt: 'Enter a dollar amount in digits, such as 85,000 or 85000.50.',
@@ -55,16 +57,15 @@ export const copy = {
   enterBusinessPayroll: 'Enter a total yearly payroll to see results.',
   results: 'Estimated yearly household contribution',
   employerAssumptions:
-    'your employer drops its plan, and your pay stays the same. ' +
     'If it keeps its plan, the Board has not said what you would owe. If it drops it, a memo published ' +
     'with the report says it is not clear anything would force your pay up. Public employee? Choose ' +
     '“A public employer” under “Who pays your wages.”',
-  employerAssumptionsLead: 'Two assumptions behind the comparison below:',
+  employerAssumptionsLead: 'Assumes your employer drops its plan and your pay stays the same.',
   rangeLead: (models: number) => `Your household contribution across the ${countWord(models)} models:`,
   range: (low: string, high: string) =>
-    `${low} to ${high} a year, in today’s dollars. None has been chosen, and the Board calls them design scenarios, not final tax schedules.`,
+    `${low} to ${high} a year, in today’s (2026) dollars. None has been chosen, and the Board calls them design scenarios, not final tax schedules.`,
   singleAmount: (amount: string) =>
-    `${amount} a year in every model, in today’s dollars. None has been chosen, and the Board calls them design scenarios, not final tax schedules.`,
+    `${amount} a year in every model, in today’s (2026) dollars. None has been chosen, and the Board calls them design scenarios, not final tax schedules.`,
   sticky: 'Your range:',
   stickyRange: (low: string, high: string) => (low === high ? low : `${low} to ${high}`),
   stickyYear: 'a year',
@@ -74,7 +75,6 @@ export const copy = {
   modelRun: (first: string, last: string) => `Models ${first} to ${last}`,
   topRate: (rate: string, stepped: boolean) => (stepped ? `up to ${rate}` : rate),
   perYear: '/ year',
-  billLabel: 'Household contribution',
   lessThanNow: (amount: string) => `${amount} less than you pay now`,
   moreThanNow: (amount: string) => `${amount} more than you pay now`,
   sameAsNow: 'About what you pay now',
@@ -82,10 +82,14 @@ export const copy = {
   oweNothingCovered: 'You would owe nothing and be covered',
   payAndBeCovered: 'You would pay this contribution and be covered',
   zeroExempt: 'Your income is within this model’s exemption.',
-  zeroCredit: 'The worker credit covers the whole bill, if your employer pays the payroll tax shown.',
+  zeroCredit: 'The worker credit covers the whole bill, if your employer pays the payroll tax shown below.',
   creditUsed: (credit: string, gross: string) => `${gross} before a ${credit} worker credit.`,
   employerOnWages: (amount: string) =>
-    `Employer payroll tax on your wages: about ${amount}. Your employer would pay this, not you.`,
+    `Employer payroll tax on your wages: about ${amount} in every model. Your employer would pay this, not you.`,
+  employerOnWagesBy: (parts: string) =>
+    `Employer payroll tax on your wages: about ${parts}. Your employer would pay this, not you.`,
+  employerOnWagesIn: (amount: string, models: string) => `${amount} in ${models}`,
+  currentCostSource: (amount: string) => `About the ${amount} example`,
   noEmployerNote: 'No employer pays payroll tax on this income, so there is no worker credit.',
   noPayrollTax: 'A payroll of that size owes no payroll tax in any model, so there is no worker credit.',
   lessThan: (amount: string) => `less than ${amount}`,
@@ -103,7 +107,7 @@ export const copy = {
   chart: 'Household contribution by income',
   chartContext: (size: number, cost?: string) =>
     `${cost === undefined ? `Household of ${size}` : `Household of ${size}, ${cost} a year today`}. ` +
-    'Amounts are in 2026 dollars.',
+    'Amounts are in today’s (2026) dollars.',
   chartDescription: (limit: string, models: number) =>
     `Line chart of the yearly household contribution under all ${models} models at incomes up to ${limit}. ` +
     'The table below gives the figures.',
@@ -191,6 +195,28 @@ export function currentCostHint(
   kind: CoverageKind,
   sample: { basis: string; band?: 'zero' | 'rising' | 'subsidized' | 'unsubsidized' },
   household: { amount: string; size: number; publicEmployer: boolean },
+): { lead: string; source?: string } {
+  const full = currentCostText(kind, sample, household);
+  if (kind === 'medicare') {
+    const cut = full.indexOf(MEDIGAP);
+    // What the example assumes changes what the reader should enter, so it stays in view.
+    const assumes = household.size > 1
+      ? ' The example assumes two people on Medicare; change it if that is not your household.' : '';
+    return { lead: `Part B premiums plus out-of-pocket costs. ${MEDIGAP}${assumes}`, source: full.slice(0, cut).trim() };
+  }
+  const lead = kind === 'employer' ? JOB_LEAD : kind === 'own' ? OWN_LEAD : undefined;
+  return lead ? { lead: lead.trim(), source: full.slice(lead.length) } : { lead: full };
+}
+
+const MEDIGAP = 'Leave out Medigap and Part D premiums: the plan would not pay Part D premiums as proposed, ' +
+  'and the report does not address Medigap.';
+const JOB_LEAD = 'Your share of premiums plus deductibles, copays and prescriptions. Leave out what your employer pays. ';
+const OWN_LEAD = 'Your premiums after any subsidy, plus deductibles, copays and prescriptions. ';
+
+function currentCostText(
+  kind: CoverageKind,
+  sample: { basis: string; band?: 'zero' | 'rising' | 'subsidized' | 'unsubsidized' },
+  household: { amount: string; size: number; publicEmployer: boolean },
 ): string {
   const { amount, size, publicEmployer } = household;
   if (kind === 'ohp') return 'Most Oregon Health Plan members pay nothing today, so the example here is $0.';
@@ -204,12 +230,11 @@ export function currentCostHint(
         ? `The Board’s example for a couple is ${amount}: Part B premiums plus out-of-pocket costs. It assumes both are on Medicare.`
         : `The example is ${amount}, the Board’s figure for a couple who are both on Medicare: Part B premiums plus ` +
           'out-of-pocket costs. Change it if a different number of people in your household are on Medicare.';
-    return `${example} Leave out Medigap and Part D premiums: the plan would not pay Part D premiums as proposed, ` +
-      'and the report does not address Medigap.';
+    return `${example} ${MEDIGAP}`;
   }
   if (kind === 'employer') {
     const employer = publicEmployer ? 'a public employer' : 'a private employer';
-    const lead = 'Your share of premiums plus deductibles, copays and prescriptions. Leave out what your employer pays. ';
+    const lead = JOB_LEAD;
     switch (sample.basis) {
       case 'report':
         return `${lead}The Board’s example for ${size === 2 ? 'a couple' : 'one person'} with ${employer} is ${amount}.`;
@@ -234,7 +259,7 @@ export function currentCostHint(
     }
   }
   // A household that buys its own plan: the example follows income.
-  const lead = 'Your premiums after any subsidy, plus deductibles, copays and prescriptions. ';
+  const lead = OWN_LEAD;
   const who = sample.basis === 'midpoint' ? 'three people'
     : size === 1 ? 'a 45-year-old' : MEMO_HOUSEHOLD[sample.basis === 'as-four' ? 4 : size];
   const ohp = ' Its author says those are households that qualify for the Oregon Health Plan.';
