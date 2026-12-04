@@ -204,13 +204,14 @@ export type HouseholdRow = (typeof HOUSEHOLD_ROWS)[number];
 const TODAY_SOURCE: Readonly<Record<HouseholdRow['source'], string>> = {
   R11: 'Table R11',
   R12: 'Table R12',
+  R13: 'Table R13',
   R14: 'Table R14',
-  TFR4Fb: 'Figure TFR4Fb',
-  TFR4Fc: 'Figure TFR4Fc',
+  AS5: 'Figure AS5',
+  AS14: 'Figure AS14',
+  AS15: 'Figure AS15',
+  // The memo's premium share plus the $500 a person its author says he intended: not a printed figure.
+  'AS16-adjusted': 'Our sum from Figure AS16',
 };
-
-/** The highest income in the memo's Figure TFR4Fc; rows above it keep its last cost today. */
-const TFR4FC_TOP_INCOME = 400_000;
 
 /** The wages a row assumes and the employer behind them, the inputs the worker credit uses. */
 function wagesLine(row: HouseholdRow): string {
@@ -223,10 +224,7 @@ function wagesLine(row: HouseholdRow): string {
 
 /** The source of a row's cost today, shown under the amount. */
 export function todaySource(row: HouseholdRow): string {
-  const source = TODAY_SOURCE[row.source];
-  return row.source === 'TFR4Fc' && row.income > TFR4FC_TOP_INCOME
-    ? `${source}, ${usd(TFR4FC_TOP_INCOME)} row`
-    : source;
+  return TODAY_SOURCE[row.source];
 }
 
 /** The example households: what each pays today beside its contribution under each model. */

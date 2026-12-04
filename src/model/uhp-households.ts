@@ -1,3 +1,5 @@
+import { statusQuo } from './status-quo';
+import type { StatusQuoCoverage } from './status-quo';
 import { EmployerKind, MODELS, contribution, employerRate } from './uhp-model';
 
 /**
@@ -5,14 +7,16 @@ import { EmployerKind, MODELS, contribution, employerRate } from './uhp-model';
  * calculator so they can be read side by side (and printed, where a calculator
  * cannot work).
  *
- * The households are our choice, but nothing about them is invented: what each
- * pays today, and how much of its income is wages, come from the board's own
- * examples (final report Tables R11, R12 and R14) or from the Expenditure and
- * Revenue Technical Memo, Figures TFR4Fb (household of one) and TFR4Fc
- * (household of four). The October drafts called these Tables S1, S2 and S4 and
- * Appendix FR Figures AFR4Fb and AFR4Fc; the figures used here are the same in
- * both. Above the memo's top income of $400,000 we hold its last status-quo
- * figure.
+ * The households are our choice. What each pays today is the example the
+ * calculator starts with for the same household (`statusQuo`, issue 49), so
+ * the table and the calculator cannot disagree: the board's own examples
+ * (final report Tables R11 to R14) and the status-quo figures in *Scenarios
+ * for UHPGB Revenue Models*. One amount appears in no Board document: the
+ * public-employer family's, which is the memo's premium share plus the $500 a
+ * person out of pocket its author says he intended. How much of each income
+ * is wages comes from the Expenditure and Revenue Technical Memo, Figures
+ * TFR4Fb (household of one) and TFR4Fc (household of four), and from Table R12.
+ * Until issue 49 the costs today came from those two figures as well.
  */
 export interface HouseholdExample {
   who: string;
@@ -23,9 +27,15 @@ export interface HouseholdExample {
   /** The part of income that is wages, which is what earns the worker credit. */
   wages: number;
   employer: EmployerKind;
-  /** What the household pays for health care today, per year, per `source`. */
+  /** How the household is covered today. */
+  coverage: StatusQuoCoverage;
+  /** What the household pays for health care today, per year: the calculator's example for it. */
   now: number;
-  source: 'R11' | 'R12' | 'R14' | 'TFR4Fb' | 'TFR4Fc';
+  /**
+   * Where that amount is printed: a report table or a scenarios memo figure.
+   * `AS16-adjusted` is Figure AS16's premium share plus $500 a person out of pocket, this project's sum.
+   */
+  source: 'R11' | 'R12' | 'R13' | 'R14' | 'AS5' | 'AS14' | 'AS15' | 'AS16-adjusted';
 }
 
 /**
@@ -34,10 +44,14 @@ export interface HouseholdExample {
  * credit in the private rows.
  */
 export const BOARD_PRIVATE_RATE = 0.09;
-/** Status-quo cost of a family of four buying its own plan, TFR4Fc, $130,000 and up. */
-const FAMILY_MARKET = 22_871;
+/**
+ * What the technical memo's Figure TFR4Fb prints for a single public employee today, at every
+ * income from $35,000 to $140,000. The table used it until issue 49; the page still says the
+ * documents differ.
+ */
+export const TECHNICAL_MEMO_SINGLE_PUBLIC = 940;
 
-export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
+const EXAMPLES: readonly Omit<HouseholdExample, 'now'>[] = [
   {
     who: 'Single worker, private employer',
     detail: '1 person, about the median for one',
@@ -45,8 +59,8 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 45_000,
     wages: 42_300,
     employer: 'private',
-    now: 2_150,
-    source: 'TFR4Fb',
+    coverage: 'employer',
+    source: 'AS5',
   },
   {
     who: 'Single public employee',
@@ -55,8 +69,8 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 80_000,
     wages: 73_300,
     employer: 'public',
-    now: 940,
-    source: 'TFR4Fb',
+    coverage: 'employer',
+    source: 'R13',
   },
   {
     who: 'Self-employed, buys own plan',
@@ -65,7 +79,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 90_000,
     wages: 0,
     employer: 'none',
-    now: 6_900,
+    coverage: 'own',
     source: 'R11',
   },
   {
@@ -75,7 +89,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 85_000,
     wages: 80_000,
     employer: 'private',
-    now: 4_700,
+    coverage: 'employer',
     source: 'R12',
   },
   {
@@ -85,7 +99,7 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 75_000,
     wages: 0,
     employer: 'none',
-    now: 9_600,
+    coverage: 'medicare',
     source: 'R14',
   },
   {
@@ -95,8 +109,8 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 70_000,
     wages: 65_000,
     employer: 'private',
-    now: 10_000,
-    source: 'TFR4Fc',
+    coverage: 'employer',
+    source: 'AS15',
   },
   {
     who: 'Family of four, private employer',
@@ -105,8 +119,8 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 110_000,
     wages: 99_000,
     employer: 'private',
-    now: 10_000,
-    source: 'TFR4Fc',
+    coverage: 'employer',
+    source: 'AS15',
   },
   {
     who: 'Family of four, public employer',
@@ -115,8 +129,8 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 110_000,
     wages: 99_000,
     employer: 'public',
-    now: 4_000,
-    source: 'TFR4Fc',
+    coverage: 'employer',
+    source: 'AS16-adjusted',
   },
   {
     who: 'Family of four, private employer',
@@ -125,8 +139,8 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 220_000,
     wages: 180_000,
     employer: 'private',
-    now: 10_000,
-    source: 'TFR4Fc',
+    coverage: 'employer',
+    source: 'AS15',
   },
   {
     who: 'Family of four, self-employed',
@@ -135,8 +149,8 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 400_000,
     wages: 0,
     employer: 'none',
-    now: FAMILY_MARKET,
-    source: 'TFR4Fc',
+    coverage: 'own',
+    source: 'AS14',
   },
   {
     who: 'Family of four, self-employed',
@@ -145,8 +159,8 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 1_000_000,
     wages: 0,
     employer: 'none',
-    now: FAMILY_MARKET,
-    source: 'TFR4Fc',
+    coverage: 'own',
+    source: 'AS14',
   },
   {
     who: 'Family of four, self-employed',
@@ -155,10 +169,15 @@ export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = [
     income: 2_000_000,
     wages: 0,
     employer: 'none',
-    now: FAMILY_MARKET,
-    source: 'TFR4Fc',
+    coverage: 'own',
+    source: 'AS14',
   },
 ];
+
+export const HOUSEHOLD_EXAMPLES: readonly HouseholdExample[] = EXAMPLES.map((h) => ({
+  ...h,
+  now: statusQuo(h.coverage, h.employer, h.size, h.income).amount,
+}));
 
 /** Each example with its yearly household contribution under Models 1 to 5. */
 export const HOUSEHOLD_ROWS = HOUSEHOLD_EXAMPLES.map((h) => ({

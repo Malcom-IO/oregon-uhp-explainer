@@ -88,8 +88,8 @@ November 20, 2026. **1,040,427 bytes.** SHA-256
 | pp. 36–37 | Models 4 and 5 household schedules. For one exemption, Model 5's 12% bracket begins at $200,000 in the memo's schedule. | Marginal rates and bracket thresholds in the memo's 2022 model | Proposal data `dollars2022`, `STEPS`, and Models 4–5 `household` |
 | pp. 33–37, one model per page | 2022 totals by model: HHCC is $10,631 million for Model 1 and $8,167 million for Model 2; EPT is $8,873 million for Model 1 and $11,341 million for Models 2–5. Quintiles are "defined by people represented on tax returns, with the more than 600,000 Oregonians not represented on a resident tax return categorized in the first quintile" (p. 33). Model 1's HHCC and EPT on wages, $14,441 million, at a 13.5% net rate. | Millions of dollars and net rates in the memo's 2022 model | Comparison `APPENDIX_2022` (the payroll tax counted against wages, and the test for household totals), `NONFILERS` and the ranking by people, and `BOARD_WAGE_BASE_2022` (the Board's wage base, about $107.0 billion, compared but not used) |
 | p. 38 | Part 4F's dollar values are for 2026: "dollar values from those returns have been inflated by 17.4% to get 2026 values." | Percent | Supports, but does not state, the bracket index described under Our calculations |
-| Figure TFR4Fb, p. 40 | Single-person wages and current costs by coverage. The $45,000 AGI row gives $42,300 of wages and $2,150 of private-coverage costs. | AGI and wages printed in thousands of dollars, annual costs in dollars | Households `HOUSEHOLD_EXAMPLES`, one-person employee rows |
-| Figure TFR4Fc, p. 42 | Four-person wages and current costs by coverage. The $110,000 AGI row gives $99,000 of wages, with $4,000 of costs under public-employer coverage. | AGI and wages printed in thousands of dollars, annual costs in dollars | Households `HOUSEHOLD_EXAMPLES` and `FAMILY_MARKET` |
+| Figure TFR4Fb, p. 40 | Single-person wages and current costs by coverage. The $45,000 AGI row gives $42,300 of wages and $2,150 of private-coverage costs. | AGI and wages printed in thousands of dollars, annual costs in dollars | Households `HOUSEHOLD_EXAMPLES`, wages of the one-person employee rows; the $940 the page cites as `TECHNICAL_MEMO_SINGLE_PUBLIC`. Its costs today are not used in the table since issue 49 |
+| Figure TFR4Fc, p. 42 | Four-person wages and current costs by coverage. The $110,000 AGI row gives $99,000 of wages, with $4,000 of costs under public-employer coverage. | AGI and wages printed in thousands of dollars, annual costs in dollars | Households `HOUSEHOLD_EXAMPLES`, wages of the four-person employee rows. Its costs today are not used in the table since issue 49 |
 | Figure TFR4Fi, p. 46 | Combined HHCC and EPT by income fifth. Model 4's middle-fifth rate is 8.6%, matching report Table R10. | Percent of income in the modeled distributions | Proposal data `published.combinedByFifth` |
 | Part 4G, pp. 49–50 | The Legislative Revenue Office's 2032 projections: about $34.8 billion for each model; Model 1 as first run at 9.89% and 12% raises $15.5 billion and $15.3 billion; at 13.5% the HHCC raises $18.2 billion. | Billions of dollars projected for 2032 | Comparison `LRO_2032`, `LRO_MODEL_1_FIRST_RUN` |
 
@@ -203,7 +203,7 @@ Case calculations and rounded comparisons are identified as such.
 | $400,000 top shown income in the cited four-person comparison and $9,445 for Model 2 at $220,000 | Memo p. 42, Figure TFR4Fc | $400,000 is the last row. At $220,000 AGI and $180,000 wages, the private status quo is $10,000 and Model 2 saves $555, implying $9,445. |
 | About 10% effective payroll on the memo's basis and about $500–$1,000 lower in Models 2 and 4 | Memo Figures TFR4Fb–Fe, pp. 40–44, compared with the explainer's fixed household cases | In TFR4Fc at $220,000 the Model 2 comparison implies an effective rate of about 10.1% on wages from the gap between its full contribution and credited bill. The stated dollar range approximates some larger differences. See the case comparison below. |
 | Wages shown under each example household | Memo Figure TFR4Fb, p. 40, and Figure TFR4Fc, p. 42; report Table R12, p. 42 | TFR4Fb gives $42,300 of wages at $45,000 AGI and $73,300 at $80,000. TFR4Fc gives $65,000 at $70,000, $99,000 at $110,000 and $180,000 at $220,000. The couple's $80,000 is implied by R12's $7,200 payroll tax at 9%. The private-employer rows name the $8.5 million payroll of R12's employer. |
-| $620 and $940 a year today for a single public employee | Report Table R13, p. 44; memo Figure TFR4Fb, p. 40 | R13's status quo is $120 in premiums and $500 out of pocket, $620 at every income it shows. TFR4Fb's public/ESHI column is $940 at every AGI from $35,000 to $140,000. The two documents differ; the page shows both and says so. |
+| $620 and $940 a year today for a single public employee | Report Table R13, p. 44; memo Figure TFR4Fb, p. 40 | R13's status quo is $120 in premiums and $500 out of pocket, $620 at every income it shows. TFR4Fb's public/ESHI column is $940 at every AGI from $35,000 to $140,000. The two documents differ; the page names both and says so. The example-households table uses R13's $620, as the calculator does. |
 | Richard Gibson's sentence on status-quo costs | Issue #7 on this project, November 30, 2026 | Quoted verbatim from the issue. It is a comment on this project, not a Board document, and he agreed to its attribution to him and not to the Board. |
 | Without the worker credit, most public employees and most single workers with private coverage would pay more | Memo p. 31 | "Without an EPT credit, most of those covered by a public employer would pay more with UHP than they do in the status quo. Most single workers who are currently covered by a private employer would also pay more." |
 | Wages: "could be moved towards increased wages," "not clear that there is a mechanism to force such a shift," "have forgone wage increases to keep good benefits," "continue these lower wages" | Memo pp. 28 and 30 | Quoted from the memo. The October draft report's sentences on wages are not in the final report. |
@@ -245,6 +245,16 @@ Case calculations and rounded comparisons are identified as such.
   Table R12 couple: $85,000 of income, a private employer with an $8.5 million payroll,
   and $4,700 a year today. The employer calculator's $1.1 million payroll and $110,000 of
   benefit spending are this project's example, not Board figures, and the calculator says so.
+- What each example household pays today ([uhp-households.ts](src/model/uhp-households.ts),
+  issue 49). The table takes it from the calculator's starting "what you pay now", below, for
+  the same coverage, size, employer and income, so the two cannot differ: $2,350 for the
+  single worker with a private employer (Figure AS5), $620 for the single public employee
+  (Table R13), $6,900, $4,700 and $9,600 for the Board's own three households (Tables R11,
+  R12 and R14), $10,600 for the private-employer families (Figure AS15), $3,800 for the
+  public-employer family (Figure AS16's $1,800 premium share plus $500 a person; our sum, in
+  no Board document) and $23,400 for the families buying their own plan (Figure AS14, which
+  stops at $375,000 and prints one cost today at every income). The wages in each row are
+  still the technical memo's.
 - The starting "what you pay now" ([status-quo.ts](src/model/status-quo.ts), issue 48). It
   follows how the household is covered, its size, who pays its wages and, for a household
   that buys its own plan, its income. It is an example the reader replaces; it does not
@@ -314,8 +324,8 @@ final report, and Appendix FR against the technical memo.
   top 1%'s share and the combined rates by fifth.
 - The worked examples for the self-employed person, the private-employer couple and the public
   employee, cell for cell, including the employer rows.
-- The memo's Figures TFR4Fb and TFR4Fc, the source of the example households' wages and costs
-  today (Appendix FR's AFR4Fb and AFR4Fc).
+- The memo's Figures TFR4Fb and TFR4Fc, the source of the example households' wages and, until
+  issue 49, of their costs today (Appendix FR's AFR4Fb and AFR4Fc).
 
 **Changed**
 
@@ -388,8 +398,9 @@ names the final documents.
   calculator now shows 2027; the calculator uses it as printed, and it is the figure behind
   report Table R11's $6,900. The technical memo's Figures TFR4Fb and TFR4Fc give other
   amounts for the same households ($750 a person out of pocket; $2,150 and $940 for one
-  person with a private and a public employer; $10,000 and $4,000 for a family of four). The
-  example-households table still uses the technical memo's.
+  person with a private and a public employer; $10,000 and $4,000 for a family of four; $22,871
+  for a family of four buying its own plan with no subsidy). The example-households table
+  used the technical memo's until issue 49 and now shows the calculator's examples.
 - **Table R12's payroll rate and wages, report pp. 41–42.** The text above the table says
   "Employer Payroll Tax is 9.6%" (the October draft said 9.0%), and the table's source note
   says "Wage Income = AGI". The table's employer payments are $3,600, $7,200, $9,000, $13,500

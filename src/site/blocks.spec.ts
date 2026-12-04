@@ -191,11 +191,12 @@ describe('households', () => {
   it('shows the wages each employee row assumes, and where its cost today comes from', () => {
     const rows = [...render('households-table').querySelectorAll('tbody tr')];
     // Pinned, not derived from the data, so a wrong source in uhp-households.ts fails here.
-    // Checked against the report (Tables R11, R12, R14) and the technical memo (pp. 40, 42).
+    // Checked against the report (Tables R11 to R14) and the scenarios memo (pp. 8, 17, 18, 19).
+    // The public-employer family's amount is in no document, and its source says whose sum it is.
     const sources = [
-      'Figure TFR4Fb', 'Figure TFR4Fb', 'Table R11', 'Table R12', 'Table R14',
-      'Figure TFR4Fc', 'Figure TFR4Fc', 'Figure TFR4Fc', 'Figure TFR4Fc',
-      'Figure TFR4Fc', 'Figure TFR4Fc, $400,000 row', 'Figure TFR4Fc, $400,000 row',
+      'Figure AS5', 'Table R13', 'Table R11', 'Table R12', 'Table R14',
+      'Figure AS15', 'Figure AS15', 'Our sum from Figure AS16', 'Figure AS15',
+      'Figure AS14', 'Figure AS14', 'Figure AS14',
     ];
     // The wages each employee row shows, pinned too: the memo's Figure TFR4Fb (p. 40) at $45,000
     // and $80,000, report Table R12 for the couple ($7,200 at 9%), Figure TFR4Fc (p. 42) for the families.
