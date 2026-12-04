@@ -45,7 +45,7 @@ export const copy = {
     'as a business loss. The contribution is figured on income and the worker credit on wages. The credit can ' +
     'bring the bill down to $0, but nothing is paid back. The Board’s examples do not include a case like this.',
   currentCost: 'What you pay for health care now, per year',
-  useBoardExample: (amount: string) => `Use the Board’s example, ${amount}`,
+  useExample: (amount: string) => `Use the example, ${amount}`,
   useZero: (amount: string) => `Set this to ${amount}`,
   amountPrompt: 'Enter a dollar amount in digits, such as 85,000 or 85000.50.',
   positivePrompt: 'Enter a payroll above $0.',
@@ -138,29 +138,19 @@ export const copy = {
 
 export type CoverageKind = 'employer' | 'own' | 'medicare' | 'ohp' | 'none';
 
-/** Wording for each "how you are covered today" choice. The amounts come from the Board's examples. */
+/** Wording for each "how you are covered today" choice. `currentCostHint` words the example amount. */
 export const coverageCopy: Record<CoverageKind, {
   label: string;
-  hint: (typical: string) => string;
   note?: string;
 }> = {
   employer: {
     label: 'Through a job',
-    hint: typical =>
-      'Your share of premiums plus deductibles, copays and prescriptions. Leave out what your employer pays. ' +
-      `The Board’s example for a couple is ${typical}.`,
   },
   own: {
     label: 'I buy my own plan',
-    hint: typical =>
-      'Your premiums after any subsidy, plus deductibles, copays and prescriptions. The Board’s example, ' +
-      `a 45-year-old with a silver plan, is ${typical}. Before subsidies, older buyers pay more.`,
   },
   medicare: {
     label: 'Medicare',
-    hint: typical =>
-      `The Board’s example for a couple is ${typical}: Part B premiums plus out-of-pocket costs. ` +
-      'Leave out Medigap and Part D premiums: the plan would not pay Part D premiums as proposed, and the report does not address Medigap.',
     note:
       'Social Security does not count toward the contribution. The note under the income box says how to ' +
       'take it out of the figure from your tax return. The comparison ' +
@@ -170,20 +160,115 @@ export const coverageCopy: Record<CoverageKind, {
   },
   ohp: {
     label: 'Oregon Health Plan',
-    hint: () => 'Most Oregon Health Plan members pay nothing today, so the example here is $0.',
     note:
       'You would keep your coverage. The Board says most people who qualify for the Oregon Health Plan by ' +
       'income would have no health care costs under the plan.',
   },
   none: {
     label: 'No insurance',
-    hint: () => 'What you spend on care in a typical year, or $0. It is drawn as a line on the chart; with no coverage today, the cards do not compare with it.',
     note:
       'You would be covered. The amounts below are the household contribution you would pay toward the plan; in return, care would ' +
       'be covered with no premium and, if the Board keeps its goal, no deductible or copay. If an employer pays ' +
       'you wages, choose it under “Who pays your wages”; in the models with a worker credit, that lowers your bill.',
   },
 };
+
+const MEMO = 'a memo published with the Board’s report';
+
+/** The households the memo's examples describe. */
+const MEMO_HOUSEHOLD: Record<number, string> = {
+  1: 'one person',
+  2: 'two adults',
+  4: 'two adults and two children',
+};
+
+/**
+ * The words under "what you pay now": what to count, and where the example amount comes
+ * from. The amount follows the household, so the wording says whether it is the Board's
+ * figure, the memo's, or this project's arithmetic on the memo's (see SOURCES.md).
+ */
+export function currentCostHint(
+  kind: CoverageKind,
+  sample: { basis: string; band?: 'zero' | 'rising' | 'subsidized' | 'unsubsidized' },
+  household: { amount: string; size: number; publicEmployer: boolean },
+): string {
+  const { amount, size, publicEmployer } = household;
+  if (kind === 'ohp') return 'Most Oregon Health Plan members pay nothing today, so the example here is $0.';
+  if (kind === 'none') {
+    return 'What you spend on care in a typical year, or $0. It is drawn as a line on the chart; with no coverage today, the cards do not compare with it.';
+  }
+  if (kind === 'medicare') {
+    const example = sample.basis === 'memo'
+      ? `The example for one person is ${amount}, from ${MEMO}: Part B premiums plus out-of-pocket costs.`
+      : sample.basis === 'report'
+        ? `The Board’s example for a couple is ${amount}: Part B premiums plus out-of-pocket costs. It assumes both are on Medicare.`
+        : `The example is ${amount}, the Board’s figure for a couple who are both on Medicare: Part B premiums plus ` +
+          'out-of-pocket costs. Change it if a different number of people in your household are on Medicare.';
+    return `${example} Leave out Medigap and Part D premiums: the plan would not pay Part D premiums as proposed, ` +
+      'and the report does not address Medigap.';
+  }
+  if (kind === 'employer') {
+    const employer = publicEmployer ? 'a public employer' : 'a private employer';
+    const lead = 'Your share of premiums plus deductibles, copays and prescriptions. Leave out what your employer pays. ';
+    switch (sample.basis) {
+      case 'report':
+        return `${lead}The Board’s example for ${size === 2 ? 'a couple' : 'one person'} with ${employer} is ${amount}.`;
+      case 'memo-adjusted':
+        return `${lead}The example for ${MEMO_HOUSEHOLD[size]} with ${employer} is ${amount}: the premium share in ` +
+          `${MEMO}, plus $500 a person out of pocket. The sum is this project’s.`;
+      case 'midpoint':
+        return publicEmployer
+          ? `${lead}The example for three people with ${employer} is ${amount}, halfway between this project’s sums ` +
+            `for two and for four: the premium share in ${MEMO}, plus $500 a person out of pocket.`
+          : `${lead}The example for three people with ${employer} is ${amount}, halfway between the amounts for ` +
+            `two and for four in ${MEMO}. The midpoint is this project’s estimate.`;
+      case 'as-four':
+        return publicEmployer
+          ? `${lead}The example with ${employer} is ${amount}, this project’s sum for ${MEMO_HOUSEHOLD[4]}: the ` +
+            `premium share in ${MEMO}, plus $500 a person out of pocket. The memo has no larger household.`
+          : `${lead}The example with ${employer} is ${amount}, the amount for ${MEMO_HOUSEHOLD[4]} in ${MEMO}, ` +
+            'which has no larger household.';
+      default:
+        return `${lead}The example for ${MEMO_HOUSEHOLD[size]} with ${employer} is ${amount}: the premium share ` +
+          `and out-of-pocket costs in ${MEMO}.`;
+    }
+  }
+  // A household that buys its own plan: the example follows income.
+  const lead = 'Your premiums after any subsidy, plus deductibles, copays and prescriptions. ';
+  const who = sample.basis === 'midpoint' ? 'three people'
+    : size === 1 ? 'a 45-year-old' : MEMO_HOUSEHOLD[sample.basis === 'as-four' ? 4 : size];
+  const ohp = ' Its author says those are households that qualify for the Oregon Health Plan.';
+  if (sample.band === 'zero') {
+    return sample.basis === 'midpoint'
+      ? `${lead}The example for ${who} at your income is $0: in ${MEMO}, two adults and a family of four both pay ` +
+        `nothing at the same share of the poverty level.${ohp} The memo has no household of three; the comparison ` +
+        'is this project’s.'
+      : `${lead}The example for ${who} at your income is $0: at low incomes ${MEMO} shows such a household paying ` +
+        `nothing.${ohp}${sample.basis === 'as-four' ? ' The memo has no larger household.' : ''}`;
+  }
+  if (sample.band === 'rising') {
+    return sample.basis === 'midpoint'
+      ? `${lead}The example for ${who} at your income is ${amount}. It is this project’s estimate, halfway between ` +
+        `the amounts for two adults and for a family of four at the same share of the poverty level in ${MEMO}, ` +
+        'which has no household of three. At that share, at least one of them is between the last income the memo ' +
+        'shows at $0 and the first it shows with a premium.'
+      : `${lead}The example for ${who} at your income is ${amount}: a point on a straight line between the last ` +
+        `income ${MEMO} shows at $0 and the first it shows with a premium.` +
+        `${sample.basis === 'as-four' ? ' The memo has no larger household.' : ''}`;
+  }
+  const what = sample.band === 'unsubsidized'
+      ? `The example for ${who} at your income is ${amount}: a silver plan with no subsidy, plus $900 a person out of pocket.`
+      : `The example for ${who} at your income is ${amount}: a silver plan after subsidies, plus $900 a person out of pocket.`;
+  const source = sample.basis === 'midpoint'
+    ? ' It is this project’s estimate, halfway between the amounts for two adults and for a family of four at the ' +
+      `same share of the poverty level in ${MEMO}, which has no household of three.`
+    : sample.basis === 'as-four'
+      ? ` The figures are from ${MEMO}, which has no larger household.`
+      : sample.band === 'unsubsidized'
+        ? ` The figures are from ${MEMO}.`
+        : ` The figures are from ${MEMO}; between the incomes it prints, the example follows a straight line.`;
+  return `${lead}${what}${source} Before subsidies, older buyers pay more.`;
+}
 
 const COUNT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
