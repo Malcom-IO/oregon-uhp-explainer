@@ -333,16 +333,17 @@ describe('calculator widget', () => {
     expect(new Set(rows.map(row => row.querySelector('th')!.textContent)).size).toBe(rows.length);
   });
 
-  it('fills in the Board’s example cost and the employer for each kind of coverage', () => {
+  it('fills in the example cost and the employer for each kind of coverage', () => {
     destroy = mount(host);
+    // A couple with $85,000: buying their own plan they are past the subsidy cutoff of $84,600.
     const cases = [
-      { kind: 'own', cost: boardToday('self'), employer: 'none', note: undefined },
+      { kind: 'own', cost: 15_600, employer: 'none', note: undefined },
       { kind: 'medicare', cost: boardToday('medicare'), employer: 'none', note: 'Medicare:' },
       { kind: 'ohp', cost: 0, employer: 'none', note: 'Oregon Health Plan:' },
       { kind: 'none', cost: 0, employer: 'none', note: 'No insurance:' },
       { kind: 'employer', cost: boardToday('private'), employer: 'private', note: undefined },
     ] as const;
-    expect([boardToday('self'), boardToday('medicare')]).toEqual([6_900, 9_600]);
+    expect([boardToday('private'), boardToday('medicare')]).toEqual([4_700, 9_600]);
     for (const { kind, cost, employer, note } of cases) {
       change(COVERAGE, kind, 'change');
       expect(control(CURRENT_COST).value).toBe(new Intl.NumberFormat('en-US').format(cost));
@@ -390,27 +391,27 @@ describe('calculator widget', () => {
       expect(model1()).toBe(before);
       expectBills(85_000, 2, 'public', undefined, 80_000);
     }
-    // The hint still follows the coverage, with the Board's example named in it.
-    expect(host.querySelector(`#${control(CURRENT_COST).id}-hint`)!.textContent).toContain('$4,700');
+    // The hint still follows the coverage and the employer, with the example named in it.
+    expect(host.querySelector(`#${control(CURRENT_COST).id}-hint`)!.textContent).toContain('$2,200');
   });
 
-  it('offers the Board’s example as a button once the spending is the reader’s own, and fills it in only when asked', () => {
+  it('offers the example as a button once the spending is the reader’s own, and fills it in only when asked', () => {
     destroy = mount(host);
     const offer = () => host.querySelector<HTMLButtonElement>('.uhp-sample')!;
     // Untouched, the box holds the example already, so there is nothing to offer.
     expect(offer().hidden).toBe(true);
     change(CURRENT_COST, '4,200');
     expect(offer().hidden).toBe(false);
-    expect(offer().textContent).toBe('Use the Board’s example, $4,700');
+    expect(offer().textContent).toBe('Use the example, $4,700');
     change(COVERAGE, 'own', 'change');
     expect(control(CURRENT_COST).value).toBe('4,200');
-    expect(offer().textContent).toBe('Use the Board’s example, $6,900');
+    expect(offer().textContent).toBe('Use the example, $15,600');
     change(COVERAGE, 'ohp', 'change');
     expect(offer().textContent).toBe('Set this to $0');
     change(COVERAGE, 'own', 'change');
 
     offer().click();
-    expect(control(CURRENT_COST).value).toBe('6,900');
+    expect(control(CURRENT_COST).value).toBe('15,600');
     expect(offer().hidden).toBe(true);
     // Restored: the box holds an example again, so it follows the coverage once more.
     change(COVERAGE, 'medicare', 'change');
@@ -443,10 +444,11 @@ describe('calculator widget', () => {
     change(EMPLOYER, 'public', 'change');
     change(COVERAGE, 'own', 'change');
     expect(control(EMPLOYER).value).toBe('public');
-    expect(control(CURRENT_COST).value).toBe('6,900');
+    expect(control(CURRENT_COST).value).toBe('15,600');
     change(COVERAGE, 'employer', 'change');
     expect(control(EMPLOYER).value).toBe('public');
-    expect(control(CURRENT_COST).value).toBe('4,700');
+    // A couple with a public employer: 1,200 of premiums plus $500 a person.
+    expect(control(CURRENT_COST).value).toBe('2,200');
   });
 
   it('treats a spending amount or an employer the host supplies as the reader’s own', () => {
@@ -462,8 +464,183 @@ describe('calculator widget', () => {
     destroy = mount(host, { initialCurrentCost: -1, initialEmployer: 'union' as EmployerKind });
     expect(control(CURRENT_COST).value).toBe('4,700');
     change(COVERAGE, 'own', 'change');
-    expect(control(CURRENT_COST).value).toBe('6,900');
+    expect(control(CURRENT_COST).value).toBe('15,600');
     expect(control(EMPLOYER).value).toBe('none');
+  });
+
+  describe('the example of what the household pays now (issue 48)', () => {
+    const cost = () => control(CURRENT_COST).value;
+    const hint = () => host.querySelector(`#${control(CURRENT_COST).id}-hint`)!.textContent!;
+    const offer = () => host.querySelector<HTMLButtonElement>('.uhp-sample')!;
+    const size = (people: number) => host.querySelector<HTMLButtonElement>(`button[data-size="${people}"]`)!.click();
+    const MEMO = 'a memo published with the Board’s report';
+
+    it('follows the household size and the employer for coverage through a job', () => {
+      destroy = mount(host);
+      const sizes = [1, 2, 3, 4, 5];
+      const shown = () => sizes.map(people => { size(people); return cost(); });
+      expect(shown()).toEqual(['2,350', '4,700', '7,650', '10,600', '10,600']);
+      change(EMPLOYER, 'public', 'change');
+      expect(shown()).toEqual(['620', '2,200', '3,000', '3,800', '3,800']);
+      // Covered through a job with no employer named: the private figures.
+      change(EMPLOYER, 'none', 'change');
+      expect(shown()).toEqual(['2,350', '4,700', '7,650', '10,600', '10,600']);
+      // Income does not move it: Table R12's $0 at $40,000 is not followed (see SOURCES.md).
+      size(2);
+      change(INCOME, '40,000');
+      expect(cost()).toBe('4,700');
+    });
+
+    it('follows income for a household that buys its own plan', () => {
+      destroy = mount(host, { initialCoverage: 'own', initialHouseholdSize: 1, initialIncome: 45_000 });
+      // The row of report Table R11: 4,311 of premiums plus 900.
+      expect(cost()).toBe('5,211');
+      expect(offer().hidden).toBe(true);
+      change(INCOME, '20,000');
+      expect(cost()).toBe('0');
+      change(INCOME, '36,000');
+      expect(cost()).toBe('3,681');
+      change(INCOME, '90,000');
+      expect(cost()).toBe('6,900');
+      const slider = host.querySelector<HTMLInputElement>('.uhp-slider')!;
+      slider.value = '0';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(control(INCOME).value).toBe('0');
+      expect(cost()).toBe('0');
+      // The chart's caption names the amount in the box.
+      change(INCOME, '45,000');
+      expect(host.querySelector('figcaption')!.textContent).toContain('$5,211 a year today');
+      size(2);
+      expect(cost()).toBe('4,982');
+      size(3);
+      // 169% of the three-person guideline: both neighbors print $0 there.
+      expect(cost()).toBe('0');
+      size(4);
+      expect(cost()).toBe('0');
+    });
+
+    it('keeps the example while the income box is empty or not an amount', () => {
+      destroy = mount(host, { initialCoverage: 'own', initialHouseholdSize: 1, initialIncome: 45_000 });
+      change(INCOME, '');
+      expect(cost()).toBe('5,211');
+      change(INCOME, 'abc');
+      expect(cost()).toBe('5,211');
+      // The size still moves it, at the last income the box held.
+      size(2);
+      expect(cost()).toBe('4,982');
+      change(INCOME, '50,000');
+      expect(cost()).toBe('5,770');
+    });
+
+    it('leaves an amount the reader typed alone when the household changes, and offers the example for it', () => {
+      destroy = mount(host, { initialCoverage: 'own', initialHouseholdSize: 1, initialIncome: 45_000 });
+      change(CURRENT_COST, '1,234');
+      change(INCOME, '90,000');
+      size(4);
+      change(EMPLOYER, 'public', 'change');
+      expect(cost()).toBe('1,234');
+      expect(offer().hidden).toBe(false);
+      expect(offer().textContent).toBe('Use the example, $12,015');
+      change(INCOME, '50,000');
+      expect(offer().textContent).toBe('Set this to $0');
+      change(INCOME, '90,000');
+      offer().click();
+      expect(cost()).toBe('12,015');
+      // Restored, it follows the household again.
+      change(INCOME, '100,000');
+      expect(cost()).toBe('13,560');
+      // A host's amount is the reader's own too.
+      destroy();
+      destroy = mount(host, { initialCoverage: 'own', initialCurrentCost: 3_000 });
+      change(INCOME, '20,000');
+      size(1);
+      expect(cost()).toBe('3,000');
+    });
+
+    it('says where each example comes from', () => {
+      destroy = mount(host);
+      const through = 'Your share of premiums plus deductibles, copays and prescriptions. Leave out what your employer pays. ';
+      expect(hint()).toBe(`${through}The Board’s example for a couple with a private employer is $4,700.`);
+      size(1);
+      expect(hint()).toBe(`${through}The example for one person with a private employer is $2,350: the premium share and out-of-pocket costs in ${MEMO}.`);
+      size(3);
+      expect(hint()).toBe(`${through}The example for three people with a private employer is $7,650, halfway between ` +
+        `the amounts for two and for four in ${MEMO}. The midpoint is this project’s estimate.`);
+      size(5);
+      expect(hint()).toBe(`${through}The example with a private employer is $10,600, the amount for two adults and ` +
+        `two children in ${MEMO}, which has no larger household.`);
+      change(EMPLOYER, 'public', 'change');
+      size(1);
+      expect(hint()).toBe(`${through}The Board’s example for one person with a public employer is $620.`);
+      size(4);
+      expect(hint()).toBe(`${through}The example for two adults and two children with a public employer is $3,800: ` +
+        `the premium share in ${MEMO}, plus $500 a person out of pocket. The sum is this project’s.`);
+      // Three and five with a public employer rest on this project's sums, and say so.
+      size(3);
+      expect(hint()).toBe(`${through}The example for three people with a public employer is $3,000, halfway between ` +
+        `this project’s sums for two and for four: the premium share in ${MEMO}, plus $500 a person out of pocket.`);
+      size(5);
+      expect(hint()).toBe(`${through}The example with a public employer is $3,800, this project’s sum for two adults ` +
+        `and two children: the premium share in ${MEMO}, plus $500 a person out of pocket. The memo has no larger household.`);
+
+      const own = 'Your premiums after any subsidy, plus deductibles, copays and prescriptions. ';
+      const older = ' Before subsidies, older buyers pay more.';
+      const line = ` The figures are from ${MEMO}; between the incomes it prints, the example follows a straight line.`;
+      change(COVERAGE, 'own', 'change');
+      size(1);
+      change(INCOME, '45,000');
+      expect(hint()).toBe(`${own}The example for a 45-year-old at your income is $5,211: a silver plan after ` +
+        `subsidies, plus $900 a person out of pocket.${line}${older}`);
+      change(INCOME, '25,000');
+      const ohp = ' Its author says those are households that qualify for the Oregon Health Plan.';
+      expect(hint()).toBe(`${own}The example for a 45-year-old at your income is $0: at low incomes ${MEMO} shows ` +
+        `such a household with a $0 premium.${ohp}`);
+      size(3);
+      expect(hint()).toBe(`${own}The example for three people at your income is $0: in ${MEMO}, two adults and a ` +
+        `family of four both have a $0 premium at the same share of the poverty level.${ohp} The memo has no household of ` +
+        'three; the comparison is this project’s.');
+      size(5);
+      expect(hint()).toBe(`${own}The example for two adults and two children at your income is $0: at low incomes ` +
+        `${MEMO} shows such a household with a $0 premium.${ohp} The memo has no larger household.`);
+      size(2);
+      // Between the last $0 row ($40,000) and the first with a premium ($45,000): a fifth of 4,982.
+      change(INCOME, '41,000');
+      expect(hint()).toBe(`${own}The example for two adults at your income is $996: a point on a straight line ` +
+        `between the last income ${MEMO} shows at $0 and the first it shows with a premium.`);
+      change(INCOME, '90,000');
+      expect(hint()).toBe(`${own}The example for two adults at your income is $15,600: a silver plan with no ` +
+        `subsidy, plus $900 a person out of pocket. The figures are from ${MEMO}.${older}`);
+      size(3);
+      // 338% of the three-person guideline: two adults at $71,426 (8,914) and four people at $108,574 (14,414).
+      expect(hint()).toBe(`${own}The example for three people at your income is $11,664: a silver plan after ` +
+        'subsidies, plus $900 a person out of pocket. It is this project’s estimate, halfway between the amounts for ' +
+        `two adults and for a family of four at the same share of the poverty level in ${MEMO}, which has no household of three.${older}`);
+      size(5);
+      expect(hint()).toBe(`${own}The example for two adults and two children at your income is $12,015: a silver plan ` +
+        `after subsidies, plus $900 a person out of pocket. The figures are from ${MEMO}, which has no larger household.${older}`);
+
+      const partB = 'Leave out Medigap and Part D premiums: the plan would not pay Part D premiums as proposed, and the report does not address Medigap.';
+      change(COVERAGE, 'medicare', 'change');
+      size(1);
+      expect(hint()).toBe(`The example for one person is $4,800, from ${MEMO}: Part B premiums plus out-of-pocket costs. ${partB}`);
+      size(2);
+      expect(hint()).toBe('The Board’s example for a couple is $9,600: Part B premiums plus out-of-pocket costs. ' +
+        `It assumes both are on Medicare. ${partB}`);
+      size(3);
+      expect(hint()).toBe('The example is $9,600, the Board’s figure for a couple who are both on Medicare: Part B ' +
+        'premiums plus out-of-pocket costs. Change it if a different number of people in your household are on ' +
+        `Medicare. ${partB}`);
+      expect(cost()).toBe('9,600');
+    });
+
+    it('says the amount it compares with when the example moves', () => {
+      vi.useFakeTimers();
+      destroy = mount(host);
+      const live = host.querySelector('.uhp-results [role="status"]')!;
+      size(4);
+      vi.advanceTimersByTime(ANNOUNCE_DELAY);
+      expect(live.textContent).toContain('Compared with $10,600 in yearly spending today.');
+    });
   });
 
   it('compares each card with what the reader types for current spending', () => {

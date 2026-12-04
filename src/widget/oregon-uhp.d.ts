@@ -16,14 +16,17 @@ export type EmployerKind = 'none' | 'private' | 'public';
 export interface WidgetOptions {
   initialIncome?: number;
   initialHouseholdSize?: number;
-  /** How the household is covered today. Sets the starting "what you pay now" from the Board's examples. */
+  /**
+   * How the household is covered today. Sets the starting "what you pay now" to the example for
+   * that coverage, which also follows the household's size, employer and income.
+   */
   initialCoverage?: CoverageKind;
   /** Overrides the employer the coverage choice implies. A later change of coverage leaves it alone. */
   initialEmployer?: EmployerKind;
   initialPayroll?: number;
   /** The part of the starting income that is wages. Left out, all income counts as wages. May be more than the income. */
   initialWages?: number;
-  /** Overrides the starting "what you pay now" the coverage choice implies. A later change of coverage leaves it alone. */
+  /** Overrides the starting "what you pay now". It counts as the reader's own: no later change of coverage, size, employer or income replaces it. */
   initialCurrentCost?: number;
   /** `auto` follows the reader's system setting. A host with one fixed look should name it. */
   theme?: WidgetTheme;

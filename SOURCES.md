@@ -110,6 +110,26 @@ Served with a last-modified date of November 20, 2026. **502,004 bytes.** SHA-25
 | Figure AS10, p. 13 | Two adults with wages from a private employer with an $8.5 million payroll: "the effective EPT rate is 9.0%". It prints $80,000 of wages beside $85,000 of income, and $2,032 under Model 1, the row in report Table R12. Like AS15, it prints wages in its first column. | Annual 2026 dollars | The wages and the 9% in examples `private` and households' `BOARD_PRIVATE_RATE` |
 | p. 6, footnote 3 | "$500,000 is a 2022 value used for detailed modeling. The intent is that the threshold value will be inflation adjusted, so for 2026 it is about $580,000." | 2022 and 2026 dollars | Not used: see Open questions |
 | Figure AS15, p. 18 | Two adults and two children with wages from a private employer with an $8.5 million payroll, "the effective EPT rate is 9.0%". The table prints wages in its first column and AGI in its second. At $155,000 of AGI and $150,000 of wages, Model 1 is $5,265. | Annual 2026 dollars | Examples `MEMO_EXAMPLES`; the 9% under `BOARD_PRIVATE_RATE` |
+| Figure AS3, p. 6 | What one person who buys a silver plan pays today below the subsidy cutoff: the premium after subsidies at each income, $0 at $20,000, $25,000 and $30,000, $2,615 at $35,000, $4,311 at $45,000 and $5,976 at $60,000, with $900 out of pocket. Footnote 4: the cost "assumes a 45 year old", from KFF's subsidy calculator. | Annual dollars | Status-quo examples `OWN_PLAN[1]` in [status-quo.ts](src/model/status-quo.ts) |
+| Figure AS8, p. 11 | The same for two adults: $0 at $25,000 to $40,000, $3,182 at $45,000 and $8,426 at $84,600, the cutoff, with $1,800 out of pocket. Its last row, $13,802 at $84,700, is past the cutoff. | Annual dollars | `OWN_PLAN[2]`; the $84,700 row is not used |
+| Figure AS13, pp. 16–17 | The same for two adults and two children: $0 at $45,000, $50,000 and $60,000, $5,075 at $70,000 and $12,809 at $128,600, the cutoff, with $3,600 out of pocket. Its last row, $19,871 at $128,700, is past the cutoff. | Annual dollars | `OWN_PLAN[4]`; the $128,700 row is not used |
+| Figures AS4, AS9 and AS14, pp. 7, 12 and 17 | A silver plan with no subsidy: premiums of $6,000, $13,800 and $19,800 for one, two and four people, with $900, $1,800 and $3,600 out of pocket. | Annual dollars | `OWN_PLAN`, `unsubsidized`; `OUT_OF_POCKET` |
+| Figures AS5, AS10 and AS15, pp. 8, 13 and 18 | Coverage through a private employer: the employee's share of premiums is $1,450, $2,900 and $7,000 for one, two and four people, with $900, $1,800 and $3,600 out of pocket. | Annual dollars | `EMPLOYEE_PREMIUM_SHARE.private`, `OUT_OF_POCKET` |
+| Figures AS6, AS11 and AS16, pp. 9, 14 and 19 | Coverage through a public employer: the employee's share of premiums is $120, $1,200 and $1,800 for one, two and four people. Out of pocket is printed as $500, $1,800 and $3,600. | Annual dollars | `EMPLOYEE_PREMIUM_SHARE.public`. The out-of-pocket amounts for two and four are not used: see Our calculations |
+| Figures AS7 and AS12, pp. 10 and 15 | Medicare: $2,400 of Part B premiums and $2,400 out of pocket for one person; $4,800 and $4,800 for a couple "both of whom are Medicare eligible", with "IRMAA not included". | Annual dollars | `MEDICARE` |
+| Figure AS17, p. 20 | The federal poverty level by year and household size. For 2025: $21,150 for two, $26,650 for three and $32,150 for four. Four times the two- and four-person amounts are the cutoffs in Figures AS8 and AS13, $84,600 and $128,600. | Annual dollars | `POVERTY_GUIDELINE_2025` |
+
+The memo's author answered questions about these figures on this project's
+[issue 48](https://github.com/Malcom-IO/oregon-uhp-explainer/issues/48#issuecomment-7399682202), on December 3, 2026. He said the scenarios memo's values are
+"probably a better default to use" where the two memos differ. He said the $0 rows are
+households that qualify for the Oregon Health Plan through its Bridge Plan, up to 200% of the
+poverty level, which is not open to a household covered through an employer; regular
+Medicaid, up to 138%, can still cover such a household's out-of-pocket costs, which the
+calculator does not model. He said he intended $500 a person out of pocket for public
+employees, "probably reasonable for PEBB coverage, maybe not so much for OEBB"; that a
+straight line between printed incomes is right; and that the unsubsidized premiums came from
+KFF's calculator when it showed 2026, with "I am not sure our guesses matter to that level of
+precision."
 
 ## Appendix B: ECOnorthwest report and memos
 
@@ -223,11 +243,38 @@ Case calculations and rounded comparisons are identified as such.
   calculate the effective rate from annual payroll.
 - The calculator's starting values. The household calculator opens with the Board's
   Table R12 couple: $85,000 of income, a private employer with an $8.5 million payroll,
-  and $4,700 a year today. Its "How you are covered today" choices fill in the largest
-  "today" figure in the Board's matching worked example: $6,900 for buying your own plan
-  (Table R11) and $9,600 for Medicare (Table R14), or $0 for the Oregon Health Plan and no
-  insurance. The employer calculator's $1.1 million payroll and $110,000 of benefit
-  spending are this project's example, not Board figures, and the calculator says so.
+  and $4,700 a year today. The employer calculator's $1.1 million payroll and $110,000 of
+  benefit spending are this project's example, not Board figures, and the calculator says so.
+- The starting "what you pay now" ([status-quo.ts](src/model/status-quo.ts), issue 48). It
+  follows how the household is covered, its size, who pays its wages and, for a household
+  that buys its own plan, its income. It is an example the reader replaces; it does not
+  enter the contribution. The memo prints premiums and out-of-pocket costs separately. Each
+  amount is one of its premium figures plus an out-of-pocket figure, and the sums are ours
+  (the report prints four of them: $4,700, $620, $9,600 and the one-person own-plan amounts
+  in Table R11):
+  - **Through a job, private employer:** $2,350 for one (1,450 + 900), $4,700 for two
+    (2,900 + 1,800) and $10,600 for four (7,000 + 3,600). The same at every income.
+  - **Through a job, public employer:** $620 for one (120 + 500), $2,200 for two
+    (1,200 + 1,000) and $3,800 for four (1,800 + 2,000). The memo's printed parts come to
+    $3,000 and $5,400 for two and four, at $900 a person; its author says he intended $500
+    a person. The
+    $2,200 and $3,800 appear in no Board document.
+  - **Three people through a job:** halfway between two and four, as the memo's author
+    suggested: $7,650 private, $3,000 public. **Five:** the figure for four.
+  - **Buying your own plan, one, two or four people:** $0 at the incomes where the memo
+    prints a $0 premium, and otherwise the printed premium plus $900 a person. Between
+    printed incomes the amount follows a straight line, including from the last $0 row to
+    the first row with a premium. Above the last subsidized row it is the premium with no
+    subsidy plus $900 a person: $6,900 from $64,000 for one, $15,600 above $84,600 for two,
+    $23,400 above $128,600 for four. Below the first printed income it is $0.
+  - **Buying your own plan, three people:** the memo has no such household. The amount is
+    halfway between the two-person and four-person amounts at the same percent of the 2025
+    poverty level, so the subsidy cutoff falls at $106,600, four times $26,650. Above it,
+    $19,500. This is our estimate.
+  - **Buying your own plan, five people:** the four-person amount at the same income.
+  - **Medicare:** $4,800 for one person and $9,600 for two or more. The $9,600 assumes two
+    people on Medicare, whatever the household's size.
+  - **Oregon Health Plan and no insurance:** $0.
 - The statewide bridge, provider-rate adjustment, per-person figures, private spending
   comparisons, and the two sensitivities without a provider-rate change are project
   calculations from the report's inputs. The report's published scenarios supply the
@@ -327,6 +374,22 @@ names the final documents.
   the same case (two people, no employer payroll tax). The fixture retains the report's
   printed value and the spec checks the computed result separately. This row is new in the
   final report.
+- **Table R12's $0 today at $40,000, report p. 41.** The table prints $0 as what the couple
+  with a private employer pays today at $40,000 of income, and $4,700 in its other rows. The
+  scenarios memo's author says the Bridge Plan coverage behind the $0 rows is not open to a
+  household covered through an employer (issue 48); $40,000 for two is above the 138% of the
+  poverty level where he says regular Medicaid can still apply. The calculator's starting
+  amount for coverage through a job is therefore the same at every income: $4,700 for this
+  couple at $40,000. The fixture for Table R12 keeps the report's printed $0.
+- **The scenarios memo's status-quo figures.** The unsubsidized premium for two adults is
+  $13,802 in Figure AS8 and $13,800 in Figure AS9; for four people, $19,871 in Figure AS13
+  and $19,800 in Figure AS14. The calculator uses AS9 and AS14. The memo's author suspects
+  the $6,000 for one person (Figure AS4) is wrong and cannot recheck it, because KFF's
+  calculator now shows 2027; the calculator uses it as printed, and it is the figure behind
+  report Table R11's $6,900. The technical memo's Figures TFR4Fb and TFR4Fc give other
+  amounts for the same households ($750 a person out of pocket; $2,150 and $940 for one
+  person with a private and a public employer; $10,000 and $4,000 for a family of four). The
+  example-households table still uses the technical memo's.
 - **Table R12's payroll rate and wages, report pp. 41–42.** The text above the table says
   "Employer Payroll Tax is 9.6%" (the October draft said 9.0%), and the table's source note
   says "Wage Income = AGI". The table's employer payments are $3,600, $7,200, $9,000, $13,500

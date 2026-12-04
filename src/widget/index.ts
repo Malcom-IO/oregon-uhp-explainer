@@ -1,10 +1,12 @@
 import { incomeAt, positionOf, SLIDER_POSITIONS } from '../model/income-scale';
-import { bill, EMPLOYERS, employerRate, MODELS, payrollTax, SCENARIOS, schedule } from '../model/uhp-model';
+import { statusQuo } from '../model/status-quo';
+import type { StatusQuo } from '../model/status-quo';
+import { bill, EMPLOYERS, employerRate, MODELS, payrollTax, schedule } from '../model/uhp-model';
 import type { Bill, EmployerKind } from '../model/uhp-model';
 import { createChart, key, seriesClass } from './chart';
 import { announcer, element, heading, parseAmount, status } from './dom';
 import {
-  copy, coverageCopy, dollars, employerLabel, fieldAmount, list, locale, modelName, modelsLabel, percent, share,
+  copy, coverageCopy, currentCostHint, dollars, employerLabel, fieldAmount, list, locale, modelName, modelsLabel, percent, share,
 } from './strings';
 import type { CoverageKind } from './strings';
 import './widget.css';
@@ -15,7 +17,10 @@ export type { CoverageKind } from './strings';
 export interface WidgetOptions {
   initialIncome?: number;
   initialHouseholdSize?: number;
-  /** How the household is covered today. Sets the starting "what you pay now" from the Board's examples. */
+  /**
+   * How the household is covered today. Sets the starting "what you pay now" to the example for
+   * that coverage, which also follows the household's size, employer and income.
+   */
   initialCoverage?: CoverageKind;
   /**
    * Overrides the employer the coverage choice implies. It counts as the reader's own choice:
@@ -29,8 +34,8 @@ export interface WidgetOptions {
    */
   initialWages?: number;
   /**
-   * Overrides the starting "what you pay now" the coverage choice implies. It counts as the
-   * reader's own amount: a later change of coverage leaves it alone.
+   * Overrides the starting "what you pay now". It counts as the reader's own amount: no later
+   * change of coverage, size, employer or income replaces it.
    */
   initialCurrentCost?: number;
   /** `auto` follows the reader's system setting. A host with one fixed look should name it. */
@@ -64,34 +69,26 @@ const SIZES: readonly number[] = Object.keys(MODELS[0].household.brackets[0].fro
   .filter(size => MODELS.every(model => model.household.brackets.every(bracket => size in bracket.from.bySize)))
   .sort((a, b) => a - b);
 
-/** What a household pays today in one of the Board's worked examples (report Tables S1 to S4). */
-function boardToday(id: string): number {
-  const scenario = SCENARIOS.find(s => s.id === id);
-  if (!scenario) throw new Error(`No Board example "${id}".`);
-  return Math.max(...scenario.rows.map(row => row.now));
-}
-
 interface Coverage {
   kind: CoverageKind;
-  /** The Board's example of what such a household pays today. */
-  typical: number;
   /** Who pays the wages, where the choice implies it. */
   employer: EmployerKind;
 }
 
 /**
- * The starting "what you pay now" for each kind of coverage. A couple insured
- * through a private employer (Table R12), a 45-year-old buying a silver plan
- * (Table R11, before subsidies run out) and a couple on Medicare (Table R14).
+ * The kinds of coverage. The starting "what you pay now" for each comes from
+ * `statusQuo`, which follows the household's size, employer and income.
  */
 const COVERAGES: readonly Coverage[] = [
-  { kind: 'employer', typical: boardToday('private'), employer: 'private' },
-  { kind: 'own', typical: boardToday('self'), employer: 'none' },
-  { kind: 'medicare', typical: boardToday('medicare'), employer: 'none' },
-  { kind: 'ohp', typical: 0, employer: 'none' },
-  { kind: 'none', typical: 0, employer: 'none' },
+  { kind: 'employer', employer: 'private' },
+  { kind: 'own', employer: 'none' },
+  { kind: 'medicare', employer: 'none' },
+  { kind: 'ohp', employer: 'none' },
+  { kind: 'none', employer: 'none' },
 ];
 
+/** The Board's example couple's income (report Table R12). */
+const DEFAULT_INCOME = 85_000;
 /** The Board's example employer: a private payroll of $8.5 million (report p. 41, Table R12). */
 export const DEFAULT_PAYROLL = 8_500_000;
 /** The example the employer calculator opens with, labeled as an example beside it. */
@@ -402,7 +399,7 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   sizeField.append(sizeLegend, sizeButtons, sizeHint);
 
   const income = moneyField(doc, id('income'), copy.income, {
-    initial: amountOption(options.initialIncome) ?? 85_000,
+    initial: amountOption(options.initialIncome) ?? DEFAULT_INCOME,
     requiredPrompt: copy.enterIncome,
   });
   income.control.required = true;
@@ -447,9 +444,18 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   // True while the amount in the box is an example this calculator put there. An amount from
   // the host or the reader is theirs, and a change of coverage does not replace it.
   let costIsSample = amountOption(options.initialCurrentCost) === undefined;
+  // The example follows the last income the box held, so an empty or half-typed income keeps it.
+  let sampleIncome = amountOption(options.initialIncome) ?? DEFAULT_INCOME;
+  /** The example of what this household pays today: by coverage, size, employer and income. */
+  const sampleNow = () => statusQuo(coverage.kind, employer.value as EmployerKind, householdSize, sampleIncome);
+  const sampleHint = (sample: StatusQuo) => currentCostHint(coverage.kind, sample, {
+    amount: dollars.format(sample.amount),
+    size: householdSize,
+    publicEmployer: employer.value === 'public',
+  });
   const currentCost = moneyField(doc, id('current-cost'), copy.currentCost, {
-    initial: amountOption(options.initialCurrentCost) ?? coverage.typical,
-    hint: coverageCopy[coverage.kind].hint(dollars.format(coverage.typical)),
+    initial: amountOption(options.initialCurrentCost) ?? sampleNow().amount,
+    hint: sampleHint(sampleNow()),
   });
   // Offered while the box holds some other amount, so the example is one click away, never forced.
   const useSample = element(doc, 'button', undefined, 'uhp-sample');
@@ -486,6 +492,7 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   layout.append(inputs, sticky, results);
   household.append(layout);
 
+  let shownHint: string | undefined;
   let announcedNote: string | undefined;
   let announcedCoverage: string | undefined;
   let announcedLoss: string | undefined;
@@ -516,9 +523,15 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     payroll.hint = kind === 'private' ? copy.payrollHint : '';
     const payrollAmount = payroll.read();
     const wagesAmount = wages.read();
+    // The example follows the household. It replaces only an amount this calculator put in the box.
+    if (amount !== undefined) sampleIncome = amount;
+    const sample = sampleNow();
+    if (costIsSample) currentCost.value = sample.amount;
+    const hint = sampleHint(sample);
+    if (hint !== shownHint) currentCost.hint = shownHint = hint;
     const baseline = currentCost.read();
-    setText(useSample, (coverage.typical > 0 ? copy.useBoardExample : copy.useZero)(dollars.format(coverage.typical)));
-    useSample.hidden = costIsSample || baseline === coverage.typical;
+    setText(useSample, (sample.amount > 0 ? copy.useExample : copy.useZero)(dollars.format(sample.amount)));
+    useSample.hidden = costIsSample || baseline === sample.amount;
     // Wages above income are accepted; the note says how the bill is figured then.
     const lossNote = kind !== 'none' && amount !== undefined && wagesAmount !== undefined && wagesAmount > amount
       ? copy.wagesAboveIncomeNote : undefined;
@@ -597,15 +610,13 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
 
   coverageSelect.addEventListener('change', () => {
     coverage = COVERAGES.find(c => c.kind === coverageSelect.value) ?? COVERAGES[0];
-    // Choosing how you are covered fills in the Board's example cost and, where the choice implies it,
+    // Choosing how you are covered fills in the example cost and, where the choice implies it,
     // the employer, but only over what this calculator filled in itself, never over the reader's entries.
-    if (costIsSample) currentCost.value = coverage.typical;
-    currentCost.hint = coverageCopy[coverage.kind].hint(dollars.format(coverage.typical));
     if (!employerChosen) employer.value = coverage.employer;
     updateHousehold();
   });
   useSample.addEventListener('click', () => {
-    currentCost.value = coverage.typical;
+    currentCost.value = sampleNow().amount;
     costIsSample = true;
     // The button goes away once its amount is in the box, so focus moves to the box.
     currentCost.control.focus();
