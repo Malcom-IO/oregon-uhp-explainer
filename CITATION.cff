@@ -6,7 +6,7 @@ authors:
   - family-names: Malcom
     given-names: Marcus
     affiliation: Malcom IO LLC
-version: "1.2.1"
+version: "1.3.0"
 date-released: "2026-12-04"
 repository-code: "https://github.com/Malcom-IO/oregon-uhp-explainer"
 license:
