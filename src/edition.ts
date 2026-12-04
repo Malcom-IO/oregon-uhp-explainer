@@ -21,6 +21,7 @@ export const EARLIER_SNAPSHOTS: Readonly<Record<string, string>> = Object.freeze
   '0.3.0': 'October 2026 drafts',
   '1.0.0': 'December 2026 final report',
   '1.0.1': 'December 2026 final report',
+  '1.1.0': 'December 2026 final report',
 });
 
 /** The project's repository. */
