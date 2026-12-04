@@ -240,11 +240,11 @@ export function currentCostHint(
   const ohp = ' Its author says those are households that qualify for the Oregon Health Plan.';
   if (sample.band === 'zero') {
     return sample.basis === 'midpoint'
-      ? `${lead}The example for ${who} at your income is $0: in ${MEMO}, two adults and a family of four both pay ` +
-        `nothing at the same share of the poverty level.${ohp} The memo has no household of three; the comparison ` +
+      ? `${lead}The example for ${who} at your income is $0: in ${MEMO}, two adults and a family of four both have ` +
+        `a $0 premium at the same share of the poverty level.${ohp} The memo has no household of three; the comparison ` +
         'is this project’s.'
-      : `${lead}The example for ${who} at your income is $0: at low incomes ${MEMO} shows such a household paying ` +
-        `nothing.${ohp}${sample.basis === 'as-four' ? ' The memo has no larger household.' : ''}`;
+      : `${lead}The example for ${who} at your income is $0: at low incomes ${MEMO} shows such a household with a ` +
+        `$0 premium.${ohp}${sample.basis === 'as-four' ? ' The memo has no larger household.' : ''}`;
   }
   if (sample.band === 'rising') {
     return sample.basis === 'midpoint'

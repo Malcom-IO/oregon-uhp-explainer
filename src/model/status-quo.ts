@@ -74,8 +74,9 @@ export const POVERTY_GUIDELINE_2025 = { 2: 21_150, 3: 26_650, 4: 32_150 } as con
 export interface OwnPlanTable {
   people: number;
   /**
-   * Income and the silver plan's yearly premium after subsidies, as printed.
-   * A premium of 0 is a row where the memo shows the household paying nothing.
+   * Income and the silver plan's yearly premium, as printed. A premium of 0 is a row
+   * the memo prints at $0, which its author says is an Oregon Health Plan household;
+   * the example there is $0 in all. One person's last row is Figure AS4's first.
    */
   rows: readonly (readonly [income: number, premium: number])[];
   /** The premium with no subsidy, above the last row's income. */

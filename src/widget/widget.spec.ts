@@ -594,14 +594,14 @@ describe('calculator widget', () => {
       change(INCOME, '25,000');
       const ohp = ' Its author says those are households that qualify for the Oregon Health Plan.';
       expect(hint()).toBe(`${own}The example for a 45-year-old at your income is $0: at low incomes ${MEMO} shows ` +
-        `such a household paying nothing.${ohp}`);
+        `such a household with a $0 premium.${ohp}`);
       size(3);
       expect(hint()).toBe(`${own}The example for three people at your income is $0: in ${MEMO}, two adults and a ` +
-        `family of four both pay nothing at the same share of the poverty level.${ohp} The memo has no household of ` +
+        `family of four both have a $0 premium at the same share of the poverty level.${ohp} The memo has no household of ` +
         'three; the comparison is this project’s.');
       size(5);
       expect(hint()).toBe(`${own}The example for two adults and two children at your income is $0: at low incomes ` +
-        `${MEMO} shows such a household paying nothing.${ohp} The memo has no larger household.`);
+        `${MEMO} shows such a household with a $0 premium.${ohp} The memo has no larger household.`);
       size(2);
       // Between the last $0 row ($40,000) and the first with a premium ($45,000): a fifth of 4,982.
       change(INCOME, '41,000');
