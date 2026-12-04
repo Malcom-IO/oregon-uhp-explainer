@@ -4,7 +4,10 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
-## Unreleased
+## 1.2.1 · December 2026 final report
+
+Released December 4, 2026. Still built on the Board's December 2026 final report. **No
+contribution figure has changed.** What the example households pay today has.
 
 ### Changed
 
