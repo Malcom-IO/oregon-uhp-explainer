@@ -75,7 +75,7 @@ save. [The limits, in full](docs/review.md#what-it-cannot-tell-you)
 
 If you publish results, please cite the project and the source snapshot:
 
-> Oregon Universal Health Plan explainer and calculator (unofficial), version 1.0.1,
+> Oregon Universal Health Plan explainer and calculator (unofficial), version 1.1.0,
 > December 2026 final report snapshot. https://github.com/Malcom-IO/oregon-uhp-explainer
 
 Maintained by Marcus Malcom (Malcom IO LLC).

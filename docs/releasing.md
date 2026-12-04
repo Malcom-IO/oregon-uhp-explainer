@@ -18,7 +18,8 @@ release has:
 
 1. Pick the number. A change of source snapshot (new Board documents, new numbers) is
    a minor version before 1.0 (0.1.0 to 0.2.0); a fix that changes no figure is a
-   patch (0.1.0 to 0.1.1).
+   patch (0.1.0 to 0.1.1). A new feature on the same snapshot, or a change a site that
+   embeds the calculator will notice, is a minor version (1.0.1 to 1.1.0).
    Before a change of snapshot, `npm run sources:verify` downloads every document
    `SOURCES.md` records with a size and a SHA-256 and reports, apart, the ones that
    changed and the ones that can no longer be fetched. It uses the network, so it is
