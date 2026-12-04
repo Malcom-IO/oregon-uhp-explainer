@@ -4,6 +4,23 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
+## Unreleased
+
+### Changed
+
+- **The household calculator is shorter and easier to scan** (#53). The five models are one
+  list of rows, each with its model's color down the edge, in place of a grid of cards. The
+  chart follows the rows directly. The employer payroll tax on your wages is said once, in a
+  notes box under the chart with the rate behind it and the income each model does not tax,
+  instead of on every card. The longer guidance under the income, wages and "what you pay
+  now" boxes is folded under a one-line toggle; the line that says what to enter stays in
+  view, and everything opens for printing. Some labels are shorter: "Wages from this
+  employer" and "What you pay now, per year". **No figure has changed.** A site that embeds
+  the calculator will see the new layout and wording; `mount` and its options are the same.
+- **The calculator says which year's dollars it uses, where the amounts are** (#54). The
+  range above the results and the chart's caption read "in today's (2026) dollars", and the
+  income box asks for income "in today's dollars".
+
 ## 1.1.0 · December 2026 final report
 
 Released December 3, 2026. Still built on the Board's December 2026 final report. **No

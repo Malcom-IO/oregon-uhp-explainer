@@ -128,9 +128,28 @@ function select(
   return control;
 }
 
+/** Guidance a reader opens when they need it: closed to start, and never rebuilt, so it stays as the reader left it. */
+function moreAbout(doc: Document, summary: string, text: string) {
+  const details = element(doc, 'details', undefined, 'uhp-more');
+  const label = element(doc, 'summary', summary);
+  const body = element(doc, 'p', text, 'uhp-hint');
+  details.append(label, body);
+  return {
+    details,
+    set(next: { summary: string; text: string } | undefined) {
+      details.hidden = next === undefined;
+      if (!next) return;
+      if (label.textContent !== next.summary) label.textContent = next.summary;
+      if (body.textContent !== next.text) body.textContent = next.text;
+    },
+  };
+}
+
 interface MoneyFieldOptions {
   initial?: number;
   hint?: string;
+  /** Longer guidance, folded under the hint. */
+  more?: { summary: string; text: string };
   /** Shown under the field while it is required and empty. */
   requiredPrompt?: string;
   /** Zero is not an answer for this field. */
@@ -168,7 +187,9 @@ function moneyField(doc: Document, id: string, label: string, options: MoneyFiel
   const caption = element(doc, 'label', label);
   caption.htmlFor = id;
   description.id = `${id}-hint`;
-  field.append(caption, box, description, remark, error);
+  const more = moreAbout(doc, options.more?.summary ?? '', options.more?.text ?? '');
+  more.set(options.more);
+  field.append(caption, box, description, remark, error, more.details);
   let invalid = false;
   let message: string | undefined;
 
@@ -191,6 +212,10 @@ function moneyField(doc: Document, id: string, label: string, options: MoneyFiel
       description.textContent = text;
       description.hidden = text === '';
       describe();
+    },
+    /** The folded guidance under the hint; undefined takes it away. */
+    set more(next: { summary: string; text: string } | undefined) {
+      more.set(next);
     },
     /** A remark on the amount entered; an empty string takes it away. */
     set note(text: string) {
@@ -265,8 +290,8 @@ function employerNote(kind: EmployerKind, payroll: number | undefined): string {
 /** Where the household contribution starts for this household size, model by model. */
 function exemptionHint(size: number): string {
   const groups = grouped(MODELS.map(model => dollars.format(schedule(model, size)[0].from)));
-  if (groups.length === 1) return copy.exemptHint(copy.exemptFrom(groups[0][0], copy.everyModel));
-  return copy.exemptHint(list.format(groups.map(([amount, ids]) => copy.exemptFrom(amount, modelsLabel(ids)))));
+  if (groups.length === 1) return copy.exemptHint(copy.exemptFrom(groups[0][0], copy.everyModel), size);
+  return copy.exemptHint(list.format(groups.map(([amount, ids]) => copy.exemptFrom(amount, modelsLabel(ids)))), size);
 }
 
 type Tone = 'less' | 'more' | 'same';
@@ -311,7 +336,7 @@ function billCard(doc: Document, level: number, result: Bill, index: number, cur
   const name = element(doc, 'p', modelName(model.id, model.name), 'uhp-bill-name');
   const total = element(doc, 'p', dollars.format(result.household), 'uhp-bill-amount');
   total.append(element(doc, 'span', ` ${copy.perYear}`));
-  card.append(title, name, element(doc, 'p', copy.billLabel, 'uhp-bill-label'), total);
+  card.append(title, name, total);
   const line = verdict(result, currentCost, coverage);
   if (line) card.append(verdictLine(doc, line.text, line.tone));
   if (result.household < ZERO) {
@@ -324,9 +349,6 @@ function billCard(doc: Document, level: number, result: Bill, index: number, cur
       card.append(element(doc, 'p', copy.creditUsed(dollars.format(credit), dollars.format(result.gross)),
         'uhp-hint uhp-bill-detail'));
     }
-  }
-  if (result.employer >= 0.5) {
-    card.append(element(doc, 'p', copy.employerOnWages(dollars.format(result.employer)), 'uhp-hint uhp-bill-detail'));
   }
   return card;
 }
@@ -396,7 +418,8 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     return button;
   });
   sizeButtons.append(...buttons);
-  sizeField.append(sizeLegend, sizeButtons, sizeHint);
+  // The size's exemption explains $0 results, so it is shown with them, and still describes the buttons.
+  sizeField.append(sizeLegend, sizeButtons);
 
   const income = moneyField(doc, id('income'), copy.income, {
     initial: amountOption(options.initialIncome) ?? DEFAULT_INCOME,
@@ -414,7 +437,8 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   incomeHint.id = id('income-guide');
   income.control.setAttribute('aria-describedby', incomeHint.id);
   // Slider and guidance sit under the income box, inside the same field.
-  income.field.querySelector('.uhp-money')!.after(slider, incomeHint);
+  const incomeMore = moreAbout(doc, copy.incomeMoreSummary, copy.incomeMore);
+  income.field.querySelector('.uhp-money')!.after(slider, incomeHint, incomeMore.details);
 
   const employers = EMPLOYERS.map(({ kind, label }) => ({ value: kind, label: employerLabel(kind, label) }));
   // An employer the host names, or the reader picks, is the reader's own: the coverage choice
@@ -436,10 +460,12 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   const wages = moneyField(doc, id('wages'), copy.wages, {
     initial: amountOption(options.initialWages),
     hint: copy.wagesHint,
+    more: { summary: copy.wagesMoreSummary, text: copy.wagesMore },
   });
   wages.field.classList.add('uhp-subfield');
   const employerField = labeled(doc, copy.wageSource, employer);
-  employerField.append(payroll.field, rateNote, wages.field);
+  // The rate note is shown with the results, beside the payroll tax it explains; it still describes the select.
+  employerField.append(payroll.field, wages.field);
 
   // True while the amount in the box is an example this calculator put there. An amount from
   // the host or the reader is theirs, and a change of coverage does not replace it.
@@ -453,30 +479,42 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     size: householdSize,
     publicEmployer: employer.value === 'public',
   });
+  const sourceOf = (hint: { source?: string }) =>
+    hint.source ? { summary: copy.currentCostSource(dollars.format(sampleNow().amount)), text: hint.source } : undefined;
   const currentCost = moneyField(doc, id('current-cost'), copy.currentCost, {
     initial: amountOption(options.initialCurrentCost) ?? sampleNow().amount,
-    hint: sampleHint(sampleNow()),
+    hint: sampleHint(sampleNow()).lead,
+    more: sourceOf(sampleHint(sampleNow())),
   });
   // Offered while the box holds some other amount, so the example is one click away, never forced.
   const useSample = element(doc, 'button', undefined, 'uhp-sample');
   useSample.type = 'button';
-  currentCost.field.append(useSample);
+  // Above the folded guidance, beside the amount it would replace.
+  currentCost.field.querySelector('details')!.before(useSample);
   inputs.append(labeled(doc, copy.coverage, coverageSelect), sizeField, income.field, employerField, currentCost.field);
 
   const results = element(doc, 'div', undefined, 'uhp-results');
   results.id = id('results');
   const callout = element(doc, 'div', undefined, 'uhp-callout');
   const coverageNote = element(doc, 'p');
-  const assumptions = element(doc, 'p');
-  assumptions.append(element(doc, 'strong', copy.employerAssumptionsLead), ` ${copy.employerAssumptions}`);
+  // The range is the answer, so it comes first. The assumptions' summary states both of them.
+  const assumptions = moreAbout(doc, copy.employerAssumptionsLead, copy.employerAssumptions).details;
   const householdStatus = element(doc, 'p', undefined, 'uhp-result-status');
-  callout.append(coverageNote, assumptions, householdStatus);
+  callout.append(householdStatus, coverageNote, assumptions);
   const householdLive = status(doc);
   const householdAnnouncer = announcer(householdLive);
-  const resultsHeading = heading(doc, innerLevel, copy.results, 'uhp-results-title uhp-visually-hidden');
-  const cards = element(doc, 'div', undefined, 'uhp-bills');
+  const resultsHeading = heading(doc, innerLevel, copy.results, 'uhp-results-title');
+  // Said once above the cards: what the employer would pay on these wages.
+  const employerLine = element(doc, 'p', undefined, 'uhp-hint uhp-employer-line');
+  const cards = element(doc, 'div', undefined, 'uhp-bills uhp-rows');
   const chart = createChart(doc);
-  results.append(callout, resultsHeading, cards, chart.figure, householdLive);
+  // The amounts, then the chart; the lines that explain them follow as notes.
+  const notes = element(doc, 'div', undefined, 'uhp-notes');
+  // The payroll tax and the rate behind it read as one note.
+  const payrollNote = element(doc, 'div', undefined, 'uhp-note-pair');
+  payrollNote.append(employerLine, ' ', rateNote);
+  notes.append(payrollNote, sizeHint);
+  results.append(resultsHeading, callout, cards, chart.figure, notes, householdLive);
 
   // A bar that follows the thumb down the form on narrow screens, so the answer stays in view.
   // It repeats the range shown above the results, so it is hidden from assistive technology.
@@ -528,7 +566,8 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     const sample = sampleNow();
     if (costIsSample) currentCost.value = sample.amount;
     const hint = sampleHint(sample);
-    if (hint !== shownHint) currentCost.hint = shownHint = hint;
+    if (hint.lead !== shownHint) currentCost.hint = shownHint = hint.lead;
+    currentCost.more = sourceOf(hint);
     const baseline = currentCost.read();
     setText(useSample, (sample.amount > 0 ? copy.useExample : copy.useZero)(dollars.format(sample.amount)));
     useSample.hidden = costIsSample || baseline === sample.amount;
@@ -548,6 +587,8 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     if (missing) employer.removeAttribute('aria-describedby');
     else employer.setAttribute('aria-describedby', rateNote.id);
     cards.hidden = missing;
+    employerLine.hidden = missing;
+    sizeHint.hidden = missing;
     resultsHeading.hidden = missing;
     sticky.hidden = missing;
     if (missing) {
@@ -599,6 +640,11 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     announcedNote = rates;
     announcedLoss = lossNote;
     announcedCoverage = coverageSaid;
+    const onWages = grouped(bills.map(result => dollars.format(result.employer)));
+    employerLine.hidden = bills.every(result => result.employer < 0.5);
+    setText(employerLine, onWages.length === 1
+      ? copy.employerOnWages(onWages[0][0])
+      : copy.employerOnWagesBy(list.format(onWages.map(([sum, ids]) => copy.employerOnWagesIn(sum, modelsLabel(ids))))));
     cards.replaceChildren(...bills.map((result, i) =>
       billCard(doc, innerLevel + 1, result, i, baseline, coverage.kind)));
     // The chart keeps the entered share of income as wages at every income it draws. The share is
@@ -613,6 +659,8 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     // Choosing how you are covered fills in the example cost and, where the choice implies it,
     // the employer, but only over what this calculator filled in itself, never over the reader's entries.
     if (!employerChosen) employer.value = coverage.employer;
+    // The Medicare note points at the Social Security guidance under the income box, so show it.
+    if (coverage.kind === 'medicare') incomeMore.details.open = true;
     updateHousehold();
   });
   useSample.addEventListener('click', () => {
@@ -727,7 +775,13 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   updateHousehold(true);
   updateBusiness(true);
 
+  // Closed guidance would not print, and its caveats belong on paper too.
+  const openForPrint = () => root.querySelectorAll('details.uhp-more').forEach(node => { (node as HTMLDetailsElement).open = true; });
+  doc.defaultView?.addEventListener('beforeprint', openForPrint);
+  if (coverage.kind === 'medicare') incomeMore.details.open = true;
+
   const destroy = () => {
+    doc.defaultView?.removeEventListener('beforeprint', openForPrint);
     chart.destroy();
     householdAnnouncer.stop();
     businessAnnouncer.stop();
