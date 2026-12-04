@@ -16,11 +16,12 @@ const pkg = () => ({
     './oregon-uhp.css': './oregon-uhp.css',
     './explainer': { types: './explainer.d.ts', import: './explainer.js', default: './explainer.js' },
     './explainer.css': './explainer.css',
+    './households': { types: './households.d.ts', import: './households.js', default: './households.js' },
     './package.json': './package.json',
   },
-  files: ['oregon-uhp.js', 'oregon-uhp.css', 'oregon-uhp.d.ts', 'explainer.js', 'explainer.css', 'explainer.d.ts', 'LICENSE-CONTENT.md'],
+  files: ['oregon-uhp.js', 'oregon-uhp.css', 'oregon-uhp.d.ts', 'explainer.js', 'explainer.css', 'explainer.d.ts', 'households.js', 'households.d.ts', 'LICENSE-CONTENT.md'],
 });
-const packed = ['package.json', 'README.md', 'LICENSE', 'LICENSE-CONTENT.md', 'oregon-uhp.js', 'oregon-uhp.css', 'oregon-uhp.d.ts', 'explainer.js', 'explainer.css', 'explainer.d.ts'];
+const packed = ['package.json', 'README.md', 'LICENSE', 'LICENSE-CONTENT.md', 'oregon-uhp.js', 'oregon-uhp.css', 'oregon-uhp.d.ts', 'explainer.js', 'explainer.css', 'explainer.d.ts', 'households.js', 'households.d.ts'];
 const has = (files) => (path) => files.includes(path);
 
 describe('the npm package', () => {
@@ -30,7 +31,9 @@ describe('the npm package', () => {
       'exports["."].types ./oregon-uhp.d.ts', 'exports["."].import ./oregon-uhp.js', 'exports["."].default ./oregon-uhp.js',
       'exports["./oregon-uhp.css"] ./oregon-uhp.css',
       'exports["./explainer"].types ./explainer.d.ts', 'exports["./explainer"].import ./explainer.js', 'exports["./explainer"].default ./explainer.js',
-      'exports["./explainer.css"] ./explainer.css', 'exports["./package.json"] ./package.json',
+      'exports["./explainer.css"] ./explainer.css',
+      'exports["./households"].types ./households.d.ts', 'exports["./households"].import ./households.js', 'exports["./households"].default ./households.js',
+      'exports["./package.json"] ./package.json',
     ]);
   });
 

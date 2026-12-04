@@ -9,9 +9,9 @@
 // 2. The npm package in release/npm is packed as npm would publish it, and the
 //    tarball is installed, without the network or install scripts, into an
 //    empty project. Every target of the package.json's main, module, types and
-//    exports must be a file in the tarball; both entry points must import in
-//    Node (oregon-uhp-explainer and oregon-uhp-explainer/explainer) and both
-//    stylesheets must resolve.
+//    exports must be a file in the tarball; all three entry points must import in
+//    Node (oregon-uhp-explainer, oregon-uhp-explainer/explainer and
+//    oregon-uhp-explainer/households) and both stylesheets must resolve.
 //
 // Nothing is published, and nothing outside a temporary folder is written. The
 // release workflow runs this before it publishes; it works the same locally.
@@ -83,7 +83,7 @@ import { fileURLToPath } from 'node:url';
 const want = ${JSON.stringify({ version })};
 const failures = [];
 const report = [];
-for (const [name, needs] of [['oregon-uhp-explainer', ['mount']], ['oregon-uhp-explainer/explainer', ['explainerHtml', 'enhanceExplainer', 'version']]]) {
+for (const [name, needs] of [['oregon-uhp-explainer', ['mount']], ['oregon-uhp-explainer/explainer', ['explainerHtml', 'enhanceExplainer', 'version']], ['oregon-uhp-explainer/households', ['exampleHouseholds', 'examplePrivateRate', 'version']]]) {
   try {
     const module = await import(name);
     const missing = needs.filter((key) => !(key in module));

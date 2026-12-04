@@ -12,7 +12,7 @@
  */
 import { version } from '../../package.json';
 import { SNAPSHOT, pinFileLinks, sourceRef } from '../edition';
-import { BOARD_PRIVATE_RATE, HOUSEHOLD_ROWS } from '../model/uhp-households';
+import { BOARD_PRIVATE_RATE, HOUSEHOLD_ROWS, TODAY_SOURCE } from '../model/uhp-households';
 import { MODELS, SCENARIOS, payrollTax } from '../model/uhp-model';
 import type { RevenueModel, Scenario as BoardExample } from '../model/uhp-model';
 import {
@@ -199,19 +199,6 @@ export function fifthsTable(models: readonly RevenueModel[]): string {
 // ------------------------------------------------------------ households
 
 export type HouseholdRow = (typeof HOUSEHOLD_ROWS)[number];
-
-/** Where each example household's cost today is printed: report tables, memo figures. */
-const TODAY_SOURCE: Readonly<Record<HouseholdRow['source'], string>> = {
-  R11: 'Table R11',
-  R12: 'Table R12',
-  R13: 'Table R13',
-  R14: 'Table R14',
-  AS5: 'Figure AS5',
-  AS14: 'Figure AS14',
-  AS15: 'Figure AS15',
-  // The memo's premium share plus the $500 a person its author says he intended: not a printed figure.
-  'AS16-adjusted': 'Our sum from Figure AS16',
-};
 
 /** The wages a row assumes and the employer behind them, the inputs the worker credit uses. */
 function wagesLine(row: HouseholdRow): string {

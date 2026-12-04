@@ -4,6 +4,17 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
+## Unreleased
+
+### Added
+
+- **The example households as data** (#61). `oregon-uhp-explainer/households` exports the
+  twelve rows of the explainer's table: each household's size, income, wages, employer,
+  what it pays today with the table or figure that amount comes from, and its contribution under the
+  five models. It carries no page or calculator code, so a site that lays the table out
+  itself can import the figures in place of copying them. See
+  [docs/reuse.md](docs/reuse.md#the-example-households-as-data). No figure has changed.
+
 ## 1.2.1 · December 2026 final report
 
 Released December 4, 2026. Still built on the Board's December 2026 final report. **No
