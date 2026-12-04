@@ -44,7 +44,7 @@ export function checkPackage(pkg, has) {
   for (const file of pkg.files ?? []) {
     if (!/[*!]/.test(file) && !has(clean(file))) problems.push(`"files" lists ${file}, which is not in the package.`);
   }
-  for (const required of ['.', './oregon-uhp.css', './explainer', './explainer.css']) {
+  for (const required of ['.', './oregon-uhp.css', './explainer', './explainer.css', './households']) {
     if (!pkg.exports || !(required in pkg.exports)) problems.push(`exports has no "${required}" entry.`);
   }
   return problems;

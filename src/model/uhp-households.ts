@@ -38,6 +38,19 @@ export interface HouseholdExample {
   source: 'R11' | 'R12' | 'R13' | 'R14' | 'AS5' | 'AS14' | 'AS15' | 'AS16-adjusted';
 }
 
+/** Where each example household's cost today is printed, as the table says it under the amount. */
+export const TODAY_SOURCE: Readonly<Record<HouseholdExample['source'], string>> = {
+  R11: 'Table R11',
+  R12: 'Table R12',
+  R13: 'Table R13',
+  R14: 'Table R14',
+  AS5: 'Figure AS5',
+  AS14: 'Figure AS14',
+  AS15: 'Figure AS15',
+  // The memo's premium share plus the $500 a person its author says he intended: not a printed figure.
+  'AS16-adjusted': 'Our sum from Figure AS16',
+};
+
 /**
  * The payroll rate the board's Table R12 employer payments work out to for its
  * private employer (an $8.5 million payroll, 9% of wages). It sets the worker

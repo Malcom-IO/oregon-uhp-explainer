@@ -165,6 +165,55 @@ note of any changes; its markup, styles and scripts are under the MIT license. T
 project takes no position on the plan. If you place the page beside your own views,
 make clear which words are yours.
 
+## The example households, as data
+
+The twelve households in the explainer's "Example households, side by side" table are
+also a module of their own, for a site that lays them out itself. It is on npm as
+`oregon-uhp-explainer/households` and is built as `dist/lib/households.js` with
+`dist/lib/households.d.ts`. It has no page or calculator code and needs no browser.
+
+```js
+import { exampleHouseholds, examplePrivateRate } from 'oregon-uhp-explainer/households';
+
+for (const household of exampleHouseholds) {
+  console.log(household.who, household.income, household.now, household.sourceLabel, household.contributions);
+}
+```
+
+Each row, in the table's order:
+
+| Field | What it is |
+| --- | --- |
+| `who`, `detail` | The household in words: "Couple, private employer"; "2 people, the median for two". |
+| `size`, `income`, `wages` | People, adjusted gross income, and the part of income that is wages (0 where there are none). |
+| `employer` | Who pays the wages: `'private'`, `'public'` or `'none'`. |
+| `coverage` | How the household is covered today: `'employer'`, `'own'` or `'medicare'`. |
+| `now` | What it pays for health care today, dollars a year: the calculator's example for the same household. |
+| `sourceLabel` | The table or figure `now` comes from, as the table says it: "Table R12", "Figure AS15". |
+| `contributions` | The yearly household contribution under Models 1 to 5, in order, in unrounded dollars. Round them for display. |
+
+`examplePrivateRate` is the 9% effective employer payroll tax rate the private-employer
+rows use for the worker credit. `version` and `snapshot` name the package version and the
+Board documents the figures come from. The module is under the MIT license, like the rest
+of the code. The figures change when a new version changes them: import them, do not copy
+them.
+
+If you show these rows, say what the explainer says under its table:
+
+- **The households are this project's choice**, not the Board's. Three of them are the
+  Board's own examples (Tables R11, R12 and R14). The wages in each row, and "median" and
+  "percentile" in `detail`, are from the technical memo's Figures TFR4Fb and TFR4Fc.
+- **One cost today is this project's sum**: the public-employer family's $3,800, labeled
+  "Our sum from Figure AS16". The three rows above $375,000 keep Figure AS14's amount past
+  the last income that figure prints.
+- **The private-employer rows assume an employer with an $8.5 million payroll** that drops
+  its plan while pay stays the same. At a smaller employer the worker credit is smaller,
+  and under $500,000 of payroll there is none, so those rows' contributions would be higher.
+- **One contribution differs from the report as printed**: Model 5 for the self-employed
+  person at $90,000 is $3,669 here, where Table R11 prints $3,699.
+
+[SOURCES.md](../SOURCES.md) says where each figure is from.
+
 ## Colors and font
 
 The defaults are a white background with dark text, and a dark equivalent.

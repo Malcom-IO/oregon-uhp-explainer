@@ -9,7 +9,8 @@ release has:
 
 - `oregon-uhp.js`, `oregon-uhp.css` and `oregon-uhp.d.ts`: the calculator as a module
   (the npm package also carries `explainer.js`, `explainer.css` and `explainer.d.ts`,
-  the explainer page for other sites);
+  the explainer page for other sites, and `households.js` and `households.d.ts`, its
+  example households as data);
 - the explainer as a PDF;
 - the whole site as a ZIP, built with relative paths so it works at any address;
 - `SHA256SUMS`, a checksum for each file.
@@ -44,7 +45,7 @@ release has:
    and chart is in place, and every local link, script, stylesheet and image is a file
    in `dist/`. `release:check` tries the files the way someone would receive them: it
    unpacks the site ZIP into a nested folder and checks its links there, then installs
-   the npm package into an empty project and imports both entry points and resolves
+   the npm package into an empty project and imports all three entry points and resolves
    both stylesheets. Neither publishes anything, and the workflow runs both before it
    publishes.
 4. Optionally, run the Release workflow by hand from the Actions tab on `main`. It

@@ -18,7 +18,8 @@ npm install oregon-uhp-explainer
 ```
 
 The package's main import is the calculator. The explainer page itself is under
-`oregon-uhp-explainer/explainer`.
+`oregon-uhp-explainer/explainer`, and its example households, as data, under
+`oregon-uhp-explainer/households`.
 
 ```js
 import { mount } from 'oregon-uhp-explainer';
@@ -49,6 +50,18 @@ const explainer = enhanceExplainer(document.querySelector('.uhp-page'), { theme:
 without scripts. `enhanceExplainer()` adds the calculators and returns `setTheme` and
 `destroy`. The page's text is under CC BY 4.0 (`LICENSE-CONTENT.md`). See the
 [embedding guide](https://github.com/Malcom-IO/oregon-uhp-explainer/blob/main/docs/reuse.md#the-whole-explainer-page-in-your-own-site).
+
+## The example households, as data
+
+```js
+import { exampleHouseholds } from 'oregon-uhp-explainer/households';
+```
+
+The twelve households in the explainer's table: each one's size, income, wages, employer,
+what it pays today with the table or figure that amount comes from, and its contribution
+under the five models. No page or calculator code comes with it. The households are this
+project's choice; the guide says what to state beside them. See the
+[embedding guide](https://github.com/Malcom-IO/oregon-uhp-explainer/blob/main/docs/reuse.md#the-example-households-as-data).
 
 ## License and credit
 

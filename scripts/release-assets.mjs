@@ -43,7 +43,8 @@ if (tag && tag !== `v${version}`) fail(`The tag ${tag} does not match version ${
 
 const needed = [
   'index.html', 'lib/oregon-uhp.js', 'lib/oregon-uhp.css', 'lib/oregon-uhp.d.ts',
-  'lib/explainer.js', 'lib/explainer.css', 'lib/explainer.d.ts', 'oregon-uhp-explainer.pdf',
+  'lib/explainer.js', 'lib/explainer.css', 'lib/explainer.d.ts', 'lib/households.js', 'lib/households.d.ts',
+  'oregon-uhp-explainer.pdf',
 ];
 for (const file of needed) {
   if (!existsSync(join(DIST, file))) fail(`dist/${file} is missing. Run "npm run build" and "npm run pdf" first.`);
@@ -62,6 +63,14 @@ if (explainer.version !== version || !explainerPage.includes(`Version ${version}
 }
 if (!explainerPage.startsWith('<div class="uhp-page"') || explainerPage.includes('<!--') || /<script/.test(explainerPage)) {
   fail('dist/lib/explainer.js does not hold the page as one finished element; rebuild.');
+}
+// The data module stands alone: it names this version and brings no page, calculator or browser code with it.
+const households = await import(pathToFileURL(join(DIST, 'lib/households.js')).href);
+if (households.version !== version || households.exampleHouseholds?.length !== 12) {
+  fail(`dist/lib/households.js does not carry version ${version} and twelve households; rebuild.`);
+}
+if (/\bdocument\.|\bwindow\.|uhp-root|\bimport\b|from\s*["']\.\.?\//.test(read('dist/lib/households.js'))) {
+  fail('dist/lib/households.js must be data only: no page or calculator code, and no import of another file.');
 }
 if (!read('dist/lib/explainer.js').includes('from "./oregon-uhp.js"') || read('dist/lib/explainer.css').includes('.uhp-bill-amount')) {
   fail('dist/lib/explainer.js must import the calculator from oregon-uhp.js, not carry a second copy.');
@@ -90,6 +99,8 @@ const pkg = join(OUT, 'npm');
 mkdirSync(pkg);
 for (const name of ['oregon-uhp.js', 'oregon-uhp.css', 'oregon-uhp.d.ts']) cpSync(join(OUT, name), join(pkg, name));
 for (const name of ['explainer.js', 'explainer.css', 'explainer.d.ts']) cpSync(join(DIST, 'lib', name), join(pkg, name));
+// The example households as data, for a site that lays the table out itself.
+for (const name of ['households.js', 'households.d.ts']) cpSync(join(DIST, 'lib', name), join(pkg, name));
 cpSync(join(ROOT, 'LICENSE'), join(pkg, 'LICENSE'));
 // The page's text is under CC BY 4.0, apart from the code's MIT license.
 cpSync(join(ROOT, 'LICENSE-CONTENT.md'), join(pkg, 'LICENSE-CONTENT.md'));
@@ -100,7 +111,7 @@ const repo = 'https://github.com/Malcom-IO/oregon-uhp-explainer';
 writeFileSync(join(pkg, 'package.json'), `${JSON.stringify({
   name: 'oregon-uhp-explainer',
   version,
-  description: `Unofficial explainer for Oregon's proposed Universal Health Plan: a calculator of what households and employers would pay under the Board's five financing models, and the explainer page itself for other sites to reuse (${snapshot} snapshot).`,
+  description: `Unofficial explainer for Oregon's proposed Universal Health Plan: a calculator of what households and employers would pay under the Board's five financing models, the explainer page itself for other sites to reuse, and its example households as data (${snapshot} snapshot).`,
   license: 'MIT AND CC-BY-4.0',
   author: 'Marcus Malcom (Malcom IO LLC)',
   homepage: 'https://malcom-io.github.io/oregon-uhp-explainer/',
@@ -116,10 +127,11 @@ writeFileSync(join(pkg, 'package.json'), `${JSON.stringify({
     './oregon-uhp.css': './oregon-uhp.css',
     './explainer': { types: './explainer.d.ts', import: './explainer.js', default: './explainer.js' },
     './explainer.css': './explainer.css',
+    './households': { types: './households.d.ts', import: './households.js', default: './households.js' },
     './package.json': './package.json',
   },
   sideEffects: ['*.css'],
-  files: ['oregon-uhp.js', 'oregon-uhp.css', 'oregon-uhp.d.ts', 'explainer.js', 'explainer.css', 'explainer.d.ts', 'LICENSE-CONTENT.md'],
+  files: ['oregon-uhp.js', 'oregon-uhp.css', 'oregon-uhp.d.ts', 'explainer.js', 'explainer.css', 'explainer.d.ts', 'households.js', 'households.d.ts', 'LICENSE-CONTENT.md'],
 }, null, 2)}\n`);
 
 const assets = [...Object.keys(files), `${site}.zip`].sort();
