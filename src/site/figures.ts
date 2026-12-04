@@ -3,7 +3,7 @@
  * those figures with this map, so a model change that affects the prose fails
  * the build checks. Figures sourced only from documents are tracked in SOURCES.md.
  */
-import { BOARD_PRIVATE_RATE, HOUSEHOLD_ROWS } from '../model/uhp-households';
+import { BOARD_PRIVATE_RATE, HOUSEHOLD_ROWS, TECHNICAL_MEMO_SINGLE_PUBLIC } from '../model/uhp-households';
 import { bill, employerRate, FPL_138, FPL_200, MODELS, PAYROLL_EXEMPT, PAYROLL_UPPER_TIER, payrollTax, SCENARIOS } from '../model/uhp-model';
 import {
   BEST, BOARD, HIGH_PLAN, LOW, PART_B, RATE_RESET, REVENUE_TARGET, SCENARIOS_STATEWIDE,
@@ -29,7 +29,6 @@ const [singleModel1, singleModel2, singleModel4] = [model1, model2, model4]
 const reportedSelfExample = selfScenario.rows.find(row => row.income === selfExample.income)!;
 const medicareMisprint = SCENARIOS.find(scenario => scenario.id === 'medicare')!.rows.find(row => row.income === 110_000)!;
 const publicScenario = SCENARIOS.find(scenario => scenario.id === 'public')!;
-const singlePublic = HOUSEHOLD_ROWS.find(row => row.size === 1 && row.employer === 'public')!;
 
 /**
  * The payroll of the Board's example private employer, "the Oregon median payroll of
@@ -95,7 +94,7 @@ export const figures: Readonly<Record<string, string>> = Object.freeze({
   'household.examplePrivateHighIncome': usd(privateHighExample.income),
   'household.exampleSelfIncome': usd(selfExample.income),
   'household.publicTodayReport': common(publicScenario.rows.map(row => row.now), usd),
-  'household.publicTodayAppendix': usd(singlePublic.now),
+  'household.publicTodayAppendix': usd(TECHNICAL_MEMO_SINGLE_PUBLIC),
   'household.highestReportExampleIncome': usd(Math.max(...SCENARIOS.flatMap(scenario => scenario.rows.map(row => row.income)))),
 
   'payroll.exemption': usd(PAYROLL_EXEMPT),

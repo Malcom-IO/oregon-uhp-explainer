@@ -628,16 +628,19 @@
             <!-- uhp:households-table -->
             <p class="xp-note">
               <span class="xp-ours">our math</span> The households are our choice; the board's
-              examples stop at <span data-fig="household.highestReportExampleIncome">$220,000</span>. What each pays today, and how much of its income is wages,
-              come from the board: report Tables R11, R12 and R14 for the self-employed person, the couple
-              and the Medicare couple, and the technical memo's Figures TFR4Fb and TFR4Fc for the rest. Each
-              row shows the wages it assumes, and names the table or figure its cost today comes
+              examples stop at <span data-fig="household.highestReportExampleIncome">$220,000</span>. What each pays today is the example the calculator
+              starts with for the same household: report Tables R11 to R14 for the self-employed person, the couple,
+              the single public employee and the Medicare couple, and the board's scenarios memo, Figures AS5, AS14 and
+              AS15, for the rest. The public-employer family's amount is our sum: the $1,800 share of premiums in the
+              memo's Figure AS16 plus $500 a person out of pocket, which the memo's author says he intended where the
+              figure prints $3,600 for the four of them. How much of each income is wages comes from the technical memo's Figures TFR4Fb and
+              TFR4Fc. Each row shows the wages it assumes, and names the table or figure its cost today comes
               from under that cost. (For
-              the couple, the wages are the <span data-fig="household.examplePrivateWages">$80,000</span> that reproduce the board's figures.) The memo's figures stop at $400,000, so the two highest rows keep its last figure for a
-              family buying its own plan. "Median" and "percentile" are the memo's, for tax
+              the couple, the wages are the <span data-fig="household.examplePrivateWages">$80,000</span> that reproduce the board's figures.) Figure AS14 shows one cost today at every income
+              up to its last, $375,000; the three highest rows, which are above it, keep that amount. "Median" and "percentile" are the technical memo's, for tax
               returns with that many people. About 4% of Oregonians buy their own plan; those rows
               are over-represented here to show the top of the range. One cell differs from the
-              board's table: the report prints <span data-fig="household.reportedModel5At90000">$3,699</span> for Model 5 at <span data-fig="household.exampleSelfIncome">$90,000</span> where the memo's schedule, and the board's scenarios memo, give <span data-fig="household.model5At90000">$3,669</span>.
+              board's table: the report prints <span data-fig="household.reportedModel5At90000">$3,699</span> for Model 5 at <span data-fig="household.exampleSelfIncome">$90,000</span> where the technical memo's schedule, and the board's scenarios memo, give <span data-fig="household.model5At90000">$3,669</span>.
             </p>
             <p class="xp-note">
               The private-employer rows use the <span data-fig="payroll.examplePrivateRate">9%</span> payroll tax that the board's example table shows for its employer, with
@@ -650,14 +653,14 @@
               smaller employer the worker credit is smaller, and under <span data-fig="payroll.exemption">$500,000</span> of payroll there is
               none: the single worker would then owe <span data-fig="household.singleWithoutCredit">$1,766, $1,576 and $1,474</span> under Models 1, 2 and
               4 instead of <span data-fig="household.exampleSinglePrivatePayment">$0</span>. The employer's own payroll tax on those wages (<span data-fig="payroll.examplePrivateRate">9%</span> private, <span data-fig="payroll.publicRateModel1">9.6%</span> to
-              <span data-fig="payroll.publicRateOtherModels">14%</span> public) is not shown. The memo's own tables use each model's average payroll rate, about 10%, so its private-employer figures run about $500 to $1,000 lower under
-              Models 2 and 4; on that basis the <span data-fig="household.examplePrivateFamilyIncome">$220,000</span> family pays $9,445 under Model 2, slightly
-              less than today (<span class="xp-ours">our math</span> from the memo's Figure TFR4Fc). The Medicare row assumes the plan pays the Part B premium;
+              <span data-fig="payroll.publicRateOtherModels">14%</span> public) is not shown. The technical memo's own tables use each model's average payroll rate, about 10%, so its private-employer figures run about $500 to $1,000 lower under
+              Models 2 and 4; on that basis the <span data-fig="household.examplePrivateFamilyIncome">$220,000</span> family pays $9,445 under Model 2
+              (<span class="xp-ours">our math</span> from the $10,000 cost today and $555 saving in the technical memo's Figure TFR4Fc). The Medicare row assumes the plan pays the Part B premium;
               Part D premiums are not included, and Medigap is not addressed.
             </p>
             <p class="xp-note">
-              The report and the memo sometimes give different costs today for similar
-              households. A single public employee pays <span data-fig="household.publicTodayReport">$620</span> a year today in the report's Table R13 (the public-employer example below) and <span data-fig="household.publicTodayAppendix">$940</span> in the memo's Figure TFR4Fb (the row in this table). Richard Gibson, in a comment on this project
+              The documents published with the report sometimes give different costs today for similar
+              households. A single public employee pays <span data-fig="household.publicTodayReport">$620</span> a year today in the report's Table R13 (the row in this table, and the public-employer example below) and <span data-fig="household.publicTodayAppendix">$940</span> in the technical memo's Figure TFR4Fb. This table uses the report's and the scenarios memo's amounts, and the one sum of ours noted above, as the calculator does. Richard Gibson, in a comment on this project
               (<a href="https://github.com/Malcom-IO/oregon-uhp-explainer/issues/7">issue #7</a>), wrote: "Of all the numbers in our 18 months of work, coming
               up with the cost of status quo for the four markets was the most uncertain."
             </p>

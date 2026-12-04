@@ -4,6 +4,20 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
+## Unreleased
+
+### Changed
+
+- **The example-households table shows the same "pays today" amounts as the calculator**
+  (#49). Nine of its twelve rows took what a household pays today from the technical memo;
+  they now use the scenarios memo's figures, as the calculator has since 1.1.0. One person
+  with a private employer: $2,350, was $2,150. The single public employee: $620, was $940.
+  A family of four with a private employer: $10,600, was $10,000. A family of four with a
+  public employer: $3,800, was $4,000; this is the memo's premium share plus the $500 a
+  person out of pocket its author says he intended, our sum. A family of four buying its
+  own plan: $23,400, was $22,871. The arrows that mark a model as costing less or more than
+  today follow the new amounts. **No contribution figure has changed.**
+
 ## 1.2.0 · December 2026 final report
 
 Released December 3, 2026. Still built on the Board's December 2026 final report. **No
