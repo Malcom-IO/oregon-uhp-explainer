@@ -4,7 +4,11 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
-## Unreleased
+## 1.1.0 · December 2026 final report
+
+Released December 3, 2026. Still built on the Board's December 2026 final report. **No
+contribution figure has changed.** The calculator's starting example of what a household
+pays today has.
 
 ### Changed
 
@@ -12,10 +16,10 @@ change of snapshot changes numbers; read its notes before relying on a figure.
   each kind of coverage: $4,700 through a job, $6,900 buying your own plan, $9,600 on
   Medicare. It now follows the household size, a private or public employer and, for a
   household that buys its own plan, its income, using the figures in the scenarios memo
-  published with the Board's report, as its author asked. Examples: one person with a private employer starts at $2,350
-  and a family of four at $10,600; a couple buying their own plan starts at $0 with $40,000
-  of income, $7,476 with $60,000 and $15,600 above the subsidy cutoff of $84,600; one
-  person on Medicare starts at $4,800. The words under the box say where each amount comes
+  published with the Board's report, as its author asked. Examples: one person with a
+  private employer starts at $2,350 and a family of four at $10,600; a couple buying their
+  own plan starts at $0 with $40,000 of income, $7,476 with $60,000 and $15,600 above the
+  subsidy cutoff of $84,600; one person on Medicare starts at $4,800. The words under the box say where each amount comes
   from, and which are this project's arithmetic. An amount a reader types is still never
   replaced. The calculator still opens on the Board's couple at $4,700, and **no
   contribution figure has changed**. [SOURCES.md](SOURCES.md#our-calculations-not-published-figures)
