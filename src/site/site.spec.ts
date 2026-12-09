@@ -81,7 +81,7 @@ describe('figures in the prose', () => {
     // so the number of spans is pinned: removing a guard has to be done on purpose.
     const counts: Record<string, number> = {};
     for (const { key } of found) counts[key] = (counts[key] ?? 0) + 1;
-    expect(found).toHaveLength(109);
+    expect(found).toHaveLength(114);
     expect(Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 1).sort())).toEqual({
       'household.examplePrivateWages': 2,
       'household.exampleSelfIncome': 2,
@@ -91,8 +91,9 @@ describe('figures in the prose', () => {
       'household.reportedModel5At90000': 2,
       'household.topShareRange': 2,
       'household.workerCreditShare': 3,
-      'payroll.examplePrivatePayroll': 2,
-      'payroll.examplePrivateRate': 4,
+      'payroll.examplePrivateExactRate': 2,
+      'payroll.examplePrivatePayroll': 3,
+      'payroll.examplePrivateRate': 5,
       'payroll.examplePrivateTax': 2,
       'payroll.exemption': 9,
       'payroll.firstPrivateRate': 5,
@@ -157,6 +158,8 @@ describe('figures in the prose', () => {
       'payroll.publicRateOtherModels': '14%',
       'payroll.examplePrivateRate': '9%',
       'payroll.examplePrivateExactRate': '9.04%',
+      'household.examplePrivateRoundingGap': '$14',
+      'household.creditModels': '1, 2 and 4',
       'payroll.examplePrivatePayroll': '$8.5 million',
       'payroll.examplePrivateTax': '$7,200',
       'payroll.examplePrivateHighTax': '$18,000',

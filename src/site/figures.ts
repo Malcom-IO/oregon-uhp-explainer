@@ -4,7 +4,7 @@
  * the build checks. Figures sourced only from documents are tracked in SOURCES.md.
  */
 import { BOARD_PRIVATE_RATE, HOUSEHOLD_ROWS, TECHNICAL_MEMO_SINGLE_PUBLIC } from '../model/uhp-households';
-import { bill, employerRate, FPL_138, FPL_200, MODELS, PAYROLL_EXEMPT, PAYROLL_UPPER_TIER, payrollTax, SCENARIOS } from '../model/uhp-model';
+import { bill, contribution, employerRate, FPL_138, FPL_200, MODELS, PAYROLL_EXEMPT, PAYROLL_UPPER_TIER, payrollTax, SCENARIOS } from '../model/uhp-model';
 import {
   BEST, BOARD, HIGH_PLAN, LOW, PART_B, RATE_RESET, REVENUE_TARGET, SCENARIOS_STATEWIDE,
 } from '../model/uhp-statewide';
@@ -36,6 +36,19 @@ const publicScenario = SCENARIOS.find(scenario => scenario.id === 'public')!;
  * of wages (`BOARD_PRIVATE_RATE`), which the example households' private-employer rows use.
  */
 export const BOARD_PRIVATE_PAYROLL = 8_500_000;
+
+/**
+ * The models with a worker credit, and how much less the calculator charges the
+ * Table R12 couple under them: it keeps the exact rate an $8.5 million payroll
+ * works out to, where the table's employer payments are 9% of wages. Each bill is
+ * rounded to the dollar first, as the calculator and the table print them.
+ */
+const creditModels = MODELS.filter(model => model.creditShare > 0);
+const privateRoundingGaps = creditModels.map(model =>
+  Math.round(contribution(model, couple.income, couple.wages, couple.size, BOARD_PRIVATE_RATE))
+  - Math.round(bill(model, couple.income, couple.size, 'private', BOARD_PRIVATE_PAYROLL, couple.wages).household));
+const modelList = (ids: readonly (number | string)[]) =>
+  ids.length < 2 ? String(ids[0]) : `${ids.slice(0, -1).join(', ')} and ${ids.at(-1)}`;
 
 /** A payroll in millions, as the page writes it: "$8.5 million". */
 export function millions(amount: number): string {
@@ -90,6 +103,8 @@ export const figures: Readonly<Record<string, string>> = Object.freeze({
   'household.model5TopRate': pct(model5.topRate),
   'household.examplePrivateWages': usd(couple.wages),
   'household.examplePrivateIncome': usd(privateExample.income),
+  'household.examplePrivateRoundingGap': common(privateRoundingGaps, usd),
+  'household.creditModels': modelList(creditModels.map(model => model.id)),
   'household.examplePrivateFamilyIncome': usd(Math.max(...privateFamily.map(row => row.income))),
   'household.examplePrivateHighIncome': usd(privateHighExample.income),
   'household.exampleSelfIncome': usd(selfExample.income),
