@@ -26,15 +26,17 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run typecheck
-      - run: npm run build
-        env:
-          BASE_PATH: /${{ github.event.repository.name }}/
-      # The published address, so the PDF's links and notes point at this site
-      # (a fork gets its own). Pull requests from forks cannot read it; the PDF
-      # is then built with relative links, which still checks that it renders.
+      # The published address, so the link previews (share tags) and the PDF's
+      # links and notes point at this site (a fork gets its own). Pull requests
+      # from forks cannot read it; the pages are then built without share tags
+      # and the PDF with relative links, which still checks that both render.
       - id: pages
         uses: actions/configure-pages@v5
         continue-on-error: true
+      - run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+          PUBLIC_URL: ${{ steps.pages.outputs.base_url }}
       - run: npm run pdf
         env:
           BASE_PATH: /${{ github.event.repository.name }}/

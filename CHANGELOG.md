@@ -6,6 +6,13 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 ## Unreleased
 
+### Added
+
+- **Link previews** (#67). A link to the explainer, the calculator or the comparison page
+  shared in a post, a message or an email now shows a picture, the share card, with the page's
+  title and description. `npm run share-card` remakes the card when its text changes. No figure
+  has changed.
+
 ### Changed
 
 - **The $14 gap explained** (#65). Entered in the calculator with its wages, the board's

@@ -20,7 +20,8 @@
     "release:assets": "node scripts/release-assets.mjs",
     "release:check": "node scripts/release-check.mjs",
     "site:check": "node scripts/check-site.mjs",
-    "sources:verify": "node scripts/verify-sources.mjs"
+    "sources:verify": "node scripts/verify-sources.mjs",
+    "share-card": "node scripts/make-share-card.mjs"
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",
