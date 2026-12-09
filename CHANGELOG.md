@@ -4,6 +4,16 @@ Each version names two things: the software version, and the source snapshot, th
 set of Universal Health Plan Governance Board documents its numbers come from. A
 change of snapshot changes numbers; read its notes before relying on a figure.
 
+## Unreleased
+
+### Changed
+
+- **The $14 gap explained** (#65). Entered in the calculator with its wages, the board's
+  private-employer household (Table R12) comes out $14 lower than the table under Models 1, 2 and 4. The note
+  under the board's examples now says so, and why: the calculator keeps the 9.04% an
+  $8.5 million payroll works out to, where the table uses 9%. Both figures are computed from
+  the model. No figure has changed.
+
 ## 1.3.0 · December 2026 final report
 
 Released December 4, 2026. Still built on the Board's December 2026 final report. **No
