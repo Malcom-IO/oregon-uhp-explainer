@@ -15,6 +15,13 @@ the site is published at, so the PDF's links and its notes about the
 calculators point there; without it the links stay relative. The Pages
 workflow sets it to the repository's own Pages address.
 
+`PUBLIC_URL` set for the build also gives each page link-preview tags (Open
+Graph and Twitter), so a link to it shared in a post, a message or an email
+shows the share card, `public/share-card.png`. Those tags need full addresses,
+so without `PUBLIC_URL` the pages have none. The card's text is in
+`src/site/share.ts`; after changing it, or the snapshot, run
+`npm run share-card` (it needs Chrome too) and commit the new picture.
+
 The build produces a small site: the explainer at the root, the calculator
 alone at `calculator/`, and `demo/`, a page that shows each way of embedding
 the calculator with working examples. The demo page loads the built library,

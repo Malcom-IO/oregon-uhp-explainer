@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, runnerImport } from 'vite';
 import { SNAPSHOT, pinFileLinks, sourceRef } from './src/edition.ts';
+import { withShareTags } from './src/site/share.ts';
 
 const license = readFileSync(new URL('./LICENSE', import.meta.url), 'utf8').trim();
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
@@ -37,6 +38,16 @@ export default defineConfig({
         // A release build sets UHP_SOURCE_REF to its tag, so its links to project files stay with that version.
         return module.renderBlocks(html, { sourceRef: process.env['UHP_SOURCE_REF'] });
       },
+    },
+  }, {
+    name: 'share-tags',
+    // Link previews: Open Graph and Twitter tags that show public/share-card.png when a
+    // page is shared. They need full addresses, so they are written only when PUBLIC_URL
+    // names where the site is published (the Pages workflow sets it). See src/site/share.ts.
+    transformIndexHtml(html, ctx) {
+      const publicUrl = (process.env['PUBLIC_URL'] ?? '').trim();
+      if (!publicUrl) return html;
+      return withShareTags(html, publicUrl, ctx.path.replace(/^\//, '').replace(/index\.html$/, ''));
     },
   }, {
     name: 'pin-static-pages',
