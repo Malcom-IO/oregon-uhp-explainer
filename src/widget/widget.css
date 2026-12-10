@@ -203,6 +203,7 @@
   color: var(--_muted);
 }
 .oregon-uhp.uhp-root .uhp-money:focus-within { border-color: var(--_accent); outline: .15em solid var(--_accent); outline-offset: .1em; }
+.oregon-uhp.uhp-root .uhp-money input::placeholder { color: var(--_muted); opacity: 1; }
 .oregon-uhp.uhp-root .uhp-money input {
   flex: 1;
   inline-size: 100%;

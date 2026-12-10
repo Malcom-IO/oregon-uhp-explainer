@@ -846,6 +846,9 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   function updateHousehold(quiet = false) {
     // Boxes this calculator fills in itself (the example cost, a cleared payroll) move their sliders too.
     for (const pair of [payrollSlider, wagesSlider, costSlider]) pair.sync();
+    // The empty wages box says what it stands for, the amount its slider rests at.
+    const allIncome = incomeNow();
+    wages.control.placeholder = allIncome === undefined ? '' : copy.wagesAllIncome(fieldAmount.format(allIncome));
     for (const button of buttons) {
       const pressed = Number(button.dataset['size']) === householdSize;
       button.setAttribute('aria-pressed', String(pressed));
