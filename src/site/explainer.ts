@@ -16,8 +16,8 @@ import './site.css';
 
 export type { ExplainerHtmlOptions };
 export type { WidgetTheme } from '../widget/index';
-/** What `enhanceExplainer` takes: the look to start in. */
-export type EnhanceExplainerOptions = Pick<EnhanceOptions, 'theme'>;
+/** What `enhanceExplainer` takes: the look to start in, and whether the household calculator opens on its guided questions. */
+export type EnhanceExplainerOptions = Pick<EnhanceOptions, 'theme' | 'guided'>;
 export type EnhancedExplainer = Enhanced;
 
 /** The version of the package this page came from. */
@@ -42,5 +42,5 @@ export function explainerHtml(options: ExplainerHtmlOptions = {}): string {
  * element back as it was placed. Enhancing an element again undoes the first time.
  */
 export function enhanceExplainer(page: HTMLElement, options: EnhanceExplainerOptions = {}): EnhancedExplainer {
-  return enhancePage(page, { theme: options.theme, ownsDocument: false });
+  return enhancePage(page, { theme: options.theme, guided: options.guided, ownsDocument: false });
 }

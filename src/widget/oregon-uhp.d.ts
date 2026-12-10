@@ -42,6 +42,24 @@ export interface WidgetOptions {
   initialBusinessKind?: 'private' | 'public';
   initialBusinessPayroll?: number;
   initialBusinessSpend?: number;
+  /**
+   * Start with the guided questions, one at a time, with no result until they are answered.
+   * The full calculator follows, holding the answers. On unless this is `false`; the
+   * employer calculator has no questions.
+   */
+  guided?: boolean;
+  /**
+   * The reader does not know the employer's payroll. Each bill is then a range between true
+   * bounds: an employer too small to owe the payroll tax and the very largest employers.
+   */
+  initialPayrollUnknown?: boolean;
+  /**
+   * Set by the guided questions: offers a way back to them above the inputs, and folds the
+   * answers away on a narrow calculator so the results come first. Called with the answers
+   * the calculator holds, as starting values. An amount is `NaN` where its box holds text
+   * that is not an amount, or where the reader emptied the cost box.
+   */
+  onStartOver?: (held: WidgetOptions) => void;
 }
 
 /** Mounts the calculator in `host`, replacing its contents, and returns a function that removes it. */

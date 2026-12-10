@@ -76,18 +76,27 @@ describe('what a household pays today (issue 48)', () => {
       [0, 40_000, 85_000, 500_000].map(income => statusQuo('employer', employer, size, income).amount);
     const all = (amount: number) => [amount, amount, amount, amount];
     // Private: Figures AS5, AS10 and AS15. 1,450 + 900; 2,900 + 1,800; 7,000 + 3,600.
-    expect([1, 2, 3, 4, 5].map(size => through('private', size))).toEqual([2_350, 4_700, 7_650, 10_600, 10_600].map(all));
+    expect([1, 2, 3, 4, 5].map(size => through('private', size))).toEqual([2_350, 4_700, 7_650, 10_600, 11_500].map(all));
     // Public: the premium shares of Figures AS6, AS11 and AS16 plus $500 a person. 120 + 500; 1,200 + 1,000; 1,800 + 2,000.
-    expect([1, 2, 3, 4, 5].map(size => through('public', size))).toEqual([620, 2_200, 3_000, 3_800, 3_800].map(all));
+    expect([1, 2, 3, 4, 5].map(size => through('public', size))).toEqual([620, 2_200, 3_000, 3_800, 4_300].map(all));
     // Covered through a job with no employer chosen: the private figures.
     expect([1, 2, 3, 4, 5].map(size => through('none', size))).toEqual([1, 2, 3, 4, 5].map(size => through('private', size)));
   });
 
   it('says where each figure for coverage through a job comes from', () => {
     const basis = (employer: 'private' | 'public', size: number) => statusQuo('employer', employer, size, 85_000).basis;
-    expect([1, 2, 3, 4, 5].map(size => basis('private', size))).toEqual(['memo', 'report', 'midpoint', 'memo', 'as-four']);
+    expect([1, 2, 3, 4, 5].map(size => basis('private', size))).toEqual(['memo', 'report', 'midpoint', 'memo', 'larger']);
     expect([1, 2, 3, 4, 5].map(size => basis('public', size)))
-      .toEqual(['report', 'memo-adjusted', 'midpoint', 'memo-adjusted', 'as-four']);
+      .toEqual(['report', 'memo-adjusted', 'midpoint', 'memo-adjusted', 'larger']);
+  });
+
+  it('keeps the four-person premium share above four people and counts out of pocket for each person', () => {
+    const through = (employer: 'private' | 'public', size: number) => statusQuo('employer', employer, size, 85_000);
+    // Issue 77, from the memo author's comment on issue 71. Private: 7,000 + 900 a person.
+    expect([5, 6, 7, 8].map(size => through('private', size).amount)).toEqual([11_500, 12_400, 13_300, 14_200]);
+    // Public: 1,800 + 500 a person.
+    expect([5, 6, 7, 8].map(size => through('public', size).amount)).toEqual([4_300, 4_800, 5_300, 5_800]);
+    expect([5, 8].map(size => through('public', size).basis)).toEqual(['larger', 'larger']);
   });
 
   it('draws a straight line between the incomes the memo prints', () => {
@@ -137,11 +146,19 @@ describe('what a household pays today (issue 48)', () => {
     expect(own(66_625).basis).toBe('midpoint');
   });
 
-  it('uses the four-person figures for a larger household that buys its own plan', () => {
-    for (const income of [0, 50_000, 69_000, 128_600, 128_601, 300_000]) {
-      const four = statusQuo('own', 'none', 4, income);
-      expect(statusQuo('own', 'none', 5, income)).toEqual({ ...four, basis: 'as-four' });
-    }
+  it('uses the four-person premium for a larger household that buys its own plan, with out of pocket for each person', () => {
+    const own = (size: number, income: number) => statusQuo('own', 'none', size, income);
+    // Where the memo prints $0 for four people, a larger household is $0 too.
+    expect([own(5, 0), own(8, 50_000), own(6, 60_000)]).toEqual([0, 0, 0].map(() => ({ amount: 0, basis: 'larger', band: 'zero' })));
+    // $90,000: Figure AS13's 8,415 plus $900 a person. Five: 12,915. Eight: 15,615.
+    expect([own(5, 90_000), own(8, 90_000)].map(({ amount, band }) => [amount, band]))
+      .toEqual([[12_915, 'subsidized'], [15_615, 'subsidized']]);
+    // From $60,000 (0) to $70,000 (5,075 + 4,500 = 9,575 for five): nine tenths of the way is 8,617.50.
+    expect([own(5, 69_000).amount, own(5, 69_000).band]).toEqual([8_618, 'rising']);
+    // The subsidy cutoff stays at four people's $128,600: 12,809 + 4,500, then 19,800 + 4,500.
+    expect([own(5, 128_600), own(5, 128_601)].map(({ amount, band }) => [amount, band]))
+      .toEqual([[17_309, 'subsidized'], [24_300, 'unsubsidized']]);
+    expect([6, 7, 8].map(size => own(size, 300_000).amount)).toEqual([25_200, 26_100, 27_000]);
   });
 
   it('gives $4,800 for one person on Medicare and $9,600 for two or more', () => {
@@ -161,7 +178,7 @@ describe('what a household pays today (issue 48)', () => {
   });
 
   it('returns whole dollars that never go down as income goes up', () => {
-    for (const size of [1, 2, 3, 4, 5]) {
+    for (const size of [1, 2, 3, 4, 5, 6, 7, 8]) {
       let before = 0;
       for (let income = 0; income <= 300_000; income += 250) {
         const { amount } = statusQuo('own', 'none', size, income);

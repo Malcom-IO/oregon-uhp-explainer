@@ -3,7 +3,10 @@ import { incomeAt, SLIDER_POSITIONS } from '../model/income-scale';
 import { bill, employerRate, MODELS, payrollTax, SCENARIOS, schedule } from '../model/uhp-model';
 import type { EmployerKind } from '../model/uhp-model';
 import { ANNOUNCE_DELAY, ANNOUNCE_LINGER, parseAmount } from './dom';
-import { mount } from './index';
+import { mount as mountWidget } from './index';
+
+// The full form, unless a test asks for the guided questions with guided: true.
+const mount: typeof mountWidget = (host, options = {}) => mountWidget(host, { guided: false, ...options });
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -29,7 +32,7 @@ const INCOME = 'Household income per year';
 const EMPLOYER = 'Who pays your wages';
 const PAYROLL = 'Its total payroll per year, roughly';
 const WAGES = 'Wages from this employer';
-const CURRENT_COST = 'What you pay now, per year';
+const CURRENT_COST = 'What you pay now for care, per year';
 const BUSINESS_KIND = 'Type of employer';
 const BUSINESS_PAYROLL = 'Total payroll per year';
 const BUSINESS_SPEND = 'What you spend on employee health benefits now, per year';
@@ -40,9 +43,20 @@ const boardToday = (id: string) => Math.max(...SCENARIOS.find(s => s.id === id)!
 /** The words under "what you pay now": the visible line, then the folded note on where the example comes from. */
 function costWords(): string {
   const field = control(CURRENT_COST).closest('.uhp-field')!;
-  const more = field.querySelector<HTMLDetailsElement>('details.uhp-more')!;
+  const more = field.querySelectorAll<HTMLElement>('.uhp-help p.uhp-hint')[1]!;
   const lead = field.querySelector(`#${control(CURRENT_COST).id}-hint`)!.textContent!;
-  return more.hidden ? lead : `${lead} ${more.querySelector('p')!.textContent}`;
+  return more.hidden ? lead : `${lead} ${more.querySelector('span')!.textContent}`;
+}
+
+/** The remark under the wages box, and the folded "How is that figured?" that follows it. */
+const lossDetails = () => host.querySelector<HTMLDetailsElement>(`#${control(WAGES).id}-note + details.uhp-more`)!;
+/** The remark says the wages are above the income; the folded part says how that is figured. Together they are the old note. */
+function expectLossNote() {
+  const lead = 'These wages are more than the income entered.';
+  expect(host.querySelector(`#${control(WAGES).id}-note`)?.textContent).toBe(lead);
+  expect(lossDetails().querySelector('summary')!.textContent).toBe('How is that figured?');
+  expect(lossDetails().querySelector('p')!.textContent).toBe(LOSS_NOTE.slice(lead.length + 1));
+  expect(`${lead} ${lossDetails().querySelector('p')!.textContent}`).toBe(LOSS_NOTE);
 }
 
 let host: HTMLDivElement;
@@ -370,7 +384,7 @@ describe('calculator widget', () => {
     const cases = [
       { kind: 'own', cost: 15_600, employer: 'none', note: undefined },
       { kind: 'medicare', cost: boardToday('medicare'), employer: 'none', note: 'Medicare:' },
-      { kind: 'ohp', cost: 0, employer: 'none', note: 'Oregon Health Plan:' },
+      { kind: 'ohp', cost: 0, employer: 'none', note: 'Oregon Health Plan \\(Medicaid\\):' },
       { kind: 'none', cost: 0, employer: 'none', note: 'No insurance:' },
       { kind: 'employer', cost: boardToday('private'), employer: 'private', note: undefined },
     ] as const;
@@ -383,7 +397,8 @@ describe('calculator widget', () => {
       if (cost > 0) expect(hint).toContain(usd.format(cost));
       const callout = host.querySelector('.uhp-callout')!;
       // The range leads, then the note for this kind of coverage; the assumptions apply only to coverage through a job.
-      const shownNotes = [...callout.querySelectorAll(':scope > p')].filter(p => !(p as HTMLElement).hidden).map(p => p.textContent!);
+      // The line saying which amounts are examples has its own spec, in guided.spec.ts.
+      const shownNotes = [...callout.querySelectorAll(':scope > p:not(.uhp-example-note)')].filter(p => !(p as HTMLElement).hidden).map(p => p.textContent!);
       expect(shownNotes[0]).toMatch(/^Your household contribution across the five models:/);
       if (note) expect(shownNotes[1]).toMatch(new RegExp(`^${note}`));
       else expect(shownNotes).toHaveLength(1);
@@ -397,8 +412,9 @@ describe('calculator widget', () => {
         if (kind === 'none') return owed < 0.5 ? 'You would owe nothing and be covered' : 'You would pay this contribution and be covered';
         if (owed < 0.5 && cost < 0.5) return 'You would owe nothing';
         const delta = Math.round(owed) - cost;
-        if (delta === 0) return 'About what you pay now';
-        return delta < 0 ? `↓${usd.format(-delta)} less than you pay now` : `↑${usd.format(delta)} more than you pay now`;
+        // The cost in the box is the example for this coverage, so each line names it as one.
+        if (delta === 0) return `About the ${usd.format(cost)} example`;
+        return delta < 0 ? `↓${usd.format(-delta)} less than the ${usd.format(cost)} example` : `↑${usd.format(delta)} more than the ${usd.format(cost)} example`;
       });
       expect(verdicts).toEqual(expected);
     }
@@ -511,14 +527,15 @@ describe('calculator widget', () => {
 
     it('follows the household size and the employer for coverage through a job', () => {
       destroy = mount(host);
-      const sizes = [1, 2, 3, 4, 5];
+      const sizes = [1, 2, 3, 4, 5, 8];
       const shown = () => sizes.map(people => { size(people); return cost(); });
-      expect(shown()).toEqual(['2,350', '4,700', '7,650', '10,600', '10,600']);
+      // Above four: the four-person premium share, plus out of pocket for each person (issue 77).
+      expect(shown()).toEqual(['2,350', '4,700', '7,650', '10,600', '11,500', '14,200']);
       change(EMPLOYER, 'public', 'change');
-      expect(shown()).toEqual(['620', '2,200', '3,000', '3,800', '3,800']);
+      expect(shown()).toEqual(['620', '2,200', '3,000', '3,800', '4,300', '5,800']);
       // Covered through a job with no employer named: the private figures.
       change(EMPLOYER, 'none', 'change');
-      expect(shown()).toEqual(['2,350', '4,700', '7,650', '10,600', '10,600']);
+      expect(shown()).toEqual(['2,350', '4,700', '7,650', '10,600', '11,500', '14,200']);
       // Income does not move it: Table R12's $0 at $40,000 is not followed (see SOURCES.md).
       size(2);
       change(INCOME, '40,000');
@@ -593,7 +610,7 @@ describe('calculator widget', () => {
 
     it('says where each example comes from', () => {
       destroy = mount(host);
-      const through = 'Your share of premiums plus deductibles, copays and prescriptions. Leave out what your employer pays. ';
+      const through = 'Count your share of premiums, deductibles, copays, prescriptions and other out-of-pocket costs. Leave out what your employer pays. ';
       expect(hint()).toBe(`${through}The Board’s example for a couple with a private employer is $4,700.`);
       size(1);
       expect(hint()).toBe(`${through}The example for one person with a private employer is $2,350: the premium share and out-of-pocket costs in ${MEMO}.`);
@@ -601,8 +618,9 @@ describe('calculator widget', () => {
       expect(hint()).toBe(`${through}The example for three people with a private employer is $7,650, halfway between ` +
         `the amounts for two and for four in ${MEMO}. The midpoint is this project’s estimate.`);
       size(5);
-      expect(hint()).toBe(`${through}The example with a private employer is $10,600, the amount for two adults and ` +
-        `two children in ${MEMO}, which has no larger household.`);
+      expect(hint()).toBe(`${through}The example for five people with a private employer is $11,500: the premium ` +
+        `share for two adults and two children in ${MEMO}, plus $900 a person out of pocket. The memo has no larger ` +
+        'household; the sum is this project’s.');
       change(EMPLOYER, 'public', 'change');
       size(1);
       expect(hint()).toBe(`${through}The Board’s example for one person with a public employer is $620.`);
@@ -614,10 +632,11 @@ describe('calculator widget', () => {
       expect(hint()).toBe(`${through}The example for three people with a public employer is $3,000, halfway between ` +
         `this project’s sums for two and for four: the premium share in ${MEMO}, plus $500 a person out of pocket.`);
       size(5);
-      expect(hint()).toBe(`${through}The example with a public employer is $3,800, this project’s sum for two adults ` +
-        `and two children: the premium share in ${MEMO}, plus $500 a person out of pocket. The memo has no larger household.`);
+      expect(hint()).toBe(`${through}The example for five people with a public employer is $4,300: the premium ` +
+        `share for two adults and two children in ${MEMO}, plus $500 a person out of pocket. The memo has no larger ` +
+        'household; the sum is this project’s.');
 
-      const own = 'Your premiums after any subsidy, plus deductibles, copays and prescriptions. ';
+      const own = 'Count your premiums after any subsidy, deductibles, copays, prescriptions and other out-of-pocket costs. ';
       const older = ' Before subsidies, older buyers pay more.';
       const line = ` The figures are from ${MEMO}; between the incomes it prints, the example follows a straight line.`;
       change(COVERAGE, 'own', 'change');
@@ -634,8 +653,9 @@ describe('calculator widget', () => {
         `family of four both have a $0 premium at the same share of the poverty level.${ohp} The memo has no household of ` +
         'three; the comparison is this project’s.');
       size(5);
-      expect(hint()).toBe(`${own}The example for two adults and two children at your income is $0: at low incomes ` +
-        `${MEMO} shows such a household with a $0 premium.${ohp} The memo has no larger household.`);
+      expect(hint()).toBe(`${own}The example for five people at your income is $0: at low incomes ` +
+        `${MEMO} shows two adults and two children with a $0 premium.${ohp} The memo has no larger household; ` +
+        'using its $0 for yours is this project’s choice.');
       size(2);
       // Between the last $0 row ($40,000) and the first with a premium ($45,000): a fifth of 4,982.
       change(INCOME, '41,000');
@@ -650,12 +670,25 @@ describe('calculator widget', () => {
         'subsidies, plus $900 a person out of pocket. It is this project’s estimate, halfway between the amounts for ' +
         `two adults and for a family of four at the same share of the poverty level in ${MEMO}, which has no household of three.${older}`);
       size(5);
-      expect(hint()).toBe(`${own}The example for two adults and two children at your income is $12,015: a silver plan ` +
-        `after subsidies, plus $900 a person out of pocket. The figures are from ${MEMO}, which has no larger household.${older}`);
+      // Figure AS13's 8,415 at $90,000, plus $900 for each of five people.
+      const larger = 'The memo has no larger household; the sum is this project’s.';
+      expect(hint()).toBe(`${own}The example for five people at your income is $12,915: the silver-plan premium ` +
+        `${MEMO} shows for two adults and two children at this income, after subsidies, plus $900 a person out of ` +
+        `pocket. Between the incomes it prints, the example follows a straight line. ${larger}${older}`);
+      // Above four people's subsidy cutoff: no straight line to mention.
+      change(INCOME, '200,000');
+      expect(hint()).toBe(`${own}The example for five people at your income is $24,300: the silver-plan premium ` +
+        `${MEMO} shows for two adults and two children at this income, with no subsidy, plus $900 a person out of ` +
+        `pocket. ${larger}${older}`);
+      change(INCOME, '69,000');
+      expect(hint()).toBe(`${own}The example for five people at your income is $8,618: a point on a straight line ` +
+        `from $0, at the last income where ${MEMO} shows two adults and two children with a $0 premium, to the next ` +
+        `income it prints, where the example is their premium plus $900 a person out of pocket. ${larger}`);
+      change(INCOME, '90,000');
 
       const partB = 'Leave out Medigap and Part D premiums: the plan would not pay Part D premiums as proposed, and the report does not address Medigap.';
       change(COVERAGE, 'medicare', 'change');
-      // What to count stays in view; so does what the example assumes, since it changes what to enter.
+      // What to count, and what the example assumes, are the field's help, one "?" away.
       const count = `Part B premiums plus out-of-pocket costs. ${partB}`;
       const assumes = ' The example assumes two people on Medicare; change it if that is not your household.';
       size(1);
@@ -668,14 +701,15 @@ describe('calculator widget', () => {
         'Medicare: Part B premiums plus out-of-pocket costs. Change it if a different number of people in your ' +
         'household are on Medicare.');
       expect(cost()).toBe('9,600');
-      // The visible line alone carries the instruction, and the toggle names the amount.
+      // The first paragraph of the help carries the instruction, and the second names the amount.
       const field = control(CURRENT_COST).closest('.uhp-field')!;
       expect(field.querySelector(`#${control(CURRENT_COST).id}-hint`)!.textContent).toBe(`${count}${assumes}`);
-      expect(field.querySelector('details.uhp-more summary')!.textContent).toBe('About the $9,600 example');
-      expect(field.querySelector<HTMLDetailsElement>('details.uhp-more')!.open).toBe(false);
-      // With no example to explain, there is no toggle.
+      const second = () => field.querySelectorAll<HTMLElement>('.uhp-help p.uhp-hint')[1]!;
+      expect(second().querySelector('strong')!.textContent).toBe('About the $9,600 example');
+      expect(field.querySelector<HTMLElement>('.uhp-help')!.hidden).toBe(true);
+      // With no example to explain, there is no second paragraph.
       change(COVERAGE, 'ohp', 'change');
-      expect(field.querySelector<HTMLDetailsElement>('details.uhp-more')!.hidden).toBe(true);
+      expect(second().hidden).toBe(true);
     });
 
     it('says the amount it compares with when the example moves', () => {
@@ -758,7 +792,7 @@ describe('calculator widget', () => {
     change(WAGES, '');
     expectBills(85_000, 2, 'private', 8_500_000);
     // The income keeps its guidance for screen readers through all of it.
-    expect(control(INCOME).getAttribute('aria-describedby')).toContain(`${control(INCOME).id.replace(/income$/, 'income-guide')}`);
+    expect(control(INCOME).getAttribute('aria-describedby')).toContain(`${control(INCOME).id}-hint`);
   });
 
   it('keeps the income guidance described, and says the wages, when wages are entered', () => {
@@ -767,14 +801,14 @@ describe('calculator widget', () => {
       initialIncome: 85_000, initialHouseholdSize: 2, initialEmployer: 'private', initialPayroll: 8_500_000,
     });
     const guide = control(INCOME).getAttribute('aria-describedby');
-    expect(guide).toMatch(/income-guide$/);
+    expect(guide).toMatch(/income-hint$/);
     const [live] = host.querySelectorAll<HTMLElement>('[role="status"]');
     change(WAGES, '80,000');
     vi.advanceTimersByTime(ANNOUNCE_DELAY);
     expect(live.textContent).toContain('Employer payroll $8,500,000. Wages $80,000.');
     expect(control(INCOME).getAttribute('aria-describedby')).toBe(guide);
     change(INCOME, 'abc');
-    expect(control(INCOME).getAttribute('aria-describedby')).toMatch(/income-error .*income-guide$/);
+    expect(control(INCOME).getAttribute('aria-describedby')).toMatch(/income-error .*income-hint$/);
     change(INCOME, '85,000');
     change(EMPLOYER, 'none', 'change');
     vi.advanceTimersByTime(ANNOUNCE_DELAY);
@@ -787,7 +821,7 @@ describe('calculator widget', () => {
     });
     expect(control(WAGES).value).toBe('60,000');
     expectBills(50_000, 1, 'private', 8_500_000, 60_000);
-    expect(host.querySelector(`#${control(WAGES).id}-note`)?.textContent).toBe(LOSS_NOTE);
+    expectLossNote();
   });
 
   it('starts with wages from the embed options', () => {
@@ -804,6 +838,7 @@ describe('calculator widget', () => {
     });
     const note = () => host.querySelector<HTMLElement>(`#${control(WAGES).id}-note`)!;
     expect(note().hidden).toBe(true);
+    expect(lossDetails().hidden).toBe(true);
     change(WAGES, '90,000');
     expectBills(85_000, 2, 'private', 8_500_000, 90_000);
     expectRange(85_000, 2, 'private', 8_500_000, 90_000);
@@ -815,15 +850,18 @@ describe('calculator widget', () => {
     expect(control(WAGES).hasAttribute('aria-invalid')).toBe(false);
     expect(host.querySelector<HTMLElement>(`#${control(WAGES).id}-error`)?.hidden).toBe(true);
     expect(note().hidden).toBe(false);
-    expect(note().textContent).toBe(LOSS_NOTE);
+    expectLossNote();
     change(INCOME, '95,000');
     expectBills(95_000, 2, 'private', 8_500_000, 90_000);
     expect(note().hidden).toBe(true);
+    expect(lossDetails().hidden).toBe(true);
     change(INCOME, '85,000');
     expect(note().hidden).toBe(false);
+    expect(lossDetails().hidden).toBe(false);
     // With no employer there are no wages to compare, so no note.
     change(EMPLOYER, 'none', 'change');
     expect(note().hidden).toBe(true);
+    expect(lossDetails().hidden).toBe(true);
     change(EMPLOYER, 'private', 'change');
     // Wages that are not an amount still stop the results.
     change(WAGES, 'abc');
@@ -866,7 +904,7 @@ describe('calculator widget', () => {
     expectBills(0, 1, 'private', 8_500_000, 60_000);
     expectRange(0, 1, 'private', 8_500_000, 60_000);
     expect(amounts()).toEqual(MODELS.map(() => '$0 / year'));
-    expect(host.querySelector(`#${control(WAGES).id}-note`)?.textContent).toBe(LOSS_NOTE);
+    expectLossNote();
 
     // Nothing printed anywhere in the results is below zero, the chart's table included.
     for (const income of ['0', '20,000', '50,000']) {
@@ -1128,11 +1166,11 @@ describe('calculator widget', () => {
     }
   });
 
-  it('leaves what the reader is typing, and writes the commas in when the field is left', () => {
+  it('writes the commas in as the reader types', () => {
     destroy = mount(host, { initialEmployer: 'none' });
-    for (const typed of ['8', '85', '85,4', '85,43', '85,432', '$85,432.10']) {
+    for (const [typed, shown] of [['8', '8'], ['85', '85'], ['854', '854'], ['8543', '8,543'], ['85432', '85,432'], ['$85,432.10', '85,432.10']]) {
       change(INCOME, typed);
-      expect(control<HTMLInputElement>(INCOME).value).toBe(typed);
+      expect(control<HTMLInputElement>(INCOME).value).toBe(shown);
     }
     expectBills(85_432.1, 2, 'none');
     change(INCOME, '123456', 'change');
@@ -1162,7 +1200,7 @@ describe('calculator widget', () => {
     expect(live.textContent).toBe(
       `${RANGE_LEAD} ${usd.format(Math.min(...totals))} to ${usd.format(Math.max(...totals))} ${DRAFTS} ` +
       'Yearly income $90,500, household size 2. A private employer. Employer payroll $8,500,000. ' +
-      'Compared with $4,700 in yearly spending today.',
+      'Compared with an example of $4,700 in yearly spending today, not yours.',
     );
     // The rate note is said when the payroll changes, not again with every income.
     change(PAYROLL, '20,000,000');
@@ -1314,7 +1352,7 @@ describe('calculator widget', () => {
     expect(live.textContent).toMatch(/^How you are covered today: No insurance\. You would be covered\./);
     change(COVERAGE, 'ohp', 'change');
     vi.advanceTimersByTime(ANNOUNCE_DELAY);
-    expect(live.textContent).toMatch(/^How you are covered today: Oregon Health Plan\. You would keep your coverage\./);
+    expect(live.textContent).toMatch(/^How you are covered today: Oregon Health Plan \(Medicaid\)\. You would keep your coverage\./);
     // Not repeated while the coverage stays the same.
     change(INCOME, '90,000');
     vi.advanceTimersByTime(ANNOUNCE_DELAY);
@@ -1374,7 +1412,8 @@ describe('calculator widget', () => {
     expectBills(income, 1, 'none');
     const card = householdCards()[2];
     expect(card.querySelector('.uhp-bill-amount')?.textContent).toBe('$1 / year');
-    expect(card.querySelector('.uhp-verdict')?.textContent).toBe('↑$1 more than you pay now');
+    // The $0 the comparison uses is the Board's example for this coverage, and is named as one.
+    expect(card.querySelector('.uhp-verdict')?.textContent).toBe('↑$1 more than the $0 example');
     expect(card.textContent).not.toContain('exemption');
   });
 
@@ -1494,7 +1533,7 @@ describe('calculator widget', () => {
   it('puts the amounts first, then the chart, then the notes that explain them (issue 53)', () => {
     destroy = mount(host);
     const results = host.querySelector('.uhp-results')!;
-    const order = [...results.children].filter(node => !(node as HTMLElement).classList.contains('uhp-visually-hidden'))
+    const order = [...results.children].filter(node => !(node as HTMLElement).hidden && !(node as HTMLElement).classList.contains('uhp-visually-hidden'))
       .map(node => node.tagName === 'FIGURE' ? 'chart' : node.className.split(' ')[0]);
     expect(order.slice(0, 5)).toEqual(['uhp-results-title', 'uhp-callout', 'uhp-bills', 'chart', 'uhp-notes']);
     // One row a model, each carrying its series color.
@@ -1515,28 +1554,39 @@ describe('calculator widget', () => {
 
   it('opens the folded guidance for printing, and stops listening once removed', () => {
     destroy = mount(host);
-    const folded = () => [...host.querySelectorAll<HTMLDetailsElement>('details.uhp-more')];
-    expect(folded().length).toBeGreaterThanOrEqual(4);
-    expect(folded().every(node => !node.open)).toBe(true);
+    const details = () => [...host.querySelectorAll<HTMLDetailsElement>('details.uhp-more')];
+    const panels = () => [...host.querySelectorAll<HTMLElement>('.uhp-help')]
+      .filter(panel => !(panel.parentElement!.querySelector<HTMLElement>('.uhp-help-toggle')!.hidden));
+    expect(details().length).toBeGreaterThanOrEqual(1);
+    expect(panels().length).toBeGreaterThanOrEqual(4);
+    expect(details().every(node => !node.open)).toBe(true);
+    expect(panels().every(panel => panel.hidden)).toBe(true);
     window.dispatchEvent(new Event('beforeprint'));
-    expect(folded().every(node => node.open)).toBe(true);
-    const kept = folded();
+    expect(details().every(node => node.open)).toBe(true);
+    expect(panels().every(panel => !panel.hidden)).toBe(true);
+    const kept = details();
+    const keptPanels = panels();
     kept.forEach(node => { node.open = false; });
+    keptPanels.forEach(panel => { panel.hidden = true; });
     destroy();
     destroy = () => {};
     window.dispatchEvent(new Event('beforeprint'));
     expect(kept.every(node => !node.open)).toBe(true);
+    expect(keptPanels.every(panel => panel.hidden)).toBe(true);
   });
 
   it('tells a reader working from a tax return which income to enter', () => {
     destroy = mount(host);
-    // The line that says which number to enter stays in view and describes the box; the rest is one toggle away.
+    // The line that says which number to enter describes the box; it and the rest are the field's help, one "?" away.
     const short = host.querySelector(`#${control(INCOME).getAttribute('aria-describedby')!.split(' ').pop()}`)!.textContent!;
     expect(short).toBe('Use the “adjusted gross income” line on your federal tax return, in today’s dollars.');
-    const more = control(INCOME).closest('.uhp-field')!.querySelector<HTMLDetailsElement>('details.uhp-more')!;
-    expect(more.querySelector('summary')!.textContent).toBe('Social Security or self-employed?');
-    expect(more.open).toBe(false);
-    const guide = `${short} ${more.querySelector('p')!.textContent}`;
+    const field = control(INCOME).closest('.uhp-field')!;
+    const panel = field.querySelector<HTMLElement>('.uhp-help')!;
+    const toggle = field.querySelector<HTMLButtonElement>('.uhp-help-toggle')!;
+    const more = panel.querySelectorAll('p.uhp-hint')[1]!;
+    expect(more.querySelector('strong')!.textContent).toBe('Social Security or self-employed?');
+    expect(panel.hidden).toBe(true);
+    const guide = `${short} ${more.querySelector('span')!.textContent}`;
     // Only the taxable part of Social Security is in adjusted gross income, so only that comes out.
     expect(guide).toContain('subtract only the “taxable amount” shown beside your Social Security benefits');
     expect(guide).not.toContain('Leave out Social Security');
@@ -1548,18 +1598,22 @@ describe('calculator widget', () => {
     change(COVERAGE, 'medicare', 'change');
     expect(host.querySelector('.uhp-callout')!.textContent).not.toContain('Leave Social Security out');
     // The Medicare note points at the Social Security guidance, so choosing Medicare opens it; typing keeps it as the reader left it.
-    expect(more.open).toBe(true);
-    more.open = false;
+    expect(panel.hidden).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    expect(panel.hidden).toBe(true);
     change(INCOME, '60,000');
-    expect(more.open).toBe(false);
+    expect(panel.hidden).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('says how one employer stands in for two earners with different employers', () => {
     destroy = mount(host);
     const field = control(WAGES).closest('.uhp-field')!;
     expect(field.querySelector(`#${control(WAGES).id}-hint`)!.textContent).toBe('Leave blank if all income is wages.');
-    expect(field.querySelector('details.uhp-more summary')!.textContent).toBe('Two earners, or other income?');
-    const hint = field.querySelector('details.uhp-more p')!.textContent!;
+    const second = field.querySelectorAll('.uhp-help p.uhp-hint')[1]!;
+    expect(second.querySelector('strong')!.textContent).toBe('Two earners, or other income?');
+    const hint = second.querySelector('span')!.textContent!;
     expect(hint).toContain('applies this one employer’s payroll tax rate to all the wages entered');
     expect(hint).toContain('use the larger employer');
     expect(hint).toContain('the real credit will differ if the other employer is smaller or owes no payroll tax');
@@ -1579,7 +1633,7 @@ describe('calculator widget', () => {
     change(BUSINESS_PAYROLL, '');
     expect(scope.hidden).toBe(true);
     expect(host.querySelector('figcaption')?.textContent).toBe(
-      'Household contribution by incomeHousehold of 2, $4,700 a year today. Amounts are in today’s (2026) dollars.');
+      'Household contribution by incomeHousehold of 2, compared with an example of $4,700 a year today. Amounts are in today’s (2026) dollars.');
     change(CURRENT_COST, '');
     expect(host.querySelector('figcaption .uhp-chart-context')?.textContent).toBe('Household of 2. Amounts are in today’s (2026) dollars.');
     // The uninsured note names the amounts as the household contribution.
@@ -1596,7 +1650,8 @@ describe('calculator widget', () => {
       for (const widget of [host, otherHost]) {
         for (const input of widget.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')) {
           const label = widget.querySelector<HTMLLabelElement>(`label[for="${input.id}"]`);
-          if (input.type === 'range') expect(input.getAttribute('aria-label')).toBeTruthy();
+          // The slider, and the list beside the payroll box, are named by an aria-label: the box has the visible label.
+          if (input.type === 'range' || (!label && input.tagName === 'SELECT')) expect(input.getAttribute('aria-label')).toBeTruthy();
           else {
             expect(label?.control).toBe(input);
             expect(label?.textContent).toBeTruthy();

@@ -13,7 +13,59 @@ change of snapshot changes numbers; read its notes before relying on a figure.
   title and description. `npm run share-card` remakes the card when its text changes. No figure
   has changed.
 
+- **Guided questions** (#71). The household calculator now opens on up to six questions, one
+  at a time, with nothing filled in and no amount shown until they are answered: how the
+  household is covered, how many people, its income, who pays its wages, that employer's
+  payroll, and what it pays for care now. The full calculator then opens holding the answers.
+  Its first line offers "Go through the questions again", which keeps them. "Just looking"
+  on the first question opens the Board's example household instead.
+  **This is the default everywhere the calculator is embedded.** Pass `guided: false` to
+  `mount` for the full calculator at once, as before; on the calculator page or the explainer
+  page, add `?guided=0`; `enhanceExplainer` takes `guided: false` too. The PDF of the explainer prints
+  the full calculator.
+  The employer calculator has no questions.
+- **"I don't know" for the employer's payroll** (#71). In the questions and in the full
+  calculator, a reader who does not know the payroll sees each model as a range, from its
+  amount at the very largest employers to its amount at an employer too small to owe the
+  payroll tax, with a bar for each model in place of the chart by income. The new option is
+  `initialPayrollUnknown`.
+- **Households of six, seven and eight** (#72). Their exemptions are this project's
+  arithmetic from the 2026 poverty guideline, and the calculator says so. The report prints
+  one to five.
+- **A slider under every dollar box** (#78), on scales that give the most room to the amounts
+  most households have. Dollar boxes write their commas as the reader types. An amount
+  typed past the end of a slider becomes the slider's end (#79).
+
 ### Changed
+
+- **After the questions, the results come first** (#79). On a calculator narrower than 60em
+  (a phone, or a narrow column) the answers fold under one line, "Change your answers". At
+  every width the employer calculator is one closed line under the results. The form's first
+  line is the way back to the questions; which amounts are examples is said with the results.
+- **A shorter full calculator** (#80). Each field's help is closed to start and opens from a
+  small "?" at the end of its label; printing opens all of it. The household size is one strip
+  of 1 to 8, and a slider's end amounts sit either side of it. The note for wages above the
+  income is one line, with "How is that figured?" under it. With the help closed the form is
+  about two thirds of its earlier height. The guided questions keep their explanations in
+  full. **A site that embeds the calculator will see this layout**, with or without the
+  questions.
+- **Two ways out of the questions** (#80). From the second question on, "Start over" returns to
+  the first with nothing filled in, and "Skip to the calculator" opens the full calculator on
+  the answers given so far, with examples for the rest, which the results name.
+- **Labels on the explainer's coverage cards** (#80) that run to two or three lines keep their
+  text inside their corners. No wording has changed.
+- **A cost the reader typed stays when the coverage changes** (#73), and a note under the box
+  says which coverage it was entered for.
+- **The calculator page opens in light colors.** Add `?theme=dark`, or `?theme=auto` to
+  follow the reader's system setting.
+
+- **The example for larger households counts out-of-pocket costs for each person** (#77).
+  The calculator's starting "what you pay now" for a household of five or more keeps the
+  four-person premium and now counts out-of-pocket costs for each person, as the scenarios
+  memo's author suggested. Five people with a private employer: $11,500, was $10,600. With a
+  public employer: $4,300, was $3,800. Buying their own plan with no subsidy: $24,300, was
+  $23,400. These are this project's sums and the calculator says so. The contribution under
+  each model has not changed.
 
 - **The project only says it is unofficial** (#69). The README and the reviewers' notes no
   longer say what the Board has asked for. They say only that the project is not published,
@@ -24,6 +76,11 @@ change of snapshot changes numbers; read its notes before relying on a figure.
   under the board's examples now says so, and why: the calculator keeps the 9.04% an
   $8.5 million payroll works out to, where the table uses 9%. Both figures are computed from
   the model. No figure has changed.
+
+### Fixed
+
+- **A pasted amount with a decimal comma is refused** (#79), as a typed one already was. "1,5"
+  pasted into a dollar box used to become 15.
 
 ## 1.3.0 · December 2026 final report
 

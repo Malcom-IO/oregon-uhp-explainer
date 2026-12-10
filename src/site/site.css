@@ -418,12 +418,15 @@
 .uhp-page .xp-pill {
   display: inline-block;
   margin-block-end: .7em;
-  padding: .1em .6em;
+  /* A label that runs to a second or third line keeps its text inside its corners, on lines of even length. */
+  padding: .2em .75em;
   border: 1px solid var(--_control-line);
-  border-radius: 999px;
+  border-radius: .95em;
   color: var(--_ink);
   font-size: .78em;
   font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
 }
 .uhp-page .xp-band {
   display: flex;

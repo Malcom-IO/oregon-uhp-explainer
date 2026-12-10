@@ -20,6 +20,8 @@ export const copy = {
   size: 'People in your household',
   exemptFrom: (amount: string, models: string) => `the first ${amount} of income in ${models}`,
   exemptHint: (parts: string, size: number) => `Not taxed for a household of ${size}: ${parts}.`,
+  exemptOurMath:
+    'The Board’s report lists these amounts for one to five people. For a larger household this is our math, from the same federal poverty guideline.',
   everyModel: 'every model',
   income: 'Household income per year',
   incomeHint: 'Use the “adjusted gross income” line on your federal tax return, in today’s dollars.',
@@ -30,6 +32,9 @@ export const copy = {
     'self-employed, count profit after expenses, not sales. If the result is below zero, enter 0: the ' +
     'contribution is $0 at any income inside the exemption.',
   slider: 'Adjust household income',
+  sliderWages: 'Adjust wages from this employer',
+  sliderPayroll: 'Adjust the employer’s total payroll',
+  sliderCost: 'Adjust what you pay now',
   wageSource: 'Who pays your wages',
   payroll: 'Its total payroll per year, roughly',
   payrollHint: 'Roughly: employees times typical pay.',
@@ -46,8 +51,19 @@ export const copy = {
     'These wages are more than the income entered. That usually means a year with a loss somewhere else, such ' +
     'as a business loss. The contribution is figured on income and the worker credit on wages. The credit can ' +
     'bring the bill down to $0, but nothing is paid back. The Board’s examples do not include a case like this.',
-  currentCost: 'What you pay now, per year',
+  /** The name of the "?" button at the end of a field's label. */
+  helpFor: (label: string) => `Help with “${label}”`,
+  /** The same note in the full calculator: its first sentence shows, the rest opens under it. */
+  wagesAboveIncomeLead: 'These wages are more than the income entered.',
+  wagesAboveIncomeSummary: 'How is that figured?',
+  wagesAboveIncomeRest:
+    'That usually means a year with a loss somewhere else, such ' +
+    'as a business loss. The contribution is figured on income and the worker credit on wages. The credit can ' +
+    'bring the bill down to $0, but nothing is paid back. The Board’s examples do not include a case like this.',
+  currentCost: 'What you pay now for care, per year',
   useExample: (amount: string) => `Use the example, ${amount}`,
+  costCarried: (amount: string, from: string, to: string) =>
+    `Still ${amount}, the amount you entered for “${from}”. Change it if you pay something else with “${to}”.`,
   useZero: (amount: string) => `Set this to ${amount}`,
   amountPrompt: 'Enter a dollar amount in digits, such as 85,000 or 85000.50.',
   positivePrompt: 'Enter a payroll above $0.',
@@ -78,6 +94,44 @@ export const copy = {
   lessThanNow: (amount: string) => `${amount} less than you pay now`,
   moreThanNow: (amount: string) => `${amount} more than you pay now`,
   sameAsNow: 'About what you pay now',
+  lessThanExample: (amount: string, example: string) => `${amount} less than the ${example} example`,
+  moreThanExample: (amount: string, example: string) => `${amount} more than the ${example} example`,
+  sameAsExample: (example: string) => `About the ${example} example`,
+  /** Said above the results while they rest on amounts this calculator filled in, not the reader's. */
+  exampleLead: 'Uses example amounts, not yours:',
+  exampleIncome: (amount: string) => `income ${amount}`,
+  examplePayroll: (amount: string) => `employer payroll ${amount}`,
+  exampleCost: (amount: string) => `what you pay now ${amount}`,
+  exampleTail: 'Enter your own to see your results.',
+  thanNow: 'than you pay now',
+  thanExample: (example: string) => `than the ${example} example`,
+  lessRange: (least: string, most: string, than: string) => `${least} to ${most} less ${than}`,
+  moreRange: (least: string, most: string, than: string) => `${least} to ${most} more ${than}`,
+  eitherSide: (less: string, more: string, than: string) => `Depends on your employer: from ${less} less to ${more} more ${than}`,
+  amountRange: (low: string, high: string) => `${low} to ${high}`,
+  rangeEnds: (low: string, lowAt: string, high: string, highAt: string) => `${low} ${lowAt}, up to ${high} ${highAt}`,
+  atLargest: 'at the very largest employers',
+  atSmallest: 'at a very small one',
+  rangeChart: 'Each model’s range at your income',
+  rangeChartLabel: 'A bar for each model from its lowest to its highest amount. The rows above give the amounts.',
+  rangeChartNow: (label: string, amount: string) => `Dashed line: ${label.toLowerCase()}, ${amount}.`,
+  rangeChartScale: (top: string) => `Each bar runs from $0 at the left to ${top} at the right.`,
+  rangeDetail: (gross: string, credit: string, least?: string) =>
+    `${gross} before a worker credit of ${least ? `${least} to ${credit}` : `up to ${credit}`}.`,
+  payrollUnknown: 'I don’t know. Show me the range',
+  payrollUnknownNote:
+    'A larger payroll means a higher payroll tax rate for the employer and a bigger worker credit for you, so the bill is lower. ' +
+    'An employer with a payroll under $500,000 owes no payroll tax, so there is no credit. Models without a worker credit show one amount.',
+  chartNeedsPayroll: 'For the chart by income, clear “I don’t know” under the payroll question and enter an amount.',
+  startOver: 'Go through the questions again',
+  answerQuestions: 'Answer the questions for your household',
+  changeAnswers: 'Change your answers',
+  hideAnswers: 'Hide your answers',
+  answersSummary: (coverage: string, size: number, income: string) =>
+    `${coverage} · ${size} ${size === 1 ? 'person' : 'people'} · ${income} a year`,
+  exampleSummary: 'The Board’s example household',
+  partialSummary: 'Your answers so far, with examples for the rest',
+  employerFold: 'Are you an employer? See the payroll tax calculator',
   oweNothing: 'You would owe nothing',
   oweNothingCovered: 'You would owe nothing and be covered',
   payAndBeCovered: 'You would pay this contribution and be covered',
@@ -103,10 +157,15 @@ export const copy = {
       wages && `Wages ${wages}.`]
       .filter(Boolean).join(' '),
   comparisonSummary: (amount: string) => `Compared with ${amount} in yearly spending today.`,
+  comparisonExample: (amount: string) => `Compared with an example of ${amount} in yearly spending today, not yours.`,
+  coverageHint: 'Pick the one that covers most of your household. A job can be a family member’s; your own plan ' +
+    'includes Marketplace plans.',
   comparisonSkipped: 'The amount to compare with is not a valid dollar amount, so no comparison is shown.',
   chart: 'Household contribution by income',
-  chartContext: (size: number, cost?: string) =>
-    `${cost === undefined ? `Household of ${size}` : `Household of ${size}, ${cost} a year today`}. ` +
+  chartContext: (size: number, cost?: string, isExample = false) =>
+    `${cost === undefined ? `Household of ${size}`
+      : isExample ? `Household of ${size}, compared with an example of ${cost} a year today`
+        : `Household of ${size}, ${cost} a year today`}. ` +
     'Amounts are in today’s (2026) dollars.',
   chartDescription: (limit: string, models: number) =>
     `Line chart of the yearly household contribution under all ${models} models at incomes up to ${limit}. ` +
@@ -117,6 +176,7 @@ export const copy = {
   tableIncome: 'Income',
   selectedIncome: 'You',
   currentLine: 'What you pay now',
+  exampleLine: 'Example cost today',
   tipIncome: (income: string) => `${income} income`,
   business: 'Employer payroll tax calculator',
   businessKind: 'Type of employer',
@@ -138,6 +198,51 @@ export const copy = {
   businessSummary: (rates: string) => `Estimated yearly payroll tax. ${rates}`,
   modelAmount: (model: string, amount: string) => `${model} ${amount}.`,
   privacy: 'Your entries stay in this browser.',
+} as const;
+
+/** The guided questions (#71). */
+export const guide = {
+  progress: (step: number, of: number) => `Question ${step} of ${of}`,
+  startOver: 'Start over',
+  skip: 'Skip to the calculator',
+  coverage: 'How is your household covered today?',
+  coverageMore: {
+    employer: 'Your job or a family member’s, at a private or public employer.',
+    own: 'A plan you pay for yourself, including a Marketplace plan, with or without a subsidy.',
+    medicare: '',
+    ohp: 'Oregon’s Medicaid program.',
+    none: '',
+  } as Record<string, string>,
+  coverageHint: 'If more than one applies, pick the one that covers most of your household.',
+  size: 'How many people are in your household?',
+  income: 'What is your household’s income per year?',
+  employer: 'Who pays most of your household’s wages?',
+  allWages: 'Is all of your household income wages from this employer?',
+  yes: 'Yes',
+  no: 'No',
+  answerWages: 'Say whether all of your household income is wages from this employer.',
+  enterIncome: 'Enter your household’s yearly income.',
+  payroll: 'What is that employer’s total payroll per year?',
+  payrollWhy: 'That is everything it pays all of its employees in a year. In some models, a bigger payroll lowers your bill.',
+  payrollUnknown: 'I don’t know. Show me the range',
+  payrollUnknownMore: 'Most people don’t know it. Your results will show each model’s lowest and highest amount.',
+  payrollBox: 'Employer’s total payroll per year',
+  enterPayroll: 'Enter the payroll, or choose “I don’t know” below.',
+  cost: 'What does your household pay for care now, per year?',
+  enterCost: 'Enter what you pay now, or choose the example below.',
+  enterCostOrNothing: 'Enter what you pay now, or choose “I pay nothing” below.',
+  enterWages: 'Enter the wages from this employer.',
+  useExample: (amount: string) => `I’m not sure. Use the example for a household like mine, ${amount}`,
+  payNothing: 'I pay nothing',
+  exampleLabeled: 'The results will say they are compared with an example, not your own cost.',
+  chooseOne: 'Choose one to go on.',
+  noAnswer: 'No amount yet',
+  or: 'or',
+  back: 'Back',
+  next: 'Next',
+  results: 'See your results',
+  explore: 'Just looking. Show me the Board’s example household',
+  payrollSpread: 'Part of this spread comes from your employer’s payroll, which is not known exactly.',
 } as const;
 
 export type CoverageKind = 'employer' | 'own' | 'medicare' | 'ohp' | 'none';
@@ -163,7 +268,7 @@ export const coverageCopy: Record<CoverageKind, {
       'leave that out.',
   },
   ohp: {
-    label: 'Oregon Health Plan',
+    label: 'Oregon Health Plan (Medicaid)',
     note:
       'You would keep your coverage. The Board says most people who qualify for the Oregon Health Plan by ' +
       'income would have no health care costs under the plan.',
@@ -185,6 +290,9 @@ const MEMO_HOUSEHOLD: Record<number, string> = {
   2: 'two adults',
   4: 'two adults and two children',
 };
+
+/** Said of a household of five or more, whose example is this project's sum (issue 77). */
+const LARGER = 'The memo has no larger household; the sum is this project’s.';
 
 /**
  * The words under "what you pay now": what to count, and where the example amount comes
@@ -210,8 +318,8 @@ export function currentCostHint(
 
 const MEDIGAP = 'Leave out Medigap and Part D premiums: the plan would not pay Part D premiums as proposed, ' +
   'and the report does not address Medigap.';
-const JOB_LEAD = 'Your share of premiums plus deductibles, copays and prescriptions. Leave out what your employer pays. ';
-const OWN_LEAD = 'Your premiums after any subsidy, plus deductibles, copays and prescriptions. ';
+const JOB_LEAD = 'Count your share of premiums, deductibles, copays, prescriptions and other out-of-pocket costs. Leave out what your employer pays. ';
+const OWN_LEAD = 'Count your premiums after any subsidy, deductibles, copays, prescriptions and other out-of-pocket costs. ';
 
 function currentCostText(
   kind: CoverageKind,
@@ -247,12 +355,10 @@ function currentCostText(
             `for two and for four: the premium share in ${MEMO}, plus $500 a person out of pocket.`
           : `${lead}The example for three people with ${employer} is ${amount}, halfway between the amounts for ` +
             `two and for four in ${MEMO}. The midpoint is this project’s estimate.`;
-      case 'as-four':
-        return publicEmployer
-          ? `${lead}The example with ${employer} is ${amount}, this project’s sum for ${MEMO_HOUSEHOLD[4]}: the ` +
-            `premium share in ${MEMO}, plus $500 a person out of pocket. The memo has no larger household.`
-          : `${lead}The example with ${employer} is ${amount}, the amount for ${MEMO_HOUSEHOLD[4]} in ${MEMO}, ` +
-            'which has no larger household.';
+      case 'larger':
+        return `${lead}The example for ${countWord(size)} people with ${employer} is ${amount}: the premium share ` +
+          `for ${MEMO_HOUSEHOLD[4]} in ${MEMO}, plus ${publicEmployer ? '$500' : '$900'} a person out of pocket. ` +
+          `${LARGER}`;
       default:
         return `${lead}The example for ${MEMO_HOUSEHOLD[size]} with ${employer} is ${amount}: the premium share ` +
           `and out-of-pocket costs in ${MEMO}.`;
@@ -261,15 +367,19 @@ function currentCostText(
   // A household that buys its own plan: the example follows income.
   const lead = OWN_LEAD;
   const who = sample.basis === 'midpoint' ? 'three people'
-    : size === 1 ? 'a 45-year-old' : MEMO_HOUSEHOLD[sample.basis === 'as-four' ? 4 : size];
+    : sample.basis === 'larger' ? `${countWord(size)} people`
+    : size === 1 ? 'a 45-year-old' : MEMO_HOUSEHOLD[size];
   const ohp = ' Its author says those are households that qualify for the Oregon Health Plan.';
   if (sample.band === 'zero') {
     return sample.basis === 'midpoint'
       ? `${lead}The example for ${who} at your income is $0: in ${MEMO}, two adults and a family of four both have ` +
         `a $0 premium at the same share of the poverty level.${ohp} The memo has no household of three; the comparison ` +
         'is this project’s.'
-      : `${lead}The example for ${who} at your income is $0: at low incomes ${MEMO} shows such a household with a ` +
-        `$0 premium.${ohp}${sample.basis === 'as-four' ? ' The memo has no larger household.' : ''}`;
+      : sample.basis === 'larger'
+        ? `${lead}The example for ${who} at your income is $0: at low incomes ${MEMO} shows ${MEMO_HOUSEHOLD[4]} ` +
+          `with a $0 premium.${ohp} The memo has no larger household; using its $0 for yours is this project’s choice.`
+        : `${lead}The example for ${who} at your income is $0: at low incomes ${MEMO} shows such a household with a ` +
+          `$0 premium.${ohp}`;
   }
   if (sample.band === 'rising') {
     return sample.basis === 'midpoint'
@@ -277,9 +387,20 @@ function currentCostText(
         `the amounts for two adults and for a family of four at the same share of the poverty level in ${MEMO}, ` +
         'which has no household of three. At that share, at least one of them is between the last income the memo ' +
         'shows at $0 and the first it shows with a premium.'
-      : `${lead}The example for ${who} at your income is ${amount}: a point on a straight line between the last ` +
-        `income ${MEMO} shows at $0 and the first it shows with a premium.` +
-        `${sample.basis === 'as-four' ? ' The memo has no larger household.' : ''}`;
+      : sample.basis === 'larger'
+        ? `${lead}The example for ${who} at your income is ${amount}: a point on a straight line from $0, at the ` +
+          `last income where ${MEMO} shows ${MEMO_HOUSEHOLD[4]} with a $0 premium, to the next income it prints, ` +
+          `where the example is their premium plus $900 a person out of pocket. ${LARGER}`
+        : `${lead}The example for ${who} at your income is ${amount}: a point on a straight line between the last ` +
+          `income ${MEMO} shows at $0 and the first it shows with a premium.`;
+  }
+  if (sample.basis === 'larger') {
+    // The subsidy, or none, is the one the memo shows for four people at this income (issue 77).
+    const subsidy = sample.band === 'unsubsidized' ? 'with no subsidy' : 'after subsidies';
+    const line = sample.band === 'unsubsidized' ? '' : ' Between the incomes it prints, the example follows a straight line.';
+    return `${lead}The example for ${who} at your income is ${amount}: the silver-plan premium ${MEMO} shows for ` +
+      `${MEMO_HOUSEHOLD[4]} at this income, ${subsidy}, plus $900 a person out of pocket.${line} ${LARGER} ` +
+      'Before subsidies, older buyers pay more.';
   }
   const what = sample.band === 'unsubsidized'
       ? `The example for ${who} at your income is ${amount}: a silver plan with no subsidy, plus $900 a person out of pocket.`
@@ -287,9 +408,7 @@ function currentCostText(
   const source = sample.basis === 'midpoint'
     ? ' It is this project’s estimate, halfway between the amounts for two adults and for a family of four at the ' +
       `same share of the poverty level in ${MEMO}, which has no household of three.`
-    : sample.basis === 'as-four'
-      ? ` The figures are from ${MEMO}, which has no larger household.`
-      : sample.band === 'unsubsidized'
+    : sample.band === 'unsubsidized'
         ? ` The figures are from ${MEMO}.`
         : ` The figures are from ${MEMO}; between the incomes it prints, the example follows a straight line.`;
   return `${lead}${what}${source} Before subsidies, older buyers pay more.`;

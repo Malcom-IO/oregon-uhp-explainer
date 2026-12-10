@@ -189,7 +189,7 @@ async function render(cdp, origin) {
     media: 'print',
     features: [{ name: 'prefers-color-scheme', value: 'light' }],
   });
-  await send('Page.navigate', { url: `${origin}${BASE}?theme=light` });
+  await send('Page.navigate', { url: `${origin}${BASE}?theme=light&guided=0` });
 
   // Wait for the scripts: the calculator only draws its chart lines in the browser.
   const drawn = await evaluate(`new Promise((resolve) => {

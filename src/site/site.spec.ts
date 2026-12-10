@@ -510,13 +510,21 @@ describe('what scripts add', () => {
     expect(themeFrom('')).toBeUndefined();
   });
 
+  it('opens the household calculator as the full form with ?guided=0, as the PDF of the page needs', () => {
+    const household = load('?guided=0').querySelector('#uhp-household-calculator')!;
+    expect(household.querySelector('.uhp-guide')).toBeNull();
+    expect(household.querySelector('h3')?.textContent).toBe('Household calculator');
+    expect(household.querySelectorAll('.uhp-bill-amount').length).toBeGreaterThan(0);
+  });
+
   it('mounts one household and one employer calculator, without their own header', () => {
     const root = load();
     const household = root.querySelector('#uhp-household-calculator')!;
     const employer = root.querySelector('#uhp-employer-calculator')!;
     expect(household.querySelectorAll('.oregon-uhp')).toHaveLength(1);
     expect(employer.querySelectorAll('.oregon-uhp')).toHaveLength(1);
-    expect(household.querySelector('h3')?.textContent).toBe('Household calculator');
+    // The household calculator opens on its guided questions (#71); the first question is its heading.
+    expect(household.querySelector('h3')?.textContent).toBe('How is your household covered today?');
     expect(employer.querySelector('h3')?.textContent).toBe('Employer payroll tax calculator');
     expect(root.querySelectorAll('.oregon-uhp :is(h1, h2)')).toHaveLength(0);
     expect(root.querySelectorAll('h1')).toHaveLength(1);

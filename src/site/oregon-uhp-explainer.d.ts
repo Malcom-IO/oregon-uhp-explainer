@@ -30,6 +30,11 @@ export interface EnhanceExplainerOptions {
    * follows the device if it names none.
    */
   theme?: WidgetTheme;
+  /**
+   * `false` opens the household calculator as the full form on the Board's example household,
+   * without the guided questions first. Left out, it opens on the questions.
+   */
+  guided?: boolean;
 }
 
 export interface EnhancedExplainer {

@@ -12,6 +12,19 @@ const page = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 export const banner =
   `/*!\n * Oregon Universal Health Plan calculator ${version} (unofficial), ${SNAPSHOT} snapshot\n * https://github.com/Malcom-IO/oregon-uhp-explainer\n *\n${license.split('\n').map(line => ` * ${line}`.trimEnd()).join('\n')}\n */`;
 
+/** In a preview build (UHP_PREVIEW is the live site's address), the page with its "not final" banner, kept out of search. */
+function asPreview(html: string): string {
+  const live = (process.env['UHP_PREVIEW'] ?? '').trim();
+  if (!live) return html;
+  if (!/^https?:\/\/[^\s"<>]+$/.test(live)) throw new Error('UHP_PREVIEW must be the live site\'s http(s) address');
+  const note =
+    '<p role="note" style="margin:0;padding:.7em 1em;background:#7a4b00;color:#fff;font:600 1rem/1.4 system-ui,sans-serif;text-align:center">' +
+    `Preview of changes that are not final. Amounts and wording may change. <a href="${live}" style="color:#fff">Go to the current site</a></p>`;
+  return html
+    .replace(/<\/head>/i, () => '<meta name="robots" content="noindex, nofollow">\n</head>')
+    .replace(/<body[^>]*>/i, body => `${body}\n${note}`);
+}
+
 // The site: the explainer at the root, the calculator alone at calculator/,
 // the five models side by side at compare/,
 // and the embedding demo (a static page in public/demo/). Set BASE_PATH to
@@ -50,13 +63,19 @@ export default defineConfig({
       return withShareTags(html, publicUrl, ctx.path.replace(/^\//, '').replace(/index\.html$/, ''));
     },
   }, {
+    name: 'preview-banner',
+    // A preview build (UHP_PREVIEW set to the live site's address) is published beside the
+    // live site for feedback on unfinished work. Every page says so and stays out of search.
+    transformIndexHtml: html => asPreview(html),
+  }, {
     name: 'pin-static-pages',
     // The demo is a static page in public/, copied as it is. A release build points its
     // links to project files at the release's tag, like the pages above.
     writeBundle(options) {
       const ref = sourceRef(process.env['UHP_SOURCE_REF']);
       const demo = `${options.dir}/demo/index.html`;
-      if (existsSync(demo)) writeFileSync(demo, pinFileLinks(readFileSync(demo, 'utf8'), ref));
+      // The demo mounts the calculator too, so a preview build marks it like the other pages.
+      if (existsSync(demo)) writeFileSync(demo, asPreview(pinFileLinks(readFileSync(demo, 'utf8'), ref)));
     },
   }, {
     name: 'ship-license',
