@@ -6,6 +6,14 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 ## Unreleased
 
+### Fixed
+
+- **A link to a section lands at its heading** (#89). Following a link such as `#calculator`
+  used to stop above the section's top padding, leaving the heading well below the top bar. The
+  heading now sits just under the bar. A host page that scrolls to anchors with its own code,
+  rather than the browser's, needs to allow for the section's top padding itself. No figure has
+  changed.
+
 ## 1.4.1 · December 2026 final report
 
 Released December 10, 2026. Still built on the Board's December 2026 final report. **No
