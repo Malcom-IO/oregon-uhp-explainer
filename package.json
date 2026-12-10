@@ -1,6 +1,6 @@
 {
   "name": "oregon-uhp-explainer",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "description": "Plain-language explainer and household calculator for Oregon's proposed Universal Health Plan, built on the Governance Board's published revenue models.",
   "license": "MIT",
