@@ -869,6 +869,20 @@ describe('compact calculator and ways out of the questions (issue 80)', () => {
     expect(control<HTMLInputElement>(COST).value).toBe('3,000');
   });
 
+  it('says in the empty wages box the amount it stands for, following the income (issue 87)', () => {
+    destroy = mount(host, { guided: false });
+    const wages = control<HTMLInputElement>(copy.wages);
+    expect(wages.value).toBe('');
+    expect(wages.placeholder).toBe('85,000, all of your income');
+    const income = control<HTMLInputElement>('Household income per year');
+    income.value = '330,000';
+    income.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(wages.placeholder).toBe('330,000, all of your income');
+    income.value = '';
+    income.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(wages.placeholder).toBe('');
+  });
+
   it('does not read "No" with no wages given as all income being wages answered', () => {
     destroy = mount(host, { guided: true });
     pick('own'); next();
