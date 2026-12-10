@@ -131,6 +131,31 @@
   .oregon-uhp.uhp-root .uhp-calc { grid-template-columns: minmax(0, 21em) minmax(0, 1fr); gap: 2em; }
   .oregon-uhp.uhp-root .uhp-sticky { display: none !important; }
 }
+/* After the guided questions, on a narrow calculator: the answers fold under one line, and the results come first. */
+.oregon-uhp.uhp-root .uhp-answers-fold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6em 1em;
+  padding: .8em 1em;
+  border: 1px solid var(--_line);
+  border-radius: .75em;
+  background: var(--_paper);
+}
+.oregon-uhp.uhp-root .uhp-answers-summary { font-weight: 650; }
+/* Beside the results on a wide calculator the answers stay open, so the line that folds them is not shown. */
+@container uhp (min-width: 60em) {
+  .oregon-uhp.uhp-root .uhp-answers-fold { display: none; }
+}
+@container uhp not (min-width: 60em) {
+  .oregon-uhp.uhp-root .uhp-answered > .uhp-inputs.uhp-folded,
+  .oregon-uhp.uhp-root .uhp-answered > .uhp-inputs.uhp-folded + .uhp-sticky { display: none !important; }
+}
+/* The employer calculator, closed under a household's results. */
+.oregon-uhp.uhp-root .uhp-employer-fold { margin-block-end: 2em; font-size: 1em; }
+.oregon-uhp.uhp-root .uhp-employer-fold > summary { min-block-size: 2.75em; padding: .6em 1em; border: 1px solid var(--_line); border-radius: .75em; background: var(--_paper); }
+.oregon-uhp.uhp-root .uhp-employer-fold[open] > summary { margin-block-end: 1.25em; }
 
 .oregon-uhp.uhp-root .uhp-inputs {
   display: grid;
@@ -202,22 +227,35 @@
   accent-color: var(--_accent);
   appearance: auto;
 }
-.oregon-uhp.uhp-root .uhp-seg { display: flex; flex-wrap: wrap; gap: .4em; }
+/* The amounts at the two ends of the track. */
+.oregon-uhp.uhp-root .uhp-slider-ends { display: flex; justify-content: space-between; margin-block-start: -.15em; color: var(--_muted); font-size: .8em; font-variant-numeric: tabular-nums; }
+.oregon-uhp.uhp-root .uhp-slider[hidden] + .uhp-slider-ends { display: none; }
+/* An empty box: a hollow thumb, so the left end does not read as an answer of $0. */
+.oregon-uhp.uhp-root .uhp-slider[data-uhp-empty] { appearance: none; background: transparent; }
+.oregon-uhp.uhp-root .uhp-slider[data-uhp-empty]::-webkit-slider-runnable-track { block-size: .4em; border-radius: 1em; background: var(--_grid); }
+.oregon-uhp.uhp-root .uhp-slider[data-uhp-empty]::-moz-range-track { block-size: .4em; border-radius: 1em; background: var(--_grid); }
+.oregon-uhp.uhp-root .uhp-slider[data-uhp-empty]::-webkit-slider-thumb { appearance: none; inline-size: 1.15em; block-size: 1.15em; margin-block-start: -.375em; border: 2px solid var(--_accent); border-radius: 50%; background: var(--_paper); }
+.oregon-uhp.uhp-root .uhp-slider[data-uhp-empty]::-moz-range-thumb { inline-size: .9em; block-size: .9em; border: 2px solid var(--_accent); border-radius: 50%; background: var(--_paper); }
+@media (forced-colors: active) { .oregon-uhp.uhp-root .uhp-slider[data-uhp-empty] { appearance: auto; } }
+.oregon-uhp.uhp-root .uhp-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5em; }
 .oregon-uhp.uhp-root .uhp-seg button {
   min-inline-size: 2.75em;
-  min-block-size: 2.75em;
+  min-block-size: 3em;
   margin: 0;
   padding: .4em .85em;
   border: 1px solid var(--_control-line);
   border-radius: .5em;
-  background: var(--_surface);
+  background: var(--_paper);
   box-shadow: none;
   color: var(--_ink);
   font: inherit;
   font-weight: 650;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: background-color .12s ease-out, border-color .12s ease-out;
 }
 .oregon-uhp.uhp-root .uhp-seg button:hover { border-color: var(--_ink); }
+.oregon-uhp.uhp-root .uhp-seg button:hover:not(.uhp-active) { background: color-mix(in srgb, var(--_accent) 5%, var(--_paper)); }
 /* Fields tabbed into view stay clear of the sticky range bar. */
 .oregon-uhp.uhp-root .uhp-inputs :is(input, select, button) { scroll-margin-block-end: 5em; }
 @media (forced-colors: active) {
@@ -227,6 +265,8 @@
   border-color: var(--_accent);
   background: var(--_accent);
   color: var(--_surface);
+  /* An inner ring, so a chosen answer reads as chosen, not as a button to press (#78). */
+  box-shadow: inset 0 0 0 2px var(--_paper);
 }
 .oregon-uhp.uhp-root :focus-visible { outline: .15em solid var(--_accent); outline-offset: .15em; }
 .oregon-uhp.uhp-root .uhp-hint { color: var(--_muted); font-size: .9em; }
@@ -236,8 +276,9 @@
 .oregon-uhp.uhp-root .uhp-example-note { margin-block: .5em 0; }
 .oregon-uhp.uhp-root .uhp-example-note strong { color: var(--_ink); }
 .oregon-uhp.uhp-root .uhp-example-note a { color: var(--_accent); text-underline-offset: .15em; }
-/* MOCKUP (#71): the guided questions, one to a card. */
+/* The guided questions, one to a card (#71). */
 .oregon-uhp.uhp-root .uhp-guide {
+  scroll-margin-block-start: 1em;
   display: grid;
   gap: 1em;
   max-inline-size: 38em;
@@ -254,24 +295,127 @@
 .oregon-uhp.uhp-root .uhp-guide-follow { padding-block-start: .4em; }
 .oregon-uhp.uhp-root .uhp-choices { display: grid; gap: .5em; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .oregon-uhp.uhp-root .uhp-choices > legend { padding: 0; margin-block-end: .5em; font-weight: 650; }
-.oregon-uhp.uhp-root .uhp-choices-row { display: flex; flex-wrap: wrap; }
+/* Answer choices (#78): cards that lift, with a large check circle; the radio stays the real control. */
 .oregon-uhp.uhp-root .uhp-choice {
+  position: relative;
   display: flex;
-  gap: .75em;
+  gap: .9em;
   align-items: center;
-  min-block-size: 2.75em;
-  padding: .7em .9em;
+  min-block-size: 3.25em;
+  padding: .9em 1.1em;
   border: 1px solid var(--_control-line);
-  border-radius: .5em;
-  background: var(--_surface);
+  border-radius: .75em;
+  background: var(--_paper);
+  color: var(--_ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--_shadow) 25%, transparent);
   cursor: pointer;
+  transition: background-color .15s ease-out, border-color .15s ease-out, box-shadow .15s ease-out, transform .15s ease-out;
 }
-.oregon-uhp.uhp-root .uhp-choices-row .uhp-choice { min-inline-size: 3.5em; align-items: center; }
-.oregon-uhp.uhp-root .uhp-choice:hover { border-color: var(--_ink); }
-.oregon-uhp.uhp-root .uhp-choice:has(input:checked) { border-color: var(--_accent); box-shadow: inset 0 0 0 1px var(--_accent); }
-.oregon-uhp.uhp-root .uhp-choice input { margin: 0; inline-size: 1.2em; block-size: 1.2em; accent-color: var(--_accent); flex: none; }
-.oregon-uhp.uhp-root .uhp-choice > span { display: grid; gap: .15em; }
-.oregon-uhp.uhp-root .uhp-choice strong { font-weight: 650; }
+/* Only where a pointer can hover: on a touch screen the lift would stay on the last card tapped. */
+@media (hover: hover) {
+  .oregon-uhp.uhp-root .uhp-choice:hover {
+    border-color: var(--_accent);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--_accent) 18%, transparent);
+    transform: translateY(-1px);
+  }
+}
+.oregon-uhp.uhp-root .uhp-choice:active { transform: translateY(0) scale(.99); }
+.oregon-uhp.uhp-root .uhp-choice:has(input:checked) {
+  border-color: var(--_accent);
+  background: color-mix(in srgb, var(--_accent) 14%, var(--_paper));
+  box-shadow: inset 0 0 0 1px var(--_accent), 0 6px 16px color-mix(in srgb, var(--_accent) 22%, transparent);
+}
+.oregon-uhp.uhp-root .uhp-choice:has(input:checked) strong { color: var(--_accent); }
+.oregon-uhp.uhp-root .uhp-choice:has(input:focus-visible) { outline: .15em solid var(--_accent); outline-offset: .2em; }
+/* The real radio is kept for keyboards, screen readers and forms, out of sight; the mark beside it is drawn. */
+.oregon-uhp.uhp-root :is(.uhp-choice, .uhp-check) input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.oregon-uhp.uhp-root .uhp-mark {
+  flex: none;
+  display: grid;
+  inline-size: 1.6em;
+  block-size: 1.6em;
+  border: 2px solid var(--_control-line);
+  border-radius: 50%;
+  background: var(--_paper);
+  transition: border-color .15s ease-out, background-color .15s ease-out;
+}
+.oregon-uhp.uhp-root .uhp-mark::after {
+  content: "";
+  background: var(--_surface);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='currentColor' stroke-width='2.4'/%3E%3C/svg%3E") center / 100% no-repeat;
+  opacity: 0;
+  transform: scale(.4);
+  transition: opacity .15s ease-out, transform .15s ease-out;
+}
+/* An unpicked choice's circle is smaller than the picked one's; scaled, so nothing moves when it grows. */
+.oregon-uhp.uhp-root .uhp-choice input:not(:checked) + .uhp-mark { transform: scale(.72); }
+.oregon-uhp.uhp-root .uhp-check .uhp-mark { inline-size: 1.3em; block-size: 1.3em; border-radius: .3em; }
+.oregon-uhp.uhp-root :is(.uhp-choice:hover, .uhp-check:hover) input:not(:checked) + .uhp-mark { border-color: var(--_accent); }
+.oregon-uhp.uhp-root input:checked + .uhp-mark { border-color: var(--_accent); background: var(--_accent); animation: uhp-pop .25s ease-out; }
+.oregon-uhp.uhp-root input:checked + .uhp-mark::after { opacity: 1; transform: none; }
+.oregon-uhp.uhp-root .uhp-check:has(input:focus-visible) .uhp-mark { outline: .15em solid var(--_accent); outline-offset: .15em; }
+@keyframes uhp-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.oregon-uhp.uhp-root .uhp-choice > span { display: grid; gap: .2em; }
+.oregon-uhp.uhp-root .uhp-choice strong { font-weight: 650; font-size: 1.05em; transition: color .15s ease-out; }
+/* Short answers (sizes, yes or no): tiles with no dot; the chosen one fills, like .uhp-seg. */
+.oregon-uhp.uhp-root .uhp-choices-row { display: flex; flex-wrap: wrap; gap: .5em; }
+.oregon-uhp.uhp-root .uhp-choices-row .uhp-choice {
+  justify-content: center;
+  align-items: center;
+  min-inline-size: 5em;
+  min-block-size: 3em;
+  padding: .5em .75em;
+  font-variant-numeric: tabular-nums;
+}
+.oregon-uhp.uhp-root .uhp-choices-row .uhp-choice:has(input:checked) {
+  border-color: var(--_accent);
+  background: var(--_accent);
+  color: var(--_surface);
+  box-shadow: inset 0 0 0 2px var(--_paper), 0 6px 16px color-mix(in srgb, var(--_accent) 30%, transparent);
+  animation: uhp-pop .25s ease-out;
+}
+.oregon-uhp.uhp-root .uhp-choices-row .uhp-choice:has(input:checked) strong { color: inherit; }
+.oregon-uhp.uhp-root .uhp-choices-row .uhp-mark { display: none; }
+.oregon-uhp.uhp-root .uhp-choices-num { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.oregon-uhp.uhp-root .uhp-choices-num .uhp-choice { min-inline-size: 0; font-size: 1.1em; }
+@container uhp (min-width: 32em) {
+  .oregon-uhp.uhp-root .uhp-choices-num { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Important, because the rules for a chosen answer are more specific than this one. A pseudo-element needs a rule of its own. */
+  .oregon-uhp.uhp-root :is(.uhp-choice, .uhp-mark, .uhp-choice strong, .uhp-seg button) { transition: none !important; animation: none !important; }
+  .oregon-uhp.uhp-root .uhp-mark::after { transition: none !important; }
+  .oregon-uhp.uhp-root :is(.uhp-choice:hover, .uhp-choice:active) { transform: none; }
+}
+@media (forced-colors: active) {
+  /* System colors replace the drawn mark's fill, so the real control comes back. */
+  .oregon-uhp.uhp-root :is(.uhp-choice, .uhp-check) input { position: static; inline-size: 1.2em; block-size: 1.2em; clip-path: none; appearance: auto; }
+  .oregon-uhp.uhp-root .uhp-mark { display: none; }
+  .oregon-uhp.uhp-root .uhp-choice:has(input:checked) { border-width: 3px; }
+}
+/* The "or" choice sits centered under its rule, on every question that has one. */
+.oregon-uhp.uhp-root .uhp-guide-alt { display: grid; gap: .5em; justify-items: center; text-align: center; }
+.oregon-uhp.uhp-root .uhp-guide-or {
+  display: flex;
+  align-items: center;
+  gap: .75em;
+  justify-self: stretch;
+  color: var(--_muted);
+  font-size: .85em;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.oregon-uhp.uhp-root .uhp-guide-or::before,
+.oregon-uhp.uhp-root .uhp-guide-or::after { content: ""; flex: 1; border-block-start: 1px solid var(--_line); }
 .oregon-uhp.uhp-root .uhp-guide-nav { display: flex; gap: .75em; justify-content: flex-end; margin-block-start: .25em; }
 .oregon-uhp.uhp-root .uhp-button {
   min-block-size: 2.75em;
@@ -285,11 +429,16 @@
   cursor: pointer;
 }
 .oregon-uhp.uhp-root .uhp-button-quiet { border-color: var(--_control-line); background: var(--_surface); color: var(--_ink); }
-.oregon-uhp.uhp-root .uhp-guide > .uhp-button-quiet { justify-self: start; text-align: start; }
-.oregon-uhp.uhp-root .uhp-guide-error { color: var(--_error); font-weight: 650; }
+/* The other way to answer, chosen before: it stands until an amount is typed. */
+.oregon-uhp.uhp-root .uhp-guide-alt .uhp-button-quiet[aria-pressed="true"] {
+  border-color: var(--_accent);
+  background: color-mix(in srgb, var(--_accent) 14%, var(--_paper));
+  box-shadow: inset 0 0 0 1px var(--_accent);
+  color: var(--_accent);
+}
 .oregon-uhp.uhp-root .uhp-answers { font-size: .9em; color: var(--_muted); }
-.oregon-uhp.uhp-root .uhp-check { display: flex; gap: .5em; align-items: center; font-weight: 400; cursor: pointer; }
-.oregon-uhp.uhp-root .uhp-check input { inline-size: 1.1em; block-size: 1.1em; margin: 0; accent-color: var(--_accent); }
+.oregon-uhp.uhp-root .uhp-check { position: relative; display: flex; gap: .5em; align-items: center; font-weight: 400; cursor: pointer; }
+.oregon-uhp.uhp-root .uhp-field label.uhp-check { display: flex; gap: .5em; align-items: center; font-weight: 400; }
 /* A row whose amount is a range needs the width: the comparison goes under it. */
 .oregon-uhp.uhp-root .uhp-rows.uhp-rows-ranged > .uhp-bill { grid-template-columns: minmax(0, 12.5em) minmax(0, 1fr); }
 .oregon-uhp.uhp-root .uhp-rows.uhp-rows-ranged .uhp-bill-amount { grid-column: 1 / -1; grid-row: auto; font-size: 1.3em; text-align: start; }
@@ -309,6 +458,8 @@
 .oregon-uhp.uhp-root .uhp-range-now { position: absolute; inset-block: -.3em; border-inline-start: 2px dashed var(--_ink); }
 @media (forced-colors: active) { .oregon-uhp.uhp-root .uhp-range-bar { outline: .15em solid; outline-offset: -.15em; } }
 .oregon-uhp.uhp-root .uhp-field-error { color: var(--_muted); font-size: .9em; }
+/* After the rule above, which it has to win over. */
+.oregon-uhp.uhp-root .uhp-guide-error { color: var(--_error); font-size: 1em; font-weight: 650; }
 .oregon-uhp.uhp-root .uhp-field-note { color: var(--_ink); }
 .oregon-uhp.uhp-root .uhp-cost-carried .uhp-field-note { padding: .5em .7em; border-inline-start: 3px solid var(--_accent); background: var(--_grid); border-radius: .3em; }
 .oregon-uhp.uhp-root .uhp-sample {
@@ -554,6 +705,9 @@
 
 @media print {
   .oregon-uhp.uhp-root .uhp-sticky, .oregon-uhp.uhp-root .uhp-tip { display: none !important; }
+  /* The answers the results rest on belong on paper, folded or not; the button that opens them does not. */
+  .oregon-uhp.uhp-root .uhp-answers-fold { display: none !important; }
+  .oregon-uhp.uhp-root .uhp-answered > .uhp-inputs.uhp-folded { display: grid !important; }
 }
 
 /* Paper is light, whatever theme is on screen. */

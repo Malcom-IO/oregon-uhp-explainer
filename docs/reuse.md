@@ -73,18 +73,28 @@ optional:
 | `theme` | `'light'`, `'dark'` or `'auto'`. `auto`, the default, follows the reader's system setting. Name a theme if your page has one fixed look. |
 | `headingLevel` | `1`, `2` or `3`: the heading level of the calculator's title. The default is `2`. Headings inside the calculator follow from it. |
 | `show` | `'all'` (the default), `'household'` or `'employer'`: which calculator to show. |
+| `guided` | The household calculator opens on guided questions, one at a time, with nothing filled in and no amount until they are answered. The full calculator then opens holding the answers, with a way back to the questions. Pass `false` to open the full calculator at once, on the Board's example household, as before 1.4.0. `show: 'employer'` has no questions. |
 | `header` | `false` leaves out the title, the source snapshot line and the “unofficial” note. The page around the calculator must then state all three itself. |
 | `sectionTitles` | `false` leaves out the section titles ("Household calculator", "Employer payroll tax calculator") under a heading your page already has. Each section keeps the title as its accessible name, and the headings inside move up a level. |
 | `initialCoverage` | `'employer'` (the default), `'own'`, `'medicare'`, `'ohp'` or `'none'`: how the household is covered today. It sets the employer it implies and the starting “what you pay now”: an example that follows the coverage, the household size, the employer and, for `'own'`, the income. It keeps following them until the reader types an amount. [SOURCES.md](../SOURCES.md#our-calculations-not-published-figures) lists the amounts. |
 | `initialIncome`, `initialHouseholdSize`, `initialEmployer`, `initialPayroll`, `initialWages`, `initialCurrentCost` | Starting values. A value the matching field would not accept is ignored. `initialWages` is the part of the income that is wages; left out, all of it is. `initialCurrentCost` counts as the reader's own amount: the example does not replace it. |
+| `initialPayrollUnknown` | `true` starts with “I don’t know” ticked for the employer's payroll. Each model then shows a range, from its amount at the very largest employers to its amount at an employer too small to owe the payroll tax. |
 | `initialBusinessKind`, `initialBusinessPayroll`, `initialBusinessSpend` | Starting values for the employer calculator: `'private'` or `'public'`, a payroll above zero, and current benefit spending. |
 
-The calculator opens with results already showing: the Board's example couple,
-with $85,000 of income, a private employer with an $8.5 million payroll, and the
-$4,700 a year the Board says such a couple pays today. The employer calculator
-opens with an example $1.1 million payroll and $110,000 of benefit spending,
-labeled as an example. Readers change any of it and the results follow as they
-type.
+The household calculator opens on its guided questions, with nothing filled in.
+Starting values you pass for the household are not shown as the reader's answers;
+they apply to the full calculator, when you pass `guided: false`. "Just looking"
+always opens the Board's example household. After the questions, a calculator narrower than 60em shows
+the results first, with the answers folded under a "Change your answers" button,
+and the employer calculator sits closed under one line, "Are you an employer? See
+the payroll tax calculator".
+
+With `guided: false` the calculator opens with results already showing: the Board's
+example couple, with $85,000 of income, a private employer with an $8.5 million
+payroll, and the $4,700 a year the Board says such a couple pays today. The employer
+calculator opens with an example $1.1 million payroll and $110,000 of benefit
+spending, labeled as an example. Readers change any of it and the results follow as
+they type.
 
 ## The whole explainer page, in your own site
 

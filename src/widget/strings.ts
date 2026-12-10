@@ -32,6 +32,9 @@ export const copy = {
     'self-employed, count profit after expenses, not sales. If the result is below zero, enter 0: the ' +
     'contribution is $0 at any income inside the exemption.',
   slider: 'Adjust household income',
+  sliderWages: 'Adjust wages from this employer',
+  sliderPayroll: 'Adjust the employer’s total payroll',
+  sliderCost: 'Adjust what you pay now',
   wageSource: 'Who pays your wages',
   payroll: 'Its total payroll per year, roughly',
   payrollHint: 'Roughly: employees times typical pay.',
@@ -100,28 +103,27 @@ export const copy = {
   rangeEnds: (low: string, lowAt: string, high: string, highAt: string) => `${low} ${lowAt}, up to ${high} ${highAt}`,
   atLargest: 'at the very largest employers',
   atSmallest: 'at a very small one',
-  atTenMillion: 'at a $10 million payroll',
   rangeChart: 'Each model’s range at your income',
   rangeChartLabel: 'A bar for each model from its lowest to its highest amount. The rows above give the amounts.',
   rangeChartNow: (label: string, amount: string) => `Dashed line: ${label.toLowerCase()}, ${amount}.`,
   rangeChartScale: (top: string) => `Each bar runs from $0 at the left to ${top} at the right.`,
   rangeDetail: (gross: string, credit: string, least?: string) =>
     `${gross} before a worker credit of ${least ? `${least} to ${credit}` : `up to ${credit}`}.`,
-  payrollSizeLabel: 'What you know about the payroll',
-  payrollSizeKnown: 'I know it, at least roughly',
-  payrollSizeSmall: 'Under $500,000 a year',
-  payrollSizeLarge: 'Over $10 million a year',
-  payrollSizeUnknown: 'I don’t know',
-  payrollLargeNote:
-    'A larger payroll means a higher payroll tax rate for the employer and a bigger worker credit for you, so the bill is lower. ' +
-    'Models without a worker credit show one amount.',
+  payrollUnknown: 'I don’t know. Show me the range',
   payrollUnknownNote:
     'A larger payroll means a higher payroll tax rate for the employer and a bigger worker credit for you, so the bill is lower. ' +
     'An employer with a payroll under $500,000 owes no payroll tax, so there is no credit. Models without a worker credit show one amount.',
-  chartNeedsPayroll: 'For the chart by income, choose “I know it, at least roughly” under the payroll question and enter an amount.',
+  chartNeedsPayroll: 'For the chart by income, clear “I don’t know” under the payroll question and enter an amount.',
   yourAnswers: 'These are your answers. Change any of them and the results follow.',
   boardExample: 'This is the Board’s example household, not yours.',
-  startOver: 'Start over',
+  startOver: 'Go through the questions again',
+  answerQuestions: 'Answer the questions for your household',
+  changeAnswers: 'Change your answers',
+  hideAnswers: 'Hide your answers',
+  answersSummary: (coverage: string, size: number, income: string) =>
+    `${coverage} · ${size} ${size === 1 ? 'person' : 'people'} · ${income} a year`,
+  exampleSummary: 'The Board’s example household',
+  employerFold: 'Are you an employer? See the payroll tax calculator',
   oweNothing: 'You would owe nothing',
   oweNothingCovered: 'You would owe nothing and be covered',
   payAndBeCovered: 'You would pay this contribution and be covered',
@@ -190,7 +192,7 @@ export const copy = {
   privacy: 'Your entries stay in this browser.',
 } as const;
 
-/** MOCKUP (#71): the guided questions. */
+/** The guided questions (#71). */
 export const guide = {
   progress: (step: number, of: number) => `Question ${step} of ${of}`,
   coverage: 'How is your household covered today?',
@@ -208,8 +210,9 @@ export const guide = {
   allWages: 'Is all of your household income wages from this employer?',
   yes: 'Yes',
   no: 'No',
-  answerWages: 'Say whether all of your income is wages from this employer.',
-  payroll: 'Do you know that employer’s total payroll per year?',
+  answerWages: 'Say whether all of your household income is wages from this employer.',
+  enterIncome: 'Enter your household’s yearly income.',
+  payroll: 'What is that employer’s total payroll per year?',
   payrollWhy: 'That is everything it pays all of its employees in a year. In some models, a bigger payroll lowers your bill.',
   payrollUnknown: 'I don’t know. Show me the range',
   payrollUnknownMore: 'Most people don’t know it. Your results will show each model’s lowest and highest amount.',
@@ -217,14 +220,18 @@ export const guide = {
   enterPayroll: 'Enter the payroll, or choose “I don’t know” below.',
   cost: 'What does your household pay for care now, per year?',
   enterCost: 'Enter what you pay now, or choose the example below.',
+  enterCostOrNothing: 'Enter what you pay now, or choose “I pay nothing” below.',
+  enterWages: 'Enter the wages from this employer.',
   useExample: (amount: string) => `I’m not sure. Use the example for a household like mine, ${amount}`,
   payNothing: 'I pay nothing',
   exampleLabeled: 'The results will say they are compared with an example, not your own cost.',
   chooseOne: 'Choose one to go on.',
+  noAnswer: 'No amount yet',
+  or: 'or',
   back: 'Back',
   next: 'Next',
   results: 'See your results',
-  explore: 'Just exploring? See the Board’s example household instead.',
+  explore: 'Just looking. Show me the Board’s example household',
   payrollSpread: 'Part of this spread comes from your employer’s payroll, which is not known exactly.',
 } as const;
 

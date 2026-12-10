@@ -37,16 +37,36 @@ export function parseAmount(raw: string): number | undefined {
  * for the field's own message to answer.
  */
 export function groupWhileTyping(input: HTMLInputElement): void {
+  const GROUPED = /^\s*\$?\s*[1-9]\d{0,2}(,\d{3})+(\.\d*)?\s*$/;
   let last = input.value;
   // A reader who types a comma is placing it themselves, perhaps as a decimal mark. From then
   // on the text is left alone, and the field's own check answers it, until the box is emptied.
   let ownCommas = false;
+  // While text is being composed (an input method, some phone keyboards) the box is left alone;
+  // the composed text is checked once, when it is committed.
+  input.addEventListener('compositionend', event => {
+    const before = input.value;
+    handle(event.data, 'insertCompositionText');
+    // Whoever listens to the box last heard the text as it was being composed.
+    if (input.value !== before) input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   input.addEventListener('input', event => {
     const { data, inputType, isComposing } = event as InputEvent;
-    if (isComposing) return;
+    if (!isComposing) handle(data, inputType ?? '');
+  });
+  function handle(data: string | null, inputType: string) {
     let raw = input.value;
-    if (raw.trim() === '') ownCommas = false;
-    else if (typeof data === 'string' && data.includes(',') && inputType === 'insertText') ownCommas = true;
+    if (raw.trim() === '' || !raw.includes(',') || GROUPED.test(raw)) {
+      // Empty, or commas only between groups of three: the commas are no longer the reader's own.
+      ownCommas = false;
+    } else if (!ownCommas && !inputType.startsWith('delete')) {
+      // A comma that is not between groups of three is the reader's if it came with this edit:
+      // typed, composed, pasted or dropped. "1,5" must be refused, not read as 15. Where the
+      // edit does not say what it brought (a fill-in, an undo), any such comma counts as theirs.
+      // Digits typed or pasted into an amount this function grouped bring none, and are regrouped;
+      // removing text cannot add one.
+      ownCommas = (data || raw).includes(',');
+    }
     const parts = ownCommas ? null : /^\s*\$?\s*([\d,]*)(\.\d*)?\s*$/.exec(raw);
     if (!parts) {
       last = raw;
@@ -76,7 +96,7 @@ export function groupWhileTyping(input: HTMLInputElement): void {
       input.setSelectionRange(at, at);
     }
     last = input.value;
-  });
+  }
   // The box is also written from code (the slider, the example button), which fires no input event.
   input.addEventListener('focus', () => { last = input.value; });
 }
@@ -162,4 +182,84 @@ export function announcer(node: HTMLElement) {
       clearTimeout(clearing);
     },
   };
+}
+
+/** What a slider needs from its scale (see model/income-scale.ts). */
+interface Scale { max: number; positions: number; at(position: number): number; positionOf(amount: number): number }
+
+interface SliderText {
+  label: string;
+  /** Said for the slider while the box is empty. */
+  empty: string;
+  format: (amount: number) => string;
+  field: (amount: number) => string;
+  /**
+   * The amount an empty box stands for, where it stands for one (blank wages mean all income).
+   * The thumb rests there, so a nudge moves from that amount, not from $0.
+   */
+  emptyAmount?: () => number | undefined;
+  /** The lowest position the thumb reaches, for a box that refuses $0. */
+  floor?: number;
+  /** The amounts printed under the two ends of the track. */
+  ends?: (amount: number) => string;
+}
+
+/**
+ * A slider that moves with a dollar box (#78). Dragging writes the amount into the box and
+ * fires the box's own input event, so everything that listens to the box hears it. Typing in
+ * the box moves the slider. An empty box leaves the thumb at the left, or at the amount the
+ * empty box stands for (`emptyAmount`): the slider never fills in an amount by itself. Call
+ * `sync` after setting the box's value from code.
+ */
+export function amountSlider(
+  doc: Document,
+  input: HTMLInputElement,
+  scale: Scale,
+  text: SliderText,
+): { slider: HTMLInputElement; ends: HTMLElement; sync: () => void } {
+  const slider = element(doc, 'input', undefined, 'uhp-slider');
+  slider.type = 'range';
+  if (input.id) slider.id = `${input.id}-slider`;
+  const floor = text.floor ?? 0;
+  slider.min = String(floor);
+  slider.max = String(scale.positions);
+  slider.setAttribute('aria-label', text.label);
+  const ends = sliderEnds(doc, scale, text.ends ?? text.format, floor);
+  const top = ends.lastElementChild!;
+  const topText = top.textContent;
+  // An amount typed past the end of the track becomes the track's end, one position beyond the
+  // scale, so the thumb and the amount under it still say what the box holds.
+  let beyond: number | undefined;
+  const sync = () => {
+    const value = parseAmount(input.value);
+    const known = value !== undefined && Number.isFinite(value);
+    const stands = known ? undefined : text.emptyAmount?.();
+    const shown = known ? value : stands;
+    beyond = shown !== undefined && shown > scale.max ? shown : undefined;
+    slider.max = String(scale.positions + (beyond === undefined ? 0 : 1));
+    const end = beyond === undefined ? topText : (text.ends ?? text.format)(beyond);
+    if (top.textContent !== end) top.textContent = end;
+    const at = (amount: number) => amount > scale.max ? scale.positions + 1 : scale.positionOf(amount);
+    slider.value = String(known ? Math.max(floor, at(value)) : stands === undefined ? floor : at(stands));
+    // An empty box shows a hollow thumb, so the left end does not read as an answer of $0.
+    slider.toggleAttribute('data-uhp-empty', !known && stands === undefined);
+    // The slider only reaches round amounts; announce the amount the box holds.
+    slider.setAttribute('aria-valuetext', known ? text.format(value) : text.empty);
+  };
+  slider.addEventListener('input', () => {
+    const position = slider.valueAsNumber;
+    input.value = text.field(beyond !== undefined && position > scale.positions ? beyond : scale.at(position));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  input.addEventListener('input', sync);
+  sync();
+  return { slider, ends, sync };
+}
+
+/** The amounts at the two ends of a slider's track, under it. The slider's own value text says the same to a screen reader. */
+export function sliderEnds(doc: Document, scale: Scale, format: (amount: number) => string, floor = 0): HTMLElement {
+  const ends = element(doc, 'div', undefined, 'uhp-slider-ends');
+  ends.setAttribute('aria-hidden', 'true');
+  ends.append(element(doc, 'span', format(scale.at(floor))), element(doc, 'span', format(scale.max)));
+  return ends;
 }

@@ -3,7 +3,10 @@ import { incomeAt, SLIDER_POSITIONS } from '../model/income-scale';
 import { bill, employerRate, MODELS, payrollTax, SCENARIOS, schedule } from '../model/uhp-model';
 import type { EmployerKind } from '../model/uhp-model';
 import { ANNOUNCE_DELAY, ANNOUNCE_LINGER, parseAmount } from './dom';
-import { mount } from './index';
+import { mount as mountWidget } from './index';
+
+// The full form, unless a test asks for the guided questions with guided: true.
+const mount: typeof mountWidget = (host, options = {}) => mountWidget(host, { guided: false, ...options });
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',

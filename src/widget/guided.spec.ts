@@ -7,7 +7,10 @@
  */
 import { bill, FPL_138, FPL_200, MODELS } from '../model/uhp-model';
 import { groupWhileTyping, parseAmount } from './dom';
-import { mount } from './index';
+import { mount as mountWidget } from './index';
+
+// The full form, unless a test asks for the guided questions with guided: true.
+const mount: typeof mountWidget = (host, options = {}) => mountWidget(host, { guided: false, ...options });
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const COVERAGE = 'How you are covered today';
@@ -54,7 +57,7 @@ const pick = (value: string) => {
 const type = (value: string) => set([...host.querySelectorAll<HTMLInputElement>('.uhp-guide input[type="text"]')]
   .find(node => !node.closest('[hidden]'))!, value);
 const next = () => host.querySelector('form.uhp-guide')!.dispatchEvent(new Event('submit', { cancelable: true }));
-const other = () => host.querySelector<HTMLButtonElement>('.uhp-guide > .uhp-button-quiet')!.click();
+const other = () => host.querySelector<HTMLButtonElement>('.uhp-guide-alt .uhp-button-quiet')!.click();
 
 describe('the guided questions (issue 71)', () => {
   it('asks one question at a time and shows no amount until they are answered', () => {
@@ -66,7 +69,14 @@ describe('the guided questions (issue 71)', () => {
     // Next with nothing chosen stays on the question and says why.
     next();
     expect(question()).toBe('How is your household covered today?');
-    expect(shown('.uhp-guide [role="status"]')).toBe(true);
+    expect(shown('.uhp-guide [role="alert"]')).toBe(true);
+    expect(text('.uhp-guide [role="alert"]')).toBe('Choose one to go on.');
+    // The message is tied to the choices, and goes away as soon as one is picked.
+    const first = host.querySelector<HTMLInputElement>('.uhp-guide input[type="radio"]')!;
+    expect(first.getAttribute('aria-describedby')).toBe(host.querySelector('.uhp-guide [role="alert"]')!.id);
+    pick('own');
+    expect(shown('.uhp-guide [role="alert"]')).toBe(false);
+    expect(first.hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('hands the calculator exactly what the reader answered', () => {
@@ -75,7 +85,7 @@ describe('the guided questions (issue 71)', () => {
     pick('2'); next();
     type('92000'); next();
     pick('private'); pick('no'); type('60000'); next();
-    expect(question()).toBe('Do you know that employer’s total payroll per year?');
+    expect(question()).toBe('What is that employer’s total payroll per year?');
     type('3000000'); next();
     type('6000'); next();
 
@@ -119,7 +129,12 @@ describe('the guided questions (issue 71)', () => {
       .toBe(`${usd.format(bill(MODELS[i], 70_000, 2, 'none').household)} / year`));
   });
 
-  it('starts over from the first question with nothing kept', () => {
+  const again = (label = 'Go through the questions again') =>
+    [...host.querySelectorAll('button')].find(button => button.textContent === label)!.click();
+  const back = () => [...host.querySelectorAll<HTMLButtonElement>('.uhp-guide-nav button')].find(button => button.textContent === 'Back')!.click();
+  const box = () => [...host.querySelectorAll<HTMLInputElement>('.uhp-guide input[type="text"]')].find(node => !node.closest('[hidden]'))!;
+
+  it('goes through the questions again holding every answer, as changed in the calculator', () => {
     destroy = mount(host, { guided: true });
     pick('medicare'); next();
     pick('2'); next();
@@ -127,10 +142,408 @@ describe('the guided questions (issue 71)', () => {
     pick('none'); next();
     other();
     expect(cards()).toHaveLength(5);
-    [...host.querySelectorAll('button')].find(button => button.textContent === 'Start over')!.click();
+    // An answer changed in the full calculator comes back with the rest.
+    set(control(INCOME), '61000');
+    again();
+    expect(question()).toBe('How is your household covered today?');
+    expect(cards()).toHaveLength(0);
+    expect(host.querySelector<HTMLInputElement>('.uhp-guide input:checked')?.value).toBe('medicare');
+    expect(host.ownerDocument.activeElement).toBe(host.querySelector('.uhp-guide-q'));
+    next();
+    expect(host.querySelector<HTMLInputElement>('.uhp-guide input:checked')?.value).toBe('2');
+    next();
+    expect(box().value).toBe('61,000');
+    next();
+    expect(host.querySelector<HTMLInputElement>('.uhp-guide input:checked')?.value).toBe('none');
+    next();
+    // The example, chosen the first time, still stands: it shows as chosen and Next takes it.
+    expect(host.querySelector('.uhp-guide-alt button')?.getAttribute('aria-pressed')).toBe('true');
+    next();
+    expect(cards()).toHaveLength(5);
+    expect(control<HTMLInputElement>(INCOME).value).toBe('61,000');
+    expect(shown('.uhp-example-note')).toBe(true);
+  });
+
+  it('brings back wages, a known payroll and a typed cost, and asks again for what is not an amount', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('2'); next();
+    type('92000'); next();
+    pick('private'); pick('no'); type('60000'); next();
+    type('3000000'); next();
+    type('6000'); next();
+    const before = cards().map(card => card.textContent);
+    again();
+    next(); next(); next();
+    expect([...host.querySelectorAll<HTMLInputElement>('.uhp-guide input:checked')].map(radio => radio.value)).toEqual(['private', 'no']);
+    expect(box().value).toBe('60,000');
+    next();
+    expect(box().value).toBe('3,000,000');
+    expect(host.querySelector('.uhp-guide-alt button')?.getAttribute('aria-pressed')).toBe('false');
+    next();
+    expect(box().value).toBe('6,000');
+    expect(host.querySelector('.uhp-guide-alt button')?.getAttribute('aria-pressed')).toBe('false');
+    next();
+    expect(cards().map(card => card.textContent)).toEqual(before);
+    expect(shown('.uhp-example-note')).toBe(false);
+
+    // Wages and a cost that are not amounts are asked again, not read as "all wages" and "the example".
+    set(control('Wages from this employer'), '1,5');
+    set(control(COST), 'abc');
+    again();
+    next(); next(); next();
+    expect([...host.querySelectorAll<HTMLInputElement>('.uhp-guide input:checked')].map(radio => radio.value)).toEqual(['private']);
+    next();
+    expect(question()).toBe('Who pays most of your household’s wages?');
+    pick('yes'); next(); next();
+    expect(box().value).toBe('');
+    expect(host.querySelector('.uhp-guide-alt button')?.getAttribute('aria-pressed')).toBe('false');
+    next();
+    expect(question()).toBe('What does your household pay for care now, per year?');
+  });
+
+  it('asks again for a cost the reader emptied, not the example', () => {
+    destroy = mount(host, { guided: true });
+    pick('medicare'); next();
+    pick('1'); next();
+    type('40000'); next();
+    pick('none'); next();
+    type('6000'); next();
+    set(control(COST), '');
+    again();
+    next(); next(); next(); next();
+    expect(question()).toBe('What does your household pay for care now, per year?');
+    expect(host.querySelector('.uhp-guide-alt button')?.getAttribute('aria-pressed')).toBe('false');
+    next();
+    expect(question()).toBe('What does your household pay for care now, per year?');
+  });
+
+  it('brings back "I don’t know" for the payroll', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('2'); next();
+    type('85000'); next();
+    pick('private'); pick('yes'); next();
+    other();
+    type('6000'); next();
+    again();
+    next(); next(); next(); next();
+    expect(question()).toBe('What is that employer’s total payroll per year?');
+    expect(host.querySelector('.uhp-guide-alt button')?.getAttribute('aria-pressed')).toBe('true');
+    next(); next();
+    expect(host.querySelector<HTMLInputElement>('input[type="checkbox"][id$="payroll-unknown"]')!.checked).toBe(true);
+  });
+
+  it('opens the questions empty from the Board’s example household', () => {
+    destroy = mount(host, { guided: true });
+    [...host.querySelectorAll('button')].find(button => button.textContent === 'Just looking. Show me the Board’s example household')!.click();
+    expect(cards()).toHaveLength(5);
+    expect(host.textContent).toContain('This is the Board’s example household, not yours.');
+    again('Answer the questions for your household');
     expect(question()).toBe('How is your household covered today?');
     expect(host.querySelector('.uhp-guide input:checked')).toBeNull();
-    expect(cards()).toHaveLength(0);
+  });
+
+  it('keeps what a screen holds when the reader goes back', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('2'); next();
+    type('92000');
+    back();
+    expect(question()).toBe('How many people are in your household?');
+    next();
+    expect(box().value).toBe('92,000');
+    next();
+    // Both parts of the employer question, and the wages typed under them.
+    pick('private'); pick('no'); type('60000');
+    back();
+    next();
+    expect([...host.querySelectorAll<HTMLInputElement>('.uhp-guide input:checked')].map(radio => radio.value)).toEqual(['private', 'no']);
+    expect(box().value).toBe('60,000');
+    // "I don't know", then Back and Next: the answer still stands without choosing it again.
+    next();
+    other();
+    back();
+    expect(host.querySelector('.uhp-guide-alt button')?.getAttribute('aria-pressed')).toBe('true');
+    next();
+    expect(question()).toBe('What does your household pay for care now, per year?');
+  });
+
+  it('keeps the count and the button in step with the employer chosen', () => {
+    destroy = mount(host, { guided: true });
+    pick('none'); next();
+    pick('1'); next();
+    type('40000'); next();
+    const submit = () => host.querySelector<HTMLButtonElement>('.uhp-guide-nav button[type="submit"]')!.textContent;
+    expect(text('.uhp-guide-step')).toBe('Question 4 of 5');
+    expect(submit()).toBe('Next');
+    pick('public');
+    expect(text('.uhp-guide-step')).toBe('Question 4 of 4');
+    expect(submit()).toBe('See your results');
+    pick('private');
+    expect(text('.uhp-guide-step')).toBe('Question 4 of 5');
+    expect(submit()).toBe('Next');
+  });
+
+  it('clears a message once the amount is fixed, and says when wages pass the income', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('2'); next();
+    type('85k'); next();
+    expect(text('.uhp-guide [role="alert"]')).toBe('Enter a dollar amount in digits, such as 85,000 or 85000.50.');
+    expect(box().getAttribute('aria-invalid')).toBe('true');
+    expect(box().getAttribute('aria-describedby')).toContain(host.querySelector('.uhp-guide [role="alert"]')!.id);
+    type('85000');
+    expect(shown('.uhp-guide [role="alert"]')).toBe(false);
+    expect(box().hasAttribute('aria-invalid')).toBe(false);
+    next();
+    pick('private'); pick('no'); next();
+    expect(text('.uhp-guide [role="alert"]')).toBe('Enter the wages from this employer.');
+    const note = () => [...host.querySelectorAll<HTMLElement>('.uhp-guide .uhp-field-note')].some(node => !node.hidden && !node.closest('[hidden]'));
+    type('60000');
+    expect(note()).toBe(false);
+    type('200000');
+    expect(note()).toBe(true);
+    expect(host.querySelector('.uhp-guide .uhp-field-note')?.textContent).toContain('These wages are more than the income entered.');
+  });
+
+  it('gives every field an id of its own, apart from a second calculator on the page', () => {
+    const second = document.createElement('div');
+    document.body.append(second);
+    destroy = mount(host, { guided: true });
+    const remove = mount(second, { guided: true });
+    const ids = [...document.querySelectorAll('.uhp-guide [id]')].map(node => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const field of document.querySelectorAll('.uhp-guide :is(input, button[id])')) expect(field.id).toMatch(/^oregon-uhp-/);
+    remove();
+    second.remove();
+  });
+});
+
+describe('a host’s own starting values and the questions (issue 79)', () => {
+  it('hands over only what the reader answered, not a host’s starting wages, payroll or cost', () => {
+    destroy = mount(host, { guided: true, initialWages: 20_000, initialCurrentCost: 9_999, initialPayrollUnknown: true });
+    pick('employer'); next();
+    pick('2'); next();
+    type('85000'); next();
+    pick('private'); pick('yes'); next();
+    type('3000000'); next();
+    other();
+    expect(control<HTMLInputElement>('Wages from this employer').value).toBe('');
+    expect(control<HTMLInputElement>(PAYROLL).value).toBe('3,000,000');
+    expect(control<HTMLInputElement>(COST).value).toBe('4,700');
+    expect(shown('.uhp-example-note')).toBe(true);
+    cards().forEach((card, i) => expect(card.querySelector('.uhp-bill-amount')?.textContent)
+      .toBe(`${usd.format(bill(MODELS[i], 85_000, 2, 'private', 3_000_000).household)} / year`));
+  });
+
+  it('calls the example household an example whatever the host started with', () => {
+    destroy = mount(host, { guided: true, initialCoverage: 'own', initialIncome: 50_000, initialPayroll: 2_000_000 });
+    [...host.querySelectorAll('button')].find(button => button.textContent === 'Just looking. Show me the Board’s example household')!.click();
+    expect(host.textContent).toContain('This is the Board’s example household, not yours.');
+    expect(control<HTMLInputElement>('Household income per year').value).toBe('85,000');
+    expect(control<HTMLSelectElement>('How you are covered today').value).toBe('employer');
+    expect(control<HTMLInputElement>(PAYROLL).value).toBe('8,500,000');
+    expect(host.textContent).not.toContain('These are your answers.');
+  });
+
+  it('removes the calculator that followed the questions when the host removes what it mounted', () => {
+    const remove = mount(host, { guided: true });
+    [...host.querySelectorAll('button')].find(button => button.textContent === 'Just looking. Show me the Board’s example household')!.click();
+    expect(host.querySelector('.uhp-calc')).not.toBeNull();
+    remove();
+    expect(host.querySelector('.oregon-uhp')).toBeNull();
+    // And after going back to the questions and through them again.
+    const again = mount(host, { guided: true });
+    [...host.querySelectorAll('button')].find(button => button.textContent === 'Just looking. Show me the Board’s example household')!.click();
+    [...host.querySelectorAll('button')].find(button => button.textContent === 'Answer the questions for your household')!.click();
+    expect(host.querySelector('.uhp-guide')).not.toBeNull();
+    again();
+    expect(host.querySelector('.oregon-uhp')).toBeNull();
+  });
+});
+
+describe('after the questions (issue 78)', () => {
+  const answer = () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('3'); next();
+    type('85000'); next();
+    pick('private'); pick('yes'); next();
+    other();
+    type('6000'); next();
+  };
+
+  it('folds the answers under one line, which opens them', () => {
+    answer();
+    const inputs = host.querySelector('.uhp-inputs')!;
+    const toggle = host.querySelector<HTMLButtonElement>('.uhp-answers-fold button')!;
+    expect(text('.uhp-answers-summary')).toBe('Through a job · 3 people · $85,000 a year');
+    expect(inputs.classList.contains('uhp-folded')).toBe(true);
+    expect(toggle.textContent).toBe('Change your answers');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe(inputs.id);
+    toggle.click();
+    expect(inputs.classList.contains('uhp-folded')).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.textContent).toBe('Hide your answers');
+    set(control(INCOME), '91000');
+    expect(text('.uhp-answers-summary')).toBe('Through a job · 3 people · $91,000 a year');
+  });
+
+  it('closes the employer calculator under the results, and leaves a form opened directly as it was', () => {
+    answer();
+    const fold = host.querySelector<HTMLDetailsElement>('details.uhp-employer-fold')!;
+    expect(fold.open).toBe(false);
+    expect(fold.querySelector('summary')?.textContent).toBe('Are you an employer? See the payroll tax calculator');
+    expect(fold.querySelector('.uhp-business')).not.toBeNull();
+    destroy?.();
+    destroy = mount(host);
+    expect(host.querySelector('.uhp-employer-fold')).toBeNull();
+    expect(host.querySelector('.uhp-answers-fold')).toBeNull();
+    expect(host.querySelector('.uhp-inputs')!.classList.contains('uhp-folded')).toBe(false);
+  });
+});
+
+describe('the sliders beside the dollar boxes (issue 78)', () => {
+  const slider = (label: string) => host.querySelector<HTMLInputElement>(`input[type="range"][aria-label="${label}"]`)!;
+  const drag = (target: HTMLInputElement, position: number) => {
+    target.value = String(position);
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  it('starts a question’s slider empty, and writes the box when it moves', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('2'); next();
+    const income = slider('Adjust household income');
+    const box = host.querySelector<HTMLInputElement>('.uhp-guide input[type="text"]')!;
+    expect(box.value).toBe('');
+    expect(income.hasAttribute('data-uhp-empty')).toBe(true);
+    expect(income.getAttribute('aria-valuetext')).toBe('No amount yet');
+    drag(income, 85);
+    expect(box.value).toBe('85,000');
+    expect(income.hasAttribute('data-uhp-empty')).toBe(false);
+    expect(income.getAttribute('aria-valuetext')).toBe('$85,000');
+    set(box, '120000');
+    expect(income.value).toBe('120');
+    expect([...income.nextElementSibling!.children].map(node => node.textContent)).toEqual(['$0', '$4M']);
+  });
+
+  it('makes an amount typed past the end of the track the track’s end', () => {
+    destroy = mount(host, { initialCoverage: 'employer', initialCurrentCost: 6_000 });
+    const cost = slider('Adjust what you pay now');
+    const top = () => cost.nextElementSibling!.lastElementChild!.textContent;
+    expect([cost.max, top()]).toEqual(['660', '$60K']);
+    set(control(COST), '70000');
+    expect([cost.max, cost.value, top()]).toEqual(['661', '661', '$70K']);
+    expect(cost.getAttribute('aria-valuetext')).toBe('$70,000');
+    // The end position is the typed amount; the rest of the track is the scale as before.
+    drag(cost, 660);
+    expect(control<HTMLInputElement>(COST).value).toBe('60,000');
+    expect([cost.max, top()]).toEqual(['660', '$60K']);
+  });
+
+  it('starts the full calculator’s payroll slider above $0 too', () => {
+    destroy = mount(host, { initialCoverage: 'employer', initialEmployer: 'private' });
+    expect(slider('Adjust the employer’s total payroll').min).toBe('1');
+  });
+
+  it('never offers a payroll of $0', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('2'); next();
+    type('85000'); next();
+    pick('private'); pick('yes'); next();
+    const payroll = slider('Adjust the employer’s total payroll');
+    expect(payroll.min).toBe('1');
+    drag(payroll, 1);
+    expect(host.querySelector<HTMLInputElement>('.uhp-guide input[type="text"]')!.value).toBe('10,000');
+  });
+
+  it('rests the wages slider at the income while the wages are blank, so a nudge keeps the worker credit', () => {
+    destroy = mount(host, { initialCoverage: 'employer', initialEmployer: 'private', initialIncome: 85_000, initialPayroll: 3_000_000 });
+    const wages = slider('Adjust wages from this employer');
+    expect(control<HTMLInputElement>('Wages from this employer').value).toBe('');
+    expect(wages.value).toBe('85');
+    const before = cards().map(card => card.querySelector('.uhp-bill-amount')?.textContent);
+    drag(wages, 84);
+    expect(control<HTMLInputElement>('Wages from this employer').value).toBe('84,000');
+    cards().forEach((card, i) => expect(card.querySelector('.uhp-bill-amount')?.textContent)
+      .toBe(`${usd.format(bill(MODELS[i], 85_000, 2, 'private', 3_000_000, 84_000).household)} / year`));
+    expect(before).toHaveLength(5);
+    // The thumb follows the income while the wages stay blank.
+    set(control('Wages from this employer'), '');
+    set(control(INCOME), '60000');
+    expect(wages.value).toBe('60');
+  });
+});
+
+describe('an amount pasted with a comma (issue 79)', () => {
+  const paste = (input: HTMLInputElement, value: string, data: string | null = value) => {
+    input.value = value;
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste', data }));
+  };
+
+  it('refuses a decimal comma however it arrives, and still groups a pasted amount', () => {
+    for (const [pasted, kept] of [['1,5', '1,5'], ['0,085', '0,085'], ['12,50', '12,50'], ['1,5000', '1,5000']] as const) {
+      for (const data of [pasted, null]) {
+        const input = document.createElement('input');
+        groupWhileTyping(input);
+        paste(input, pasted, data);
+        expect(input.value).toBe(kept);
+        expect(parseAmount(input.value)).toBeNaN();
+      }
+    }
+    const input = document.createElement('input');
+    groupWhileTyping(input);
+    paste(input, '85000');
+    expect(input.value).toBe('85,000');
+    paste(input, '$1,250,000.50');
+    expect(parseAmount(input.value)).toBe(1_250_000.5);
+    // Digits pasted into an amount already grouped are regrouped with it.
+    paste(input, '85,99000', '99');
+    expect(input.value).toBe('8,599,000');
+  });
+
+  it('refuses a comma committed from composed text, and regroups after a word or a cut is removed', () => {
+    const composed = document.createElement('input');
+    groupWhileTyping(composed);
+    composed.value = '1,5';
+    composed.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: '1,5', isComposing: true }));
+    // happy-dom drops a composition event's data; the browser's event carries it.
+    const committed = new CompositionEvent('compositionend');
+    Object.defineProperty(committed, 'data', { value: '1,5' });
+    composed.dispatchEvent(committed);
+    composed.value = '1,50';
+    composed.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: '0' }));
+    expect(composed.value).toBe('1,50');
+    expect(parseAmount(composed.value)).toBeNaN();
+
+    // Digits composed into a grouped amount are regrouped, and the box's listeners hear the result.
+    const digits = document.createElement('input');
+    groupWhileTyping(digits);
+    paste(digits, '12345');
+    const heard: string[] = [];
+    digits.addEventListener('input', () => heard.push(digits.value));
+    digits.value = '12,3456';
+    digits.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: '6', isComposing: true }));
+    expect(digits.value).toBe('12,3456');
+    const six = new CompositionEvent('compositionend');
+    Object.defineProperty(six, 'data', { value: '6' });
+    digits.dispatchEvent(six);
+    expect(digits.value).toBe('123,456');
+    expect(heard.at(-1)).toBe('123,456');
+
+    const cut = document.createElement('input');
+    groupWhileTyping(cut);
+    paste(cut, '12345');
+    expect(cut.value).toBe('12,345');
+    cut.value = '12,';
+    cut.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteByCut', data: null }));
+    cut.value = `${cut.value}000`;
+    cut.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: '0' }));
+    expect(parseAmount(cut.value)).toBe(12_000);
   });
 });
 
@@ -185,8 +598,11 @@ describe('a payroll the reader does not know (issue 71)', () => {
 
   it('goes back to single amounts once a payroll is entered', () => {
     answerUnknown();
-    const size = host.querySelector<HTMLSelectElement>('select[aria-label="What you know about the payroll"]')!;
-    set(size, 'known', 'change');
+    // The full form says "I don't know it" with a box ticked, as the question did (#78); clearing it opens the amount.
+    const unknown = host.querySelector<HTMLInputElement>('input[type="checkbox"][id$="payroll-unknown"]')!;
+    expect(unknown.checked).toBe(true);
+    unknown.checked = false;
+    unknown.dispatchEvent(new Event('change'));
     set(control(PAYROLL), '2000000');
     cards().forEach((card, i) => expect(card.querySelector('.uhp-bill-amount')?.textContent)
       .toBe(`${usd.format(bill(MODELS[i], 85_000, 2, 'private', 2_000_000).household)} / year`));
