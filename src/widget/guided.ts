@@ -28,6 +28,8 @@ export interface Answers {
   cost?: number;
   /** The reader chose the example over an amount of their own. */
   costExample?: boolean;
+  /** The coverage the cost was given for. Until the cost question is passed again, it is no answer for another. */
+  costFor?: CoverageKind;
 }
 
 const COVERAGES: readonly CoverageKind[] = ['employer', 'own', 'medicare', 'ohp', 'none'];
@@ -56,6 +58,7 @@ function answersFrom(held: WidgetOptions): Answers {
   if (answers.coverage !== undefined && answers.coverage !== 'none' && !Number.isNaN(held.initialCurrentCost)) {
     answers.costExample = held.initialCurrentCost === undefined;
     answers.cost = held.initialCurrentCost;
+    answers.costFor = answers.coverage;
   }
   return answers;
 }
@@ -117,11 +120,13 @@ export function mountGuided(
   function finish(example = false) {
     // "No, not all wages" with no wages given is no answer about wages.
     if (answers.allWages === false && answers.wages === undefined) answers.allWages = undefined;
+    // A cost given for one coverage is not the reader's answer for another until that question is passed again.
+    const costStands = answers.costFor === undefined || answers.costFor === answers.coverage;
     const all = answers.coverage !== undefined && answers.size !== undefined && answers.income !== undefined
       && answers.employer !== undefined
       && (answers.employer === 'none' || answers.allWages !== undefined)
       && (answers.employer !== 'private' || answers.payrollAnswer !== undefined)
-      && (answers.coverage === 'none' || answers.costExample !== undefined || answers.cost !== undefined);
+      && (answers.coverage === 'none' || (costStands && (answers.costExample !== undefined || answers.cost !== undefined)));
     // Skipped partway, the calculator fills the rest with its examples. Going back to the questions
     // then brings back what the reader answered in them, never the calculator's examples as answers.
     const given = { ...answers };
@@ -157,7 +162,7 @@ export function mountGuided(
         if (answers.payrollAnswer === 'known') next.initialPayroll = answers.payroll;
         else if (answers.payrollAnswer === 'unknown') next.initialPayrollUnknown = true;
       }
-      if (answers.coverage !== 'none' && !answers.costExample) next.initialCurrentCost = answers.cost;
+      if (answers.coverage !== 'none' && costStands && !answers.costExample) next.initialCurrentCost = answers.cost;
     }
     showing = full.mount(host, next, example ? 'example' : all ? 'answers' : 'partial');
     const title = host.querySelector<HTMLElement>('.uhp-results-title');
@@ -293,6 +298,8 @@ export function mountGuided(
 
     /** Reads this step's answer into `answers`; returns what is wrong, and where, if it cannot. */
     let accept: () => { message: string; focus?: HTMLElement } | undefined = () => undefined;
+    /** On a skip, forgets what this screen was answered with before, when it no longer holds an answer. */
+    let forget = () => {};
     const extras: HTMLElement[] = [];
 
     if (step === 'coverage') {
@@ -337,6 +344,7 @@ export function mountGuided(
         answers.income = value;
         return undefined;
       };
+      forget = () => { answers.income = undefined; };
     } else if (step === 'employer') {
       question.textContent = guide.employer;
       const wagesBox = money(copy.wages, answers.wages);
@@ -391,6 +399,8 @@ export function mountGuided(
         }
         return undefined;
       };
+      // "No" with nothing in the box: `finish` then takes the wages question as unanswered.
+      forget = () => { if (allWages.value === 'no') answers.wages = undefined; };
     } else if (step === 'payroll') {
       question.textContent = guide.payroll;
       // One box, or one button: the same shape as the cost question.
@@ -424,6 +434,7 @@ export function mountGuided(
         answers.payrollAnswer = 'known';
         return undefined;
       };
+      forget = () => { answers.payroll = undefined; answers.payrollAnswer = undefined; };
     } else {
       const kind = answers.coverage!;
       const sample = statusQuo(kind, answers.employer ?? 'none', answers.size!, answers.income!);
@@ -440,6 +451,7 @@ export function mountGuided(
       const useExample = element(doc, 'button', nothing ? guide.payNothing : guide.useExample(example), 'uhp-button uhp-button-quiet');
       useExample.type = 'button';
       useExample.addEventListener('click', () => {
+        answers.costFor = kind;
         if (nothing) {
           answers.costExample = false;
           answers.cost = 0;
@@ -453,14 +465,19 @@ export function mountGuided(
       accept = () => {
         const value = amount.read();
         // The example, chosen before, still stands while the box is empty.
-        if (value === undefined && answers.costExample && !nothing) return undefined;
+        if (value === undefined && answers.costExample && !nothing) {
+          answers.costFor = kind;
+          return undefined;
+        }
         if (value === undefined || Number.isNaN(value)) {
           return { message: value === undefined ? (nothing ? guide.enterCostOrNothing : guide.enterCost) : copy.amountPrompt, focus: amount.input };
         }
         answers.cost = value;
         answers.costExample = false;
+        answers.costFor = kind;
         return undefined;
       };
+      forget = () => { answers.cost = undefined; answers.costExample = undefined; };
     }
 
     const nav = element(doc, 'div', undefined, 'uhp-guide-nav');
@@ -530,8 +547,8 @@ export function mountGuided(
       const skip = element(doc, 'button', guide.skip, 'uhp-sample');
       skip.type = 'button';
       skip.addEventListener('click', () => {
-        // What this screen holds counts, if it is an answer.
-        accept();
+        // What this screen holds counts, if it is an answer; if it is not, neither does what it held before.
+        if (accept()) forget();
         finish();
       });
       jump.append(over, skip);

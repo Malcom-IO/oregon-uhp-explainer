@@ -554,6 +554,8 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   const coverageSelect = select(doc, id('coverage'),
     COVERAGES.map(c => ({ value: c.kind, label: coverageCopy[c.kind].label })), coverage.kind);
 
+  // Skipped before the size question, the size is the calculator's own until the reader picks one.
+  let sizeIsSample = opened.get(options) === 'partial' && options.initialHouseholdSize === undefined;
   let householdSize = SIZES.includes(options.initialHouseholdSize as number)
     ? options.initialHouseholdSize as number
     : SIZES[Math.min(1, SIZES.length - 1)];
@@ -566,8 +568,10 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   const buttons = SIZES.map(value => {
     const button = element(doc, 'button', String(value));
     button.type = 'button';
+    button.id = id(`size-${value}`);
     button.dataset['size'] = String(value);
     button.addEventListener('click', () => {
+      sizeIsSample = false;
       householdSize = value;
       updateHousehold();
     });
@@ -950,6 +954,8 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     }
     // An uninsured household's bills are not compared with what it pays now, so only the income can be an example then.
     const examples = [
+      sizeIsSample
+        ? fieldLink(copy.exampleSize(householdSize), buttons[SIZES.indexOf(householdSize)]!) : undefined,
       incomeIsSample && amount === DEFAULT_INCOME
         ? fieldLink(copy.exampleIncome(dollars.format(amount)), income.control) : undefined,
       payrollIsSample && needsPayroll && !payrollUnknown && payrollAmount !== undefined
