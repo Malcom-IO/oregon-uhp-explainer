@@ -29,7 +29,7 @@ const INCOME = 'Household income per year';
 const EMPLOYER = 'Who pays your wages';
 const PAYROLL = 'Its total payroll per year, roughly';
 const WAGES = 'Wages from this employer';
-const CURRENT_COST = 'What you pay now, per year';
+const CURRENT_COST = 'What you pay now for care, per year';
 const BUSINESS_KIND = 'Type of employer';
 const BUSINESS_PAYROLL = 'Total payroll per year';
 const BUSINESS_SPEND = 'What you spend on employee health benefits now, per year';
@@ -370,7 +370,7 @@ describe('calculator widget', () => {
     const cases = [
       { kind: 'own', cost: 15_600, employer: 'none', note: undefined },
       { kind: 'medicare', cost: boardToday('medicare'), employer: 'none', note: 'Medicare:' },
-      { kind: 'ohp', cost: 0, employer: 'none', note: 'Oregon Health Plan:' },
+      { kind: 'ohp', cost: 0, employer: 'none', note: 'Oregon Health Plan \\(Medicaid\\):' },
       { kind: 'none', cost: 0, employer: 'none', note: 'No insurance:' },
       { kind: 'employer', cost: boardToday('private'), employer: 'private', note: undefined },
     ] as const;
@@ -383,7 +383,8 @@ describe('calculator widget', () => {
       if (cost > 0) expect(hint).toContain(usd.format(cost));
       const callout = host.querySelector('.uhp-callout')!;
       // The range leads, then the note for this kind of coverage; the assumptions apply only to coverage through a job.
-      const shownNotes = [...callout.querySelectorAll(':scope > p')].filter(p => !(p as HTMLElement).hidden).map(p => p.textContent!);
+      // The line saying which amounts are examples is checked on its own.
+      const shownNotes = [...callout.querySelectorAll(':scope > p:not(.uhp-example-note)')].filter(p => !(p as HTMLElement).hidden).map(p => p.textContent!);
       expect(shownNotes[0]).toMatch(/^Your household contribution across the five models:/);
       if (note) expect(shownNotes[1]).toMatch(new RegExp(`^${note}`));
       else expect(shownNotes).toHaveLength(1);
@@ -397,8 +398,9 @@ describe('calculator widget', () => {
         if (kind === 'none') return owed < 0.5 ? 'You would owe nothing and be covered' : 'You would pay this contribution and be covered';
         if (owed < 0.5 && cost < 0.5) return 'You would owe nothing';
         const delta = Math.round(owed) - cost;
-        if (delta === 0) return 'About what you pay now';
-        return delta < 0 ? `↓${usd.format(-delta)} less than you pay now` : `↑${usd.format(delta)} more than you pay now`;
+        // The cost in the box is the example for this coverage, so each line names it as one.
+        if (delta === 0) return `About the ${usd.format(cost)} example`;
+        return delta < 0 ? `↓${usd.format(-delta)} less than the ${usd.format(cost)} example` : `↑${usd.format(delta)} more than the ${usd.format(cost)} example`;
       });
       expect(verdicts).toEqual(expected);
     }
@@ -593,7 +595,7 @@ describe('calculator widget', () => {
 
     it('says where each example comes from', () => {
       destroy = mount(host);
-      const through = 'Your share of premiums plus deductibles, copays and prescriptions. Leave out what your employer pays. ';
+      const through = 'Count your share of premiums, deductibles, copays, prescriptions and other out-of-pocket costs. Leave out what your employer pays. ';
       expect(hint()).toBe(`${through}The Board’s example for a couple with a private employer is $4,700.`);
       size(1);
       expect(hint()).toBe(`${through}The example for one person with a private employer is $2,350: the premium share and out-of-pocket costs in ${MEMO}.`);
@@ -617,7 +619,7 @@ describe('calculator widget', () => {
       expect(hint()).toBe(`${through}The example with a public employer is $3,800, this project’s sum for two adults ` +
         `and two children: the premium share in ${MEMO}, plus $500 a person out of pocket. The memo has no larger household.`);
 
-      const own = 'Your premiums after any subsidy, plus deductibles, copays and prescriptions. ';
+      const own = 'Count your premiums after any subsidy, deductibles, copays, prescriptions and other out-of-pocket costs. ';
       const older = ' Before subsidies, older buyers pay more.';
       const line = ` The figures are from ${MEMO}; between the incomes it prints, the example follows a straight line.`;
       change(COVERAGE, 'own', 'change');
@@ -1128,11 +1130,11 @@ describe('calculator widget', () => {
     }
   });
 
-  it('leaves what the reader is typing, and writes the commas in when the field is left', () => {
+  it('writes the commas in as the reader types', () => {
     destroy = mount(host, { initialEmployer: 'none' });
-    for (const typed of ['8', '85', '85,4', '85,43', '85,432', '$85,432.10']) {
+    for (const [typed, shown] of [['8', '8'], ['85', '85'], ['854', '854'], ['8543', '8,543'], ['85432', '85,432'], ['$85,432.10', '85,432.10']]) {
       change(INCOME, typed);
-      expect(control<HTMLInputElement>(INCOME).value).toBe(typed);
+      expect(control<HTMLInputElement>(INCOME).value).toBe(shown);
     }
     expectBills(85_432.1, 2, 'none');
     change(INCOME, '123456', 'change');
@@ -1162,7 +1164,7 @@ describe('calculator widget', () => {
     expect(live.textContent).toBe(
       `${RANGE_LEAD} ${usd.format(Math.min(...totals))} to ${usd.format(Math.max(...totals))} ${DRAFTS} ` +
       'Yearly income $90,500, household size 2. A private employer. Employer payroll $8,500,000. ' +
-      'Compared with $4,700 in yearly spending today.',
+      'Compared with an example of $4,700 in yearly spending today, not yours.',
     );
     // The rate note is said when the payroll changes, not again with every income.
     change(PAYROLL, '20,000,000');
@@ -1314,7 +1316,7 @@ describe('calculator widget', () => {
     expect(live.textContent).toMatch(/^How you are covered today: No insurance\. You would be covered\./);
     change(COVERAGE, 'ohp', 'change');
     vi.advanceTimersByTime(ANNOUNCE_DELAY);
-    expect(live.textContent).toMatch(/^How you are covered today: Oregon Health Plan\. You would keep your coverage\./);
+    expect(live.textContent).toMatch(/^How you are covered today: Oregon Health Plan \(Medicaid\)\. You would keep your coverage\./);
     // Not repeated while the coverage stays the same.
     change(INCOME, '90,000');
     vi.advanceTimersByTime(ANNOUNCE_DELAY);
@@ -1374,7 +1376,8 @@ describe('calculator widget', () => {
     expectBills(income, 1, 'none');
     const card = householdCards()[2];
     expect(card.querySelector('.uhp-bill-amount')?.textContent).toBe('$1 / year');
-    expect(card.querySelector('.uhp-verdict')?.textContent).toBe('↑$1 more than you pay now');
+    // The $0 the comparison uses is the Board's example for this coverage, and is named as one.
+    expect(card.querySelector('.uhp-verdict')?.textContent).toBe('↑$1 more than the $0 example');
     expect(card.textContent).not.toContain('exemption');
   });
 
@@ -1494,7 +1497,7 @@ describe('calculator widget', () => {
   it('puts the amounts first, then the chart, then the notes that explain them (issue 53)', () => {
     destroy = mount(host);
     const results = host.querySelector('.uhp-results')!;
-    const order = [...results.children].filter(node => !(node as HTMLElement).classList.contains('uhp-visually-hidden'))
+    const order = [...results.children].filter(node => !(node as HTMLElement).hidden && !(node as HTMLElement).classList.contains('uhp-visually-hidden'))
       .map(node => node.tagName === 'FIGURE' ? 'chart' : node.className.split(' ')[0]);
     expect(order.slice(0, 5)).toEqual(['uhp-results-title', 'uhp-callout', 'uhp-bills', 'chart', 'uhp-notes']);
     // One row a model, each carrying its series color.
@@ -1579,7 +1582,7 @@ describe('calculator widget', () => {
     change(BUSINESS_PAYROLL, '');
     expect(scope.hidden).toBe(true);
     expect(host.querySelector('figcaption')?.textContent).toBe(
-      'Household contribution by incomeHousehold of 2, $4,700 a year today. Amounts are in today’s (2026) dollars.');
+      'Household contribution by incomeHousehold of 2, compared with an example of $4,700 a year today. Amounts are in today’s (2026) dollars.');
     change(CURRENT_COST, '');
     expect(host.querySelector('figcaption .uhp-chart-context')?.textContent).toBe('Household of 2. Amounts are in today’s (2026) dollars.');
     // The uninsured note names the amounts as the household contribution.
@@ -1596,7 +1599,8 @@ describe('calculator widget', () => {
       for (const widget of [host, otherHost]) {
         for (const input of widget.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')) {
           const label = widget.querySelector<HTMLLabelElement>(`label[for="${input.id}"]`);
-          if (input.type === 'range') expect(input.getAttribute('aria-label')).toBeTruthy();
+          // The slider, and the list beside the payroll box, are named by an aria-label: the box has the visible label.
+          if (input.type === 'range' || (!label && input.tagName === 'SELECT')) expect(input.getAttribute('aria-label')).toBeTruthy();
           else {
             expect(label?.control).toBe(input);
             expect(label?.textContent).toBeTruthy();

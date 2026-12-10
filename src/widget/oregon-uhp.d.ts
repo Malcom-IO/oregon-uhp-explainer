@@ -42,7 +42,22 @@ export interface WidgetOptions {
   initialBusinessKind?: 'private' | 'public';
   initialBusinessPayroll?: number;
   initialBusinessSpend?: number;
+  /**
+   * Start with the guided questions, one at a time, with no result until they are answered.
+   * The full calculator follows, holding the answers.
+   */
+  guided?: boolean;
+  /**
+   * What the reader knows of the employer's payroll when not the amount: `small` (under $500,000, no
+   * payroll tax), `large` (over $10 million) or `unknown`. Bills are then a range between true bounds.
+   */
+  initialPayrollSize?: PayrollSize;
+  /** Set by the guided questions: offers "Start over" above the inputs. */
+  onStartOver?: () => void;
 }
+
+/** What the reader knows of the employer's payroll when they do not give the amount. */
+export type PayrollSize = 'small' | 'large' | 'unknown';
 
 /** Mounts the calculator in `host`, replacing its contents, and returns a function that removes it. */
 export function mount(host: HTMLElement, options?: WidgetOptions): () => void;

@@ -36,7 +36,9 @@ describe('standalone calculator page', () => {
     expect(host().querySelector('.fallback')).toBeNull();
     expect(host().querySelectorAll('a[href^="../#"]')).toHaveLength(0);
     expect(host().querySelector('.oregon-uhp h1')?.textContent).toBe('Oregon Universal Health Plan calculator (unofficial)');
-    expect(host().querySelectorAll('.uhp-bill').length).toBeGreaterThan(0);
+    // The page opens on the first question; the amounts come once the questions are answered.
+    expect(host().querySelector('.uhp-guide')).not.toBeNull();
+    expect(host().querySelectorAll('.uhp-guide input[type="radio"]').length).toBeGreaterThan(0);
   });
 
   it('keeps the fallback, and says the calculator did not load, when the mount throws', async () => {
