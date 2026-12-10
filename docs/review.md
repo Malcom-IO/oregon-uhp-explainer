@@ -71,9 +71,7 @@ more than what people pay today and some cost less, and the calculator shows whi
 it is. The explainer describes what the Board's documents say, including what they
 leave unsettled.
 
-It is unofficial while it is being reviewed. The Board has asked for the calculator's numbers
-to be checked before deciding whether to host it. Until then, it is not published,
-reviewed or endorsed by the Board or the State of Oregon.
+Unofficial. It is not published, reviewed or endorsed by the Board or the State of Oregon.
 
 ## Privacy
 

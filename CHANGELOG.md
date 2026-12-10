@@ -15,6 +15,10 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 ### Changed
 
+- **The project only says it is unofficial** (#69). The README and the reviewers' notes no
+  longer say what the Board has asked for. They say only that the project is not published,
+  reviewed or endorsed by the Board or the State of Oregon. No figure has changed.
+
 - **The $14 gap explained** (#65). Entered in the calculator with its wages, the board's
   private-employer household (Table R12) comes out $14 lower than the table under Models 1, 2 and 4. The note
   under the board's examples now says so, and why: the calculator keeps the 9.04% an

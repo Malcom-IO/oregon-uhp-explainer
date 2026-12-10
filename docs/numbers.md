@@ -13,9 +13,7 @@ the two memos published with it. Each document's address, date and checksum are 
 "The memo" below is the Expenditure and Revenue Technical Memo, which replaces the
 drafts' Appendix FR.
 
-The calculator is unofficial while it is being reviewed. The Board has asked for the
-calculator's numbers to be checked before deciding whether to host it. Until then, it
-is not published, reviewed or endorsed by the Board or the State of Oregon.
+Unofficial. It is not published, reviewed or endorsed by the Board or the State of Oregon.
 
 **The quickest check is section 4:** the Board printed what a household would pay
 under each model in report Tables R11 to R14.
