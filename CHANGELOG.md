@@ -6,6 +6,11 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 ## Unreleased
 
+## 1.4.2 · December 2026 final report
+
+Released December 10, 2026. Still built on the Board's December 2026 final report. **No
+figure has changed.**
+
 ### Fixed
 
 - **A link to a section lands at its heading** (#89). Following a link such as `#calculator`
