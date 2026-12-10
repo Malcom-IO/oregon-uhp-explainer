@@ -6,6 +6,14 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 ## Unreleased
 
+### Fixed
+
+- **"Skip to the calculator" carries only what the reader gave** (#83). Skipping from a dollar
+  question whose box was emptied after an earlier answer no longer sends that earlier amount. Skipped before the household-size
+  question, the results name the household of 2 people among the examples until a size is picked.
+  A cost given for one kind of coverage is not sent for another on a skip; it is still in the
+  box when the reader comes back to that question. No figure has changed.
+
 ## 1.4.0 · December 2026 final report
 
 Released December 10, 2026. Still built on the Board's December 2026 final report. **No

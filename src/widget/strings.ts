@@ -99,6 +99,7 @@ export const copy = {
   sameAsExample: (example: string) => `About the ${example} example`,
   /** Said above the results while they rest on amounts this calculator filled in, not the reader's. */
   exampleLead: 'Uses example amounts, not yours:',
+  exampleSize: (size: number) => `a household of ${size} people`,
   exampleIncome: (amount: string) => `income ${amount}`,
   examplePayroll: (amount: string) => `employer payroll ${amount}`,
   exampleCost: (amount: string) => `what you pay now ${amount}`,

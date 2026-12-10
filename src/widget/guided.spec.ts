@@ -775,6 +775,100 @@ describe('compact calculator and ways out of the questions (issue 80)', () => {
     expect(box().value).toBe('');
   });
 
+  const skip = () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Skip to the calculator')!.click();
+  const goBack = () => [...host.querySelectorAll<HTMLButtonElement>('.uhp-guide-nav button')].find(button => button.textContent === 'Back')!.click();
+
+  it('sends nothing for a box emptied on the way back, when the questions are skipped (issue 83)', () => {
+    destroy = mount(host, { guided: true });
+    pick('own'); next();
+    pick('3'); next();
+    type('60000'); next();
+    goBack();
+    type('');
+    skip();
+    // The earlier 60,000 is gone: the income is the example, and the results say so.
+    expect(control<HTMLInputElement>('Household income per year').value).toBe('85,000');
+    expect(host.querySelector('.uhp-example-note')!.textContent).toContain('income $85,000');
+    again();
+    next(); next();
+    expect(box().value).toBe('');
+  });
+
+  it('sends no earlier wages when "No" is left with an empty box and the questions are skipped (issue 83)', () => {
+    destroy = mount(host, { guided: true });
+    pick('own'); next();
+    pick('2'); next();
+    type('60000'); next();
+    pick('private'); pick('no'); type('40000'); next();
+    goBack();
+    type('');
+    skip();
+    expect(control<HTMLInputElement>(copy.wages).value).toBe('');
+  });
+
+  it('names the household size as an example when the questions are skipped before it, until one is picked (issue 83)', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    skip();
+    const note = () => host.querySelector('.uhp-example-note')!.textContent!;
+    expect(note()).toMatch(/^Uses example amounts, not yours: a household of 2 people, income \$85,000, /);
+    host.querySelector<HTMLButtonElement>('.uhp-seg button[data-size="2"]')!.click();
+    expect(note()).not.toContain('a household of');
+    expect(note()).toContain('income $85,000');
+  });
+
+  it('does not name the household size when the reader answered it before skipping (issue 83)', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('2'); next();
+    skip();
+    expect(host.querySelector('.uhp-example-note')!.textContent).not.toContain('a household of');
+  });
+
+  it('keeps a chosen example cost as an answer when the coverage changes and the cost question is passed again (issue 83)', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('2'); next();
+    type('60000'); next();
+    pick('none'); next();
+    [...host.querySelectorAll('button')].find(button => button.textContent?.includes('Use the example'))!.click();
+    again();
+    pick('own'); next();
+    next(); next(); next();
+    expect(question()).toBe(guide.cost);
+    next();
+    // Every question is answered, so what is changed in the calculator comes back to the questions.
+    expect(host.querySelector('.uhp-answers-summary')?.textContent).not.toBe('Your answers so far, with examples for the rest');
+    const income = control<HTMLInputElement>('Household income per year');
+    income.value = '70,000';
+    income.dispatchEvent(new Event('input', { bubbles: true }));
+    again();
+    next(); next();
+    expect(box().value).toBe('70,000');
+  });
+
+  it('does not send a cost given for another coverage on a skip, and keeps it in the box (issue 83)', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('2'); next();
+    type('60000'); next();
+    pick('none'); next();
+    type('3000'); next();
+    expect(control<HTMLInputElement>(COST).value).toBe('3,000');
+    again();
+    pick('own'); next();
+    skip();
+    // The 3,000 was given for coverage through a job: here the cost is the example, and named.
+    expect(control<HTMLInputElement>(COST).value).not.toBe('3,000');
+    expect(host.querySelector('.uhp-example-note')!.textContent).toContain('what you pay now');
+    again();
+    next(); next(); next(); next();
+    expect(question()).toBe(guide.cost);
+    expect(box().value).toBe('3,000');
+    next();
+    expect(control<HTMLInputElement>(COST).value).toBe('3,000');
+  });
+
   it('does not read "No" with no wages given as all income being wages answered', () => {
     destroy = mount(host, { guided: true });
     pick('own'); next();
