@@ -37,8 +37,8 @@ can be placed in your own site.
 give the iframe the title “Oregon Universal Health Plan calculator
 (unofficial)” and enough height for the space available. The calculator
 scrolls inside the frame as needed. Nothing on the host page has to run a
-script. The page follows the reader's light or dark system setting; add
-`?theme=light` or `?theme=dark` to the iframe's address to fix its look.
+script. The page opens in light colors; add `?theme=dark` to the iframe's
+address for dark, or `?theme=auto` to follow the reader's system setting.
 
 ## As a module, mounted in your own page
 
