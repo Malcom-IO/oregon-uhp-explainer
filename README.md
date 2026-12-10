@@ -31,9 +31,8 @@ business, and do it in the open, so anyone can check every number.**
   can see the report and the change that answers it.
 - **Impartial.** The project takes no position on the plan. It shows whatever the
   Board's numbers show, whether a model costs a household more than today or less.
-- **Unofficial while it is being reviewed.** The Board has asked for the calculator's numbers
-  to be checked before deciding whether to host it. Until then, it is not published,
-  reviewed or endorsed by the Board or the State of Oregon.
+- **Unofficial.** It is not published, reviewed or endorsed by the Board or the State of
+  Oregon.
 - **It collects nothing.** No accounts, analytics, advertising or cookies. What you
   type stays in your browser.
 - **Free to use.** Anyone may copy, change and republish it, with credit: code under
