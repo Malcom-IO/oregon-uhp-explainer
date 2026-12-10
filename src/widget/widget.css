@@ -230,8 +230,87 @@
 }
 .oregon-uhp.uhp-root :focus-visible { outline: .15em solid var(--_accent); outline-offset: .15em; }
 .oregon-uhp.uhp-root .uhp-hint { color: var(--_muted); font-size: .9em; }
+/* What to count in "what you pay now" is read before the amount is typed, at body size. */
+.oregon-uhp.uhp-root .uhp-cost > .uhp-hint:not(.uhp-field-note) { color: var(--_ink); font-size: 1em; margin-block: .1em .4em; }
+/* Which amounts the results rest on are examples, and where to enter the reader's own. */
+.oregon-uhp.uhp-root .uhp-example-note { margin-block: .5em 0; }
+.oregon-uhp.uhp-root .uhp-example-note strong { color: var(--_ink); }
+.oregon-uhp.uhp-root .uhp-example-note a { color: var(--_accent); text-underline-offset: .15em; }
+/* MOCKUP (#71): the guided questions, one to a card. */
+.oregon-uhp.uhp-root .uhp-guide {
+  display: grid;
+  gap: 1em;
+  max-inline-size: 38em;
+  margin-block-end: 2em;
+  padding: clamp(1.1em, 4vw, 1.75em);
+  border: 1px solid var(--_line);
+  border-radius: .75em;
+  background: var(--_paper);
+}
+.oregon-uhp.uhp-root .uhp-guide-step { color: var(--_accent); font-family: var(--_mono, ui-monospace, monospace); font-size: .85em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.oregon-uhp.uhp-root .uhp-guide-q { font-size: clamp(1.3em, 4.5vw, 1.7em); letter-spacing: -.01em; }
+.oregon-uhp.uhp-root .uhp-guide-q:focus { outline: none; }
+.oregon-uhp.uhp-root .uhp-guide-body, .oregon-uhp.uhp-root .uhp-guide-follow { display: grid; gap: .9em; }
+.oregon-uhp.uhp-root .uhp-guide-follow { padding-block-start: .4em; }
+.oregon-uhp.uhp-root .uhp-choices { display: grid; gap: .5em; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.oregon-uhp.uhp-root .uhp-choices > legend { padding: 0; margin-block-end: .5em; font-weight: 650; }
+.oregon-uhp.uhp-root .uhp-choices-row { display: flex; flex-wrap: wrap; }
+.oregon-uhp.uhp-root .uhp-choice {
+  display: flex;
+  gap: .75em;
+  align-items: center;
+  min-block-size: 2.75em;
+  padding: .7em .9em;
+  border: 1px solid var(--_control-line);
+  border-radius: .5em;
+  background: var(--_surface);
+  cursor: pointer;
+}
+.oregon-uhp.uhp-root .uhp-choices-row .uhp-choice { min-inline-size: 3.5em; align-items: center; }
+.oregon-uhp.uhp-root .uhp-choice:hover { border-color: var(--_ink); }
+.oregon-uhp.uhp-root .uhp-choice:has(input:checked) { border-color: var(--_accent); box-shadow: inset 0 0 0 1px var(--_accent); }
+.oregon-uhp.uhp-root .uhp-choice input { margin: 0; inline-size: 1.2em; block-size: 1.2em; accent-color: var(--_accent); flex: none; }
+.oregon-uhp.uhp-root .uhp-choice > span { display: grid; gap: .15em; }
+.oregon-uhp.uhp-root .uhp-choice strong { font-weight: 650; }
+.oregon-uhp.uhp-root .uhp-guide-nav { display: flex; gap: .75em; justify-content: flex-end; margin-block-start: .25em; }
+.oregon-uhp.uhp-root .uhp-button {
+  min-block-size: 2.75em;
+  padding: .55em 1.25em;
+  border: 1px solid var(--_accent);
+  border-radius: .5em;
+  background: var(--_accent);
+  color: var(--_surface);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.oregon-uhp.uhp-root .uhp-button-quiet { border-color: var(--_control-line); background: var(--_surface); color: var(--_ink); }
+.oregon-uhp.uhp-root .uhp-guide > .uhp-button-quiet { justify-self: start; text-align: start; }
+.oregon-uhp.uhp-root .uhp-guide-error { color: var(--_error); font-weight: 650; }
+.oregon-uhp.uhp-root .uhp-answers { font-size: .9em; color: var(--_muted); }
+.oregon-uhp.uhp-root .uhp-check { display: flex; gap: .5em; align-items: center; font-weight: 400; cursor: pointer; }
+.oregon-uhp.uhp-root .uhp-check input { inline-size: 1.1em; block-size: 1.1em; margin: 0; accent-color: var(--_accent); }
+/* A row whose amount is a range needs the width: the comparison goes under it. */
+.oregon-uhp.uhp-root .uhp-rows.uhp-rows-ranged > .uhp-bill { grid-template-columns: minmax(0, 12.5em) minmax(0, 1fr); }
+.oregon-uhp.uhp-root .uhp-rows.uhp-rows-ranged .uhp-bill-amount { grid-column: 1 / -1; grid-row: auto; font-size: 1.3em; text-align: start; }
+@container uhp-results (min-width: 36em) {
+  .oregon-uhp.uhp-root .uhp-rows.uhp-rows-ranged .uhp-bill-amount { grid-column: 2; grid-row: 1 / span 2; text-align: end; }
+}
+.oregon-uhp.uhp-root .uhp-rows.uhp-rows-ranged :is(.uhp-verdict, .uhp-verdict:last-child, .uhp-bill-detail) { grid-column: 1 / -1; grid-row: auto; align-self: auto; }
+.oregon-uhp.uhp-root .uhp-results-title:focus { outline: none; }
+.oregon-uhp.uhp-root .uhp-rows .uhp-bill-ends { grid-column: 1 / -1; font-size: .95em; }
+.oregon-uhp.uhp-root .uhp-range-chart { display: grid; gap: .8em; }
+.oregon-uhp.uhp-root .uhp-range-bars { display: grid; gap: .55em; }
+.oregon-uhp.uhp-root .uhp-range-row { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: .15em .75em; align-items: center; }
+.oregon-uhp.uhp-root .uhp-range-name { font-weight: 650; font-size: .9em; }
+.oregon-uhp.uhp-root .uhp-range-amount { grid-column: 2; font-size: .85em; color: var(--_muted); }
+.oregon-uhp.uhp-root .uhp-range-track { position: relative; block-size: 1.1em; border-radius: .3em; background: var(--_grid); }
+.oregon-uhp.uhp-root .uhp-range-bar { position: absolute; inset-block: 0; border-radius: .3em; background: var(--series); }
+.oregon-uhp.uhp-root .uhp-range-now { position: absolute; inset-block: -.3em; border-inline-start: 2px dashed var(--_ink); }
+@media (forced-colors: active) { .oregon-uhp.uhp-root .uhp-range-bar { outline: .15em solid; outline-offset: -.15em; } }
 .oregon-uhp.uhp-root .uhp-field-error { color: var(--_muted); font-size: .9em; }
 .oregon-uhp.uhp-root .uhp-field-note { color: var(--_ink); }
+.oregon-uhp.uhp-root .uhp-cost-carried .uhp-field-note { padding: .5em .7em; border-inline-start: 3px solid var(--_accent); background: var(--_grid); border-radius: .3em; }
 .oregon-uhp.uhp-root .uhp-sample {
   justify-self: start;
   padding: .25em 0;

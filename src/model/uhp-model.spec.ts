@@ -1,4 +1,5 @@
 import { EXAMPLE_SETUP, KNOWN_MISPRINTS, MEMO_EXAMPLES, MISPRINT_SCHEDULE_FIGURES } from './proposals/uhpgb-2026-12-examples';
+import { POVERTY_GUIDELINE_2026_OVER_FIVE } from './proposals/uhpgb-2026-12';
 import {
   FPL_138,
   FPL_200,
@@ -104,9 +105,23 @@ describe('schedules', () => {
     }
   });
 
+  it('six to eight people follow the federal guideline, which report Table R2 does not print', () => {
+    // HHS 2026 poverty guideline, 48 contiguous states and D.C.: $15,960 for one person, $5,680 for each more.
+    const guideline = (size: number) => 15_960 + 5_680 * (size - 1);
+    expect([6, 7, 8].map(guideline)).toEqual([44_360, 50_040, 55_720]);
+    expect(POVERTY_GUIDELINE_2026_OVER_FIVE).toEqual({ 6: guideline(6), 7: guideline(7), 8: guideline(8) });
+    // The printed rows follow the same rule, so the new rows continue the Board's table.
+    for (const size of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      expect(FPL_200[size]).toBe(2 * guideline(size));
+      expect(FPL_138[size]).toBe(Math.round(1.38 * guideline(size)));
+    }
+    expect(Object.keys(FPL_200)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+    expect(Object.keys(FPL_138)).toEqual(Object.keys(FPL_200));
+  });
+
   it('Models 4 and 5 start at 138% and step up, with boundaries rising', () => {
     for (const model of MODELS.slice(3)) {
-      for (const size of [1, 2, 3, 4, 5]) {
+      for (const size of [1, 2, 3, 4, 5, 6, 7, 8]) {
         const s = schedule(model, size);
         expect(s[0].from).toBe(FPL_138[size]);
         expect(s[1].from).toBe(FPL_200[size]);

@@ -31,22 +31,46 @@ import {
   parseProposal,
 } from '../proposal';
 
-/** 200% of the 2026 federal poverty level, by household size (report Table R2). */
+/**
+ * The 2026 federal poverty guideline for the 48 contiguous states and D.C., for the household sizes
+ * report Table R2 does not print (HHS, Federal Register document 2026-00755, January 15, 2026).
+ * Each person adds $5,680, the same step Table R2's own rows show.
+ */
+export const POVERTY_GUIDELINE_2026_OVER_FIVE: Readonly<Record<number, number>> = Object.freeze({
+  6: 44_360,
+  7: 50_040,
+  8: 55_720,
+});
+
+/**
+ * 200% of the 2026 federal poverty level, by household size. Sizes 1 to 5 are as printed in report
+ * Table R2. Sizes 6 to 8 are our math: twice the federal guideline, which the report does not print.
+ */
 export const FPL_200: Readonly<Record<number, number>> = Object.freeze({
   1: 31_920,
   2: 43_280,
   3: 54_640,
   4: 66_000,
   5: 77_360,
+  6: 88_720,
+  7: 100_080,
+  8: 111_440,
 });
 
-/** 138% of the 2026 federal poverty level (report Table R2). Models 4 and 5. */
+/**
+ * 138% of the 2026 federal poverty level. Models 4 and 5. Sizes 1 to 5 are as printed in report
+ * Table R2. Sizes 6 to 8 are our math: 1.38 times the federal guideline, rounded to the dollar as
+ * Table R2's rows are.
+ */
 export const FPL_138: Readonly<Record<number, number>> = Object.freeze({
   1: 22_025,
   2: 29_863,
   3: 37_702,
   4: 45_540,
   5: 53_378,
+  6: 61_217,
+  7: 69_055,
+  8: 76_894,
 });
 
 /**
@@ -66,12 +90,12 @@ export const INDEX_2022_TO_2026: IndexFactor = Object.freeze({
 
 const AT_200_FPL: Threshold = {
   bySize: FPL_200,
-  source: 'Report Table R2, 200% of the 2026 federal poverty level',
+  source: 'Report Table R2, 200% of the 2026 federal poverty level; six to eight people are our math from the federal guideline',
 };
 
 const AT_138_FPL: Threshold = {
   bySize: FPL_138,
-  source: 'Report Table R2, 138% of the 2026 federal poverty level',
+  source: 'Report Table R2, 138% of the 2026 federal poverty level; six to eight people are our math from the federal guideline',
 };
 
 /**
@@ -81,7 +105,7 @@ const AT_138_FPL: Threshold = {
 function dollars2022(single: number): Threshold {
   const joint = single * 2;
   return {
-    bySize: { 1: single, 2: joint, 3: joint, 4: joint, 5: joint },
+    bySize: { 1: single, 2: joint, 3: joint, 4: joint, 5: joint, 6: joint, 7: joint, 8: joint },
     index: INDEX_2022_TO_2026,
     source: 'Expenditure and Revenue Technical Memo, pages 36-37, in 2022 dollars',
   };

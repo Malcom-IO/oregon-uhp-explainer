@@ -11,6 +11,8 @@ interface ChartInput {
   /** The share of income that is wages; left out, all income is. */
   wageShare?: number;
   currentCost?: number;
+  /** True when currentCost is an example this calculator filled in, not the reader's own amount. */
+  currentIsExample?: boolean;
   bills: readonly Bill[];
 }
 
@@ -246,7 +248,7 @@ export function createChart(doc: Document) {
       const xMax = limit(values.income);
       draw(values, xMax);
       captionContext.textContent = copy.chartContext(
-        values.size, values.currentCost === undefined ? undefined : dollars.format(values.currentCost));
+        values.size, values.currentCost === undefined ? undefined : dollars.format(values.currentCost), values.currentIsExample);
 
       const legendItems = MODELS.map((model, index) => {
         const item = element(doc, 'li', copy.model(model.id));
@@ -254,7 +256,7 @@ export function createChart(doc: Document) {
         return item;
       });
       if (values.currentCost !== undefined) {
-        const item = element(doc, 'li', copy.currentLine);
+        const item = element(doc, 'li', values.currentIsExample ? copy.exampleLine : copy.currentLine);
         item.prepend(key(doc, 'uhp-key-now'));
         legendItems.push(item);
       }

@@ -31,6 +31,56 @@ export function parseAmount(raw: string): number | undefined {
   return value <= Number.MAX_SAFE_INTEGER ? value : NaN;
 }
 
+/**
+ * Writes the commas into a dollar box as the reader types, so "200000" reads "200,000" at once.
+ * The caret stays beside the digit it was beside. Text that is not a plain amount is left as typed,
+ * for the field's own message to answer.
+ */
+export function groupWhileTyping(input: HTMLInputElement): void {
+  let last = input.value;
+  // A reader who types a comma is placing it themselves, perhaps as a decimal mark. From then
+  // on the text is left alone, and the field's own check answers it, until the box is emptied.
+  let ownCommas = false;
+  input.addEventListener('input', event => {
+    const { data, inputType, isComposing } = event as InputEvent;
+    if (isComposing) return;
+    let raw = input.value;
+    if (raw.trim() === '') ownCommas = false;
+    else if (typeof data === 'string' && data.includes(',') && inputType === 'insertText') ownCommas = true;
+    const parts = ownCommas ? null : /^\s*\$?\s*([\d,]*)(\.\d*)?\s*$/.exec(raw);
+    if (!parts) {
+      last = raw;
+      return;
+    }
+    let caret = input.selectionStart ?? raw.length;
+    // Deleting a comma deletes the digit beyond it, or the key would do nothing: the comma comes straight back.
+    if (raw.length === last.length - 1 && raw.replace(/,/g, '') === last.replace(/,/g, '')) {
+      if (inputType === 'deleteContentBackward' && caret > 0) {
+        raw = raw.slice(0, caret - 1) + raw.slice(caret);
+        caret -= 1;
+      } else if (inputType === 'deleteContentForward') raw = raw.slice(0, caret) + raw.slice(caret + 1);
+    }
+    const again = /^\s*\$?\s*([\d,]*)(\.\d*)?\s*$/.exec(raw)!;
+    const typed = again[1]!.replace(/,/g, '');
+    const whole = typed.replace(/^0+(?=\d)/, '');
+    const next = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (again[2] ?? '');
+    if (next !== input.value) {
+      // How many digits (or the point) sit before the caret, less any leading zeros that were dropped.
+      let before = Math.max(0, raw.slice(0, caret).replace(/[^\d.]/g, '').length - (typed.length - whole.length));
+      let at = 0;
+      while (at < next.length && before > 0) {
+        if (next[at] !== ',') before -= 1;
+        at += 1;
+      }
+      input.value = next;
+      input.setSelectionRange(at, at);
+    }
+    last = input.value;
+  });
+  // The box is also written from code (the slider, the example button), which fires no input event.
+  input.addEventListener('focus', () => { last = input.value; });
+}
+
 export function table(
   doc: Document,
   caption: string,

@@ -20,6 +20,8 @@ export const copy = {
   size: 'People in your household',
   exemptFrom: (amount: string, models: string) => `the first ${amount} of income in ${models}`,
   exemptHint: (parts: string, size: number) => `Not taxed for a household of ${size}: ${parts}.`,
+  exemptOurMath:
+    'The Board’s report lists these amounts for one to five people. For a larger household this is our math, from the same federal poverty guideline.',
   everyModel: 'every model',
   income: 'Household income per year',
   incomeHint: 'Use the “adjusted gross income” line on your federal tax return, in today’s dollars.',
@@ -46,8 +48,10 @@ export const copy = {
     'These wages are more than the income entered. That usually means a year with a loss somewhere else, such ' +
     'as a business loss. The contribution is figured on income and the worker credit on wages. The credit can ' +
     'bring the bill down to $0, but nothing is paid back. The Board’s examples do not include a case like this.',
-  currentCost: 'What you pay now, per year',
+  currentCost: 'What you pay now for care, per year',
   useExample: (amount: string) => `Use the example, ${amount}`,
+  costCarried: (amount: string, from: string, to: string) =>
+    `Still ${amount}, the amount you entered for “${from}”. Change it if you pay something else with “${to}”.`,
   useZero: (amount: string) => `Set this to ${amount}`,
   amountPrompt: 'Enter a dollar amount in digits, such as 85,000 or 85000.50.',
   positivePrompt: 'Enter a payroll above $0.',
@@ -78,6 +82,46 @@ export const copy = {
   lessThanNow: (amount: string) => `${amount} less than you pay now`,
   moreThanNow: (amount: string) => `${amount} more than you pay now`,
   sameAsNow: 'About what you pay now',
+  lessThanExample: (amount: string, example: string) => `${amount} less than the ${example} example`,
+  moreThanExample: (amount: string, example: string) => `${amount} more than the ${example} example`,
+  sameAsExample: (example: string) => `About the ${example} example`,
+  /** Said above the results while they rest on amounts this calculator filled in, not the reader's. */
+  exampleLead: 'Uses example amounts, not yours:',
+  exampleIncome: (amount: string) => `income ${amount}`,
+  examplePayroll: (amount: string) => `employer payroll ${amount}`,
+  exampleCost: (amount: string) => `what you pay now ${amount}`,
+  exampleTail: 'Enter your own to see your results.',
+  thanNow: 'than you pay now',
+  thanExample: (example: string) => `than the ${example} example`,
+  lessRange: (least: string, most: string, than: string) => `${least} to ${most} less ${than}`,
+  moreRange: (least: string, most: string, than: string) => `${least} to ${most} more ${than}`,
+  eitherSide: (less: string, more: string, than: string) => `Depends on your employer: from ${less} less to ${more} more ${than}`,
+  amountRange: (low: string, high: string) => `${low} to ${high}`,
+  rangeEnds: (low: string, lowAt: string, high: string, highAt: string) => `${low} ${lowAt}, up to ${high} ${highAt}`,
+  atLargest: 'at the very largest employers',
+  atSmallest: 'at a very small one',
+  atTenMillion: 'at a $10 million payroll',
+  rangeChart: 'Each model’s range at your income',
+  rangeChartLabel: 'A bar for each model from its lowest to its highest amount. The rows above give the amounts.',
+  rangeChartNow: (label: string, amount: string) => `Dashed line: ${label.toLowerCase()}, ${amount}.`,
+  rangeChartScale: (top: string) => `Each bar runs from $0 at the left to ${top} at the right.`,
+  rangeDetail: (gross: string, credit: string, least?: string) =>
+    `${gross} before a worker credit of ${least ? `${least} to ${credit}` : `up to ${credit}`}.`,
+  payrollSizeLabel: 'What you know about the payroll',
+  payrollSizeKnown: 'I know it, at least roughly',
+  payrollSizeSmall: 'Under $500,000 a year',
+  payrollSizeLarge: 'Over $10 million a year',
+  payrollSizeUnknown: 'I don’t know',
+  payrollLargeNote:
+    'A larger payroll means a higher payroll tax rate for the employer and a bigger worker credit for you, so the bill is lower. ' +
+    'Models without a worker credit show one amount.',
+  payrollUnknownNote:
+    'A larger payroll means a higher payroll tax rate for the employer and a bigger worker credit for you, so the bill is lower. ' +
+    'An employer with a payroll under $500,000 owes no payroll tax, so there is no credit. Models without a worker credit show one amount.',
+  chartNeedsPayroll: 'For the chart by income, choose “I know it, at least roughly” under the payroll question and enter an amount.',
+  yourAnswers: 'These are your answers. Change any of them and the results follow.',
+  boardExample: 'This is the Board’s example household, not yours.',
+  startOver: 'Start over',
   oweNothing: 'You would owe nothing',
   oweNothingCovered: 'You would owe nothing and be covered',
   payAndBeCovered: 'You would pay this contribution and be covered',
@@ -103,10 +147,15 @@ export const copy = {
       wages && `Wages ${wages}.`]
       .filter(Boolean).join(' '),
   comparisonSummary: (amount: string) => `Compared with ${amount} in yearly spending today.`,
+  comparisonExample: (amount: string) => `Compared with an example of ${amount} in yearly spending today, not yours.`,
+  coverageHint: 'Pick the one that covers most of your household. A job can be a family member’s; your own plan ' +
+    'includes Marketplace plans.',
   comparisonSkipped: 'The amount to compare with is not a valid dollar amount, so no comparison is shown.',
   chart: 'Household contribution by income',
-  chartContext: (size: number, cost?: string) =>
-    `${cost === undefined ? `Household of ${size}` : `Household of ${size}, ${cost} a year today`}. ` +
+  chartContext: (size: number, cost?: string, isExample = false) =>
+    `${cost === undefined ? `Household of ${size}`
+      : isExample ? `Household of ${size}, compared with an example of ${cost} a year today`
+        : `Household of ${size}, ${cost} a year today`}. ` +
     'Amounts are in today’s (2026) dollars.',
   chartDescription: (limit: string, models: number) =>
     `Line chart of the yearly household contribution under all ${models} models at incomes up to ${limit}. ` +
@@ -117,6 +166,7 @@ export const copy = {
   tableIncome: 'Income',
   selectedIncome: 'You',
   currentLine: 'What you pay now',
+  exampleLine: 'Example cost today',
   tipIncome: (income: string) => `${income} income`,
   business: 'Employer payroll tax calculator',
   businessKind: 'Type of employer',
@@ -138,6 +188,44 @@ export const copy = {
   businessSummary: (rates: string) => `Estimated yearly payroll tax. ${rates}`,
   modelAmount: (model: string, amount: string) => `${model} ${amount}.`,
   privacy: 'Your entries stay in this browser.',
+} as const;
+
+/** MOCKUP (#71): the guided questions. */
+export const guide = {
+  progress: (step: number, of: number) => `Question ${step} of ${of}`,
+  coverage: 'How is your household covered today?',
+  coverageMore: {
+    employer: 'Your job or a family member’s, at a private or public employer.',
+    own: 'A plan you pay for yourself, including a Marketplace plan, with or without a subsidy.',
+    medicare: '',
+    ohp: 'Oregon’s Medicaid program.',
+    none: '',
+  } as Record<string, string>,
+  coverageHint: 'If more than one applies, pick the one that covers most of your household.',
+  size: 'How many people are in your household?',
+  income: 'What is your household’s income per year?',
+  employer: 'Who pays most of your household’s wages?',
+  allWages: 'Is all of your household income wages from this employer?',
+  yes: 'Yes',
+  no: 'No',
+  answerWages: 'Say whether all of your income is wages from this employer.',
+  payroll: 'Do you know that employer’s total payroll per year?',
+  payrollWhy: 'That is everything it pays all of its employees in a year. In some models, a bigger payroll lowers your bill.',
+  payrollUnknown: 'I don’t know. Show me the range',
+  payrollUnknownMore: 'Most people don’t know it. Your results will show each model’s lowest and highest amount.',
+  payrollBox: 'Employer’s total payroll per year',
+  enterPayroll: 'Enter the payroll, or choose “I don’t know” below.',
+  cost: 'What does your household pay for care now, per year?',
+  enterCost: 'Enter what you pay now, or choose the example below.',
+  useExample: (amount: string) => `I’m not sure. Use the example for a household like mine, ${amount}`,
+  payNothing: 'I pay nothing',
+  exampleLabeled: 'The results will say they are compared with an example, not your own cost.',
+  chooseOne: 'Choose one to go on.',
+  back: 'Back',
+  next: 'Next',
+  results: 'See your results',
+  explore: 'Just exploring? See the Board’s example household instead.',
+  payrollSpread: 'Part of this spread comes from your employer’s payroll, which is not known exactly.',
 } as const;
 
 export type CoverageKind = 'employer' | 'own' | 'medicare' | 'ohp' | 'none';
@@ -163,7 +251,7 @@ export const coverageCopy: Record<CoverageKind, {
       'leave that out.',
   },
   ohp: {
-    label: 'Oregon Health Plan',
+    label: 'Oregon Health Plan (Medicaid)',
     note:
       'You would keep your coverage. The Board says most people who qualify for the Oregon Health Plan by ' +
       'income would have no health care costs under the plan.',
@@ -210,8 +298,8 @@ export function currentCostHint(
 
 const MEDIGAP = 'Leave out Medigap and Part D premiums: the plan would not pay Part D premiums as proposed, ' +
   'and the report does not address Medigap.';
-const JOB_LEAD = 'Your share of premiums plus deductibles, copays and prescriptions. Leave out what your employer pays. ';
-const OWN_LEAD = 'Your premiums after any subsidy, plus deductibles, copays and prescriptions. ';
+const JOB_LEAD = 'Count your share of premiums, deductibles, copays, prescriptions and other out-of-pocket costs. Leave out what your employer pays. ';
+const OWN_LEAD = 'Count your premiums after any subsidy, deductibles, copays, prescriptions and other out-of-pocket costs. ';
 
 function currentCostText(
   kind: CoverageKind,

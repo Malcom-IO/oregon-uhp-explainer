@@ -144,7 +144,7 @@ describe('a proposal the engine has never seen', () => {
 
   it('refuses a household size it gives no thresholds for', () => {
     expect(() => schedule(SYNTHETIC, 4)).toThrow(RangeError);
-    expect(() => bill(MODELS[0], 50_000, 6, 'none')).toThrow(RangeError);
+    expect(() => bill(MODELS[0], 50_000, 9, 'none')).toThrow(RangeError);
   });
 
   it('is not reachable by ID: only the board models are', () => {

@@ -14,7 +14,9 @@ if (host) {
   // mount throws, it goes back, with a line saying the calculator did not load.
   const fallback = [...host.childNodes];
   try {
-    mount(host, { headingLevel: 1, theme: (theme ?? 'auto') as WidgetTheme });
+    // MOCKUP (#71): the page starts with the guided questions; ?guided=0 opens the form as before.
+    const guided = new URLSearchParams(location.search).get('guided') !== '0';
+    mount(host, { headingLevel: 1, theme: (theme ?? 'auto') as WidgetTheme, guided });
   } catch {
     host.replaceChildren(...fallback);
     const failed = host.querySelector<HTMLElement>('[data-uhp-failed]');

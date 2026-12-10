@@ -4,9 +4,10 @@ import type { StatusQuo } from '../model/status-quo';
 import { bill, EMPLOYERS, employerRate, MODELS, payrollTax, schedule } from '../model/uhp-model';
 import type { Bill, EmployerKind } from '../model/uhp-model';
 import { createChart, key, seriesClass } from './chart';
-import { announcer, element, heading, parseAmount, status } from './dom';
+import { mountGuided } from './guided';
+import { announcer, element, groupWhileTyping, heading, parseAmount, status } from './dom';
 import {
-  copy, coverageCopy, currentCostHint, dollars, employerLabel, fieldAmount, list, locale, modelName, modelsLabel, percent, share,
+  copy, coverageCopy, currentCostHint, dollars, employerLabel, fieldAmount, guide, list, locale, modelName, modelsLabel, percent, share,
 } from './strings';
 import type { CoverageKind } from './strings';
 import './widget.css';
@@ -61,7 +62,32 @@ export interface WidgetOptions {
   initialBusinessKind?: 'private' | 'public';
   initialBusinessPayroll?: number;
   initialBusinessSpend?: number;
+  /**
+   * Start with the guided questions, one at a time, with no result until they are answered.
+   * The full calculator follows, holding the answers. MOCKUP (#71).
+   */
+  guided?: boolean;
+  /**
+   * What the reader knows of the employer's payroll when not the amount: `small` (under $500,000, no
+   * payroll tax), `large` (over $10 million) or `unknown`. Bills are then a range between true bounds. MOCKUP (#71).
+   */
+  initialPayrollSize?: PayrollSize;
+  /** Set by the guided questions: offers "Start over" above the inputs. MOCKUP (#71). */
+  onStartOver?: () => void;
 }
+
+/** A payroll too small to owe the payroll tax in any model, and one so large the rate is the top rate. */
+const NO_TAX_PAYROLL = 1;
+const LARGEST_PAYROLL = 1e15;
+/** Where the upper payroll tier of Models 2 to 5 starts (uhpgb-2026-12.ts). */
+const LARGE_PAYROLL = 10_000_000;
+export type PayrollSize = 'small' | 'large' | 'unknown';
+/** The smallest and largest payroll each answer allows. */
+const PAYROLL_BOUNDS: Record<PayrollSize, readonly [number, number]> = {
+  small: [NO_TAX_PAYROLL, NO_TAX_PAYROLL],
+  large: [LARGE_PAYROLL, LARGEST_PAYROLL],
+  unknown: [NO_TAX_PAYROLL, LARGEST_PAYROLL],
+};
 
 /** Household sizes every model's schedule covers, taken from the proposal data. */
 const SIZES: readonly number[] = Object.keys(MODELS[0].household.brackets[0].from.bySize)
@@ -159,8 +185,8 @@ interface MoneyFieldOptions {
 /**
  * A dollar amount typed as text, with a "$" before it, so "85,000" and
  * "$85,000" are accepted and neither the arrow keys nor the mouse wheel change
- * it. Results follow every keystroke; when the reader leaves the field, a
- * valid amount is written back with its commas.
+ * it. Results follow every keystroke, and the commas are written in as the
+ * reader types.
  */
 function moneyField(doc: Document, id: string, label: string, options: MoneyFieldOptions = {}) {
   const control = element(doc, 'input');
@@ -200,6 +226,8 @@ function moneyField(doc: Document, id: string, label: string, options: MoneyFiel
   }
   describe();
 
+  // Before the listeners that read the amount, so they see it with its commas.
+  groupWhileTyping(control);
   control.addEventListener('change', () => {
     const value = parseAmount(control.value);
     if (value !== undefined && !Number.isNaN(value)) control.value = fieldAmount.format(value);
@@ -287,11 +315,16 @@ function employerNote(kind: EmployerKind, payroll: number | undefined): string {
   return topRateForAll ? copy.publicTopRates(rates) : copy.privateRates(rates);
 }
 
+/** Report Table R2 prints exemptions up to this household size. */
+const PRINTED_SIZES = 5;
+
 /** Where the household contribution starts for this household size, model by model. */
 function exemptionHint(size: number): string {
   const groups = grouped(MODELS.map(model => dollars.format(schedule(model, size)[0].from)));
-  if (groups.length === 1) return copy.exemptHint(copy.exemptFrom(groups[0][0], copy.everyModel), size);
-  return copy.exemptHint(list.format(groups.map(([amount, ids]) => copy.exemptFrom(amount, modelsLabel(ids)))), size);
+  const hint = groups.length === 1 ? copy.exemptHint(copy.exemptFrom(groups[0][0], copy.everyModel), size)
+    : copy.exemptHint(list.format(groups.map(([amount, ids]) => copy.exemptFrom(amount, modelsLabel(ids)))), size);
+  // The report prints the exemption for one to five people. Larger households are our arithmetic, and say so.
+  return size > PRINTED_SIZES ? `${hint} ${copy.exemptOurMath}` : hint;
 }
 
 type Tone = 'less' | 'more' | 'same';
@@ -300,17 +333,34 @@ type Tone = 'less' | 'more' | 'same';
 const ZERO = 0.5;
 
 /** The line under each bill. An uninsured household is not told it "pays more": it has no coverage today. */
-function verdict(result: Bill, currentCost: number | undefined, coverage: CoverageKind): { text: string; tone: Tone } | undefined {
+function verdict(
+  result: Bill, currentCost: number | undefined, coverage: CoverageKind, isExample: boolean,
+): { text: string; tone: Tone } | undefined {
   if (coverage === 'none') {
     return { text: result.household < ZERO ? copy.oweNothingCovered : copy.payAndBeCovered, tone: 'same' };
   }
   if (currentCost === undefined) return undefined;
   if (result.household < ZERO && currentCost < ZERO) return { text: copy.oweNothing, tone: 'same' };
   const delta = Math.round(result.household) - Math.round(currentCost);
-  if (delta === 0) return { text: copy.sameAsNow, tone: 'same' };
+  // While the amount is an example this calculator filled in, the line compares with the example, not "what you pay now".
+  const example = dollars.format(currentCost);
+  if (delta === 0) return { text: isExample ? copy.sameAsExample(example) : copy.sameAsNow, tone: 'same' };
+  const by = dollars.format(Math.abs(delta));
   return delta < 0
-    ? { text: copy.lessThanNow(dollars.format(-delta)), tone: 'less' }
-    : { text: copy.moreThanNow(dollars.format(delta)), tone: 'more' };
+    ? { text: isExample ? copy.lessThanExample(by, example) : copy.lessThanNow(by), tone: 'less' }
+    : { text: isExample ? copy.moreThanExample(by, example) : copy.moreThanNow(by), tone: 'more' };
+}
+
+/** The line under a bill shown as a range: where both ends fall against what the household pays now. */
+function rangeVerdict(low: Bill, high: Bill, currentCost: number | undefined, coverage: CoverageKind, isExample: boolean):
+  { text: string; tone: Tone } | undefined {
+  if (coverage === 'none' || currentCost === undefined) return verdict(high, currentCost, coverage, isExample);
+  const than = isExample ? copy.thanExample(dollars.format(currentCost)) : copy.thanNow;
+  const least = Math.round(low.household) - Math.round(currentCost);
+  const most = Math.round(high.household) - Math.round(currentCost);
+  if (most <= 0) return { text: copy.lessRange(dollars.format(-most), dollars.format(-least), than), tone: 'less' };
+  if (least >= 0) return { text: copy.moreRange(dollars.format(least), dollars.format(most), than), tone: 'more' };
+  return { text: copy.eitherSide(dollars.format(-least), dollars.format(most), than), tone: 'same' };
 }
 
 const ARROWS: Record<Tone, string> = { less: '↓', more: '↑', same: '' };
@@ -327,18 +377,39 @@ function verdictLine(doc: Document, text: string, tone: Tone) {
   return line;
 }
 
-function billCard(doc: Document, level: number, result: Bill, index: number, currentCost: number | undefined, coverage: CoverageKind) {
+function billCard(
+  doc: Document, level: number, result: Bill, index: number, currentCost: number | undefined, coverage: CoverageKind, isExample: boolean,
+  high?: Bill,
+  /** Where each end of a ranged bill falls: the low end and the high end. */
+  ends?: readonly [string, string],
+) {
+  // With the payroll not known, `result` is the bill at the largest employers and `high` the bill with no worker credit.
+  const ranged = high !== undefined && Math.round(high.household) !== Math.round(result.household);
   const card = element(doc, 'article', undefined, `uhp-bill ${seriesClass(index)}`);
   const title = heading(doc, level, '', 'uhp-bill-title');
   const { model } = result;
   const rate = element(doc, 'span', ` · ${copy.topRate(percent.format(model.topRate), model.rates.length > 1)}`, 'uhp-bill-rate');
   title.append(key(doc, seriesClass(index)), copy.model(model.id), rate);
   const name = element(doc, 'p', modelName(model.id, model.name), 'uhp-bill-name');
-  const total = element(doc, 'p', dollars.format(result.household), 'uhp-bill-amount');
+  const total = element(doc, 'p', ranged
+    ? copy.amountRange(dollars.format(result.household), dollars.format(high.household))
+    : dollars.format(result.household), `uhp-bill-amount${ranged ? ' uhp-bill-range' : ''}`);
   total.append(element(doc, 'span', ` ${copy.perYear}`));
   card.append(title, name, total);
-  const line = verdict(result, currentCost, coverage);
+  const line = ranged ? rangeVerdict(result, high, currentCost, coverage, isExample) : verdict(result, currentCost, coverage, isExample);
+  if (ranged && ends) {
+    // Said on the row itself: a bigger employer means a lower bill, which is not what a reader expects.
+    card.append(element(doc, 'p',
+      copy.rangeEnds(dollars.format(result.household), ends[0], dollars.format(high.household), ends[1]), 'uhp-bill-ends'));
+  }
   if (line) card.append(verdictLine(doc, line.text, line.tone));
+  if (ranged) {
+    const least = Math.round(high.gross) - Math.round(high.household);
+    card.append(element(doc, 'p', copy.rangeDetail(dollars.format(high.gross), dollars.format(Math.round(high.gross) - Math.round(result.household)),
+      least > 0 ? dollars.format(least) : undefined),
+      'uhp-hint uhp-bill-detail'));
+    return card;
+  }
   if (result.household < ZERO) {
     card.append(element(doc, 'p', result.gross < ZERO ? copy.zeroExempt : copy.zeroCredit, 'uhp-hint uhp-bill-detail'));
   } else {
@@ -356,6 +427,15 @@ function billCard(doc: Document, level: number, result: Bill, index: number, cur
 /** Mount the calculator in a host and return a function that removes it. */
 export function mount(host: HTMLElement, options: WidgetOptions = {}): () => void {
   mounted.get(host)?.();
+  if (options.guided && options.show !== 'employer') {
+    const remove = mountGuided(host, options, { mount, sizes: SIZES });
+    const destroyGuide = () => {
+      remove();
+      if (mounted.get(host) === destroyGuide) mounted.delete(host);
+    };
+    mounted.set(host, destroyGuide);
+    return destroyGuide;
+  }
   const doc = host.ownerDocument;
   // Another bundled copy of this module on the page keeps its own counter, so check the document too.
   let prefix: string;
@@ -453,6 +533,20 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     positive: true,
   });
   payroll.field.classList.add('uhp-subfield');
+  // True while the payroll is the one this calculator opened with, not the host's or the reader's.
+  const startSize = (['small', 'large', 'unknown'] as const).find(size => size === options.initialPayrollSize);
+  let payrollIsSample = amountOption(options.initialPayroll, true) === undefined && startSize === undefined;
+  // Few employees know the payroll. Rather than guess one, the reader says what they do know,
+  // and the bills are shown as a range between the bounds that answer allows.
+  const payrollSize = select(doc, id('payroll-size'), [
+    { value: 'known', label: copy.payrollSizeKnown },
+    { value: 'small', label: copy.payrollSizeSmall },
+    { value: 'large', label: copy.payrollSizeLarge },
+    { value: 'unknown', label: copy.payrollSizeUnknown },
+  ], startSize ?? 'known');
+  payrollSize.setAttribute('aria-label', copy.payrollSizeLabel);
+  payroll.field.querySelector('.uhp-money')!.before(payrollSize);
+  if (startSize) payroll.control.value = '';
   const rateNote = element(doc, 'p', undefined, 'uhp-hint uhp-employer-note');
   rateNote.id = id('employer-note');
   // Optional: left blank, all income counts as wages. Wages may be more than the income, as in
@@ -470,6 +564,10 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   // True while the amount in the box is an example this calculator put there. An amount from
   // the host or the reader is theirs, and a change of coverage does not replace it.
   let costIsSample = amountOption(options.initialCurrentCost) === undefined;
+  // The coverage the reader's own cost was entered under, so a later change of coverage can say the amount stayed (#73).
+  let costEnteredFor: CoverageKind | undefined;
+  // True while the income is the one this calculator opened with, not the host's or the reader's.
+  let incomeIsSample = amountOption(options.initialIncome) === undefined;
   // The example follows the last income the box held, so an empty or half-typed income keeps it.
   let sampleIncome = amountOption(options.initialIncome) ?? DEFAULT_INCOME;
   /** The example of what this household pays today: by coverage, size, employer and income. */
@@ -491,7 +589,19 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   useSample.type = 'button';
   // Above the folded guidance, beside the amount it would replace.
   currentCost.field.querySelector('details')!.before(useSample);
-  inputs.append(labeled(doc, copy.coverage, coverageSelect), sizeField, income.field, employerField, currentCost.field);
+  // What to count comes before the box, at body size, so it is read before an amount is typed.
+  currentCost.field.classList.add('uhp-cost');
+  currentCost.field.querySelector('.uhp-money')!.before(currentCost.field.querySelector(`[id="${currentCost.control.id}-hint"]`)!);
+  const coverageHint = element(doc, 'p', copy.coverageHint, 'uhp-hint');
+  if (options.onStartOver) {
+    const yours = element(doc, 'p', `${options.initialCoverage === undefined ? copy.boardExample : copy.yourAnswers} `, 'uhp-answers');
+    const again = element(doc, 'button', copy.startOver, 'uhp-sample');
+    again.type = 'button';
+    again.addEventListener('click', () => options.onStartOver?.());
+    yours.append(again);
+    inputs.append(yours);
+  }
+  inputs.append(labeled(doc, copy.coverage, coverageSelect, coverageHint), sizeField, income.field, employerField, currentCost.field);
 
   const results = element(doc, 'div', undefined, 'uhp-results');
   results.id = id('results');
@@ -500,7 +610,19 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   // The range is the answer, so it comes first. The assumptions' summary states both of them.
   const assumptions = moreAbout(doc, copy.employerAssumptionsLead, copy.employerAssumptions).details;
   const householdStatus = element(doc, 'p', undefined, 'uhp-result-status');
-  callout.append(householdStatus, coverageNote, assumptions);
+  // Shown while the results rest on an amount this calculator filled in: which one, and where to enter the reader's own.
+  const exampleNote = element(doc, 'p', undefined, 'uhp-example-note');
+  callout.append(householdStatus, exampleNote, coverageNote, assumptions);
+  /** A link that takes the reader to a field. */
+  const fieldLink = (text: string, control: HTMLElement) => {
+    const link = element(doc, 'a', text);
+    link.href = `#${control.id}`;
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      control.focus();
+    });
+    return link;
+  };
   const householdLive = status(doc);
   const householdAnnouncer = announcer(householdLive);
   const resultsHeading = heading(doc, innerLevel, copy.results, 'uhp-results-title');
@@ -514,7 +636,44 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   const payrollNote = element(doc, 'div', undefined, 'uhp-note-pair');
   payrollNote.append(employerLine, ' ', rateNote);
   notes.append(payrollNote, sizeHint);
-  results.append(resultsHeading, callout, cards, chart.figure, notes, householdLive);
+  // Shown in the chart's place while the payroll is not known: one line a model cannot be drawn then.
+  const chartNote = element(doc, 'p', copy.chartNeedsPayroll, 'uhp-hint');
+  // In the chart's place while the payroll is a range: one bar a model, from its low amount to its high one.
+  const rangeChart = element(doc, 'figure', undefined, 'uhp-chart uhp-range-chart');
+  rangeChart.hidden = true;
+  const rangeBars = element(doc, 'div', undefined, 'uhp-range-bars');
+  const rangeLegend = element(doc, 'p', undefined, 'uhp-hint');
+  const rangeTitle = element(doc, 'figcaption');
+  rangeTitle.append(element(doc, 'strong', copy.rangeChart));
+  rangeChart.append(rangeTitle, rangeBars, rangeLegend, chartNote);
+  // The rows above give every amount in words, so the bars are a picture of them.
+  rangeBars.setAttribute('role', 'img');
+  function drawRanges(low: readonly Bill[], high: readonly Bill[], now: number | undefined, isExample: boolean) {
+    const top = Math.max(1, now ?? 0, ...high.map(result => result.household)) * 1.08;
+    const at = (amount: number) => `${(amount / top * 100).toFixed(2)}%`;
+    rangeBars.replaceChildren(...low.map((result, i) => {
+      const row = element(doc, 'div', undefined, `uhp-range-row ${seriesClass(i)}`);
+      const track = element(doc, 'div', undefined, 'uhp-range-track');
+      const bar = element(doc, 'span', undefined, 'uhp-range-bar');
+      bar.style.insetInlineStart = at(result.household);
+      bar.style.inlineSize = `max(.7em, ${at(high[i]!.household - result.household)})`;
+      track.append(bar);
+      if (now !== undefined) {
+        const mark = element(doc, 'span', undefined, 'uhp-range-now');
+        mark.style.insetInlineStart = at(now);
+        track.append(mark);
+      }
+      const amounts = Math.round(result.household) === Math.round(high[i]!.household)
+        ? dollars.format(result.household)
+        : copy.amountRange(dollars.format(result.household), dollars.format(high[i]!.household));
+      row.append(element(doc, 'span', copy.model(result.model.id), 'uhp-range-name'), track, element(doc, 'span', amounts, 'uhp-range-amount'));
+      return row;
+    }));
+    rangeBars.setAttribute('aria-label', copy.rangeChartLabel);
+    setText(rangeLegend, now === undefined ? copy.rangeChartScale(dollars.format(top))
+      : `${copy.rangeChartNow(isExample ? copy.exampleLine : copy.currentLine, dollars.format(now))} ${copy.rangeChartScale(dollars.format(top))}`);
+  }
+  results.append(resultsHeading, callout, cards, chart.figure, rangeChart, notes, householdLive);
 
   // A bar that follows the thumb down the form on narrow screens, so the answer stays in view.
   // It repeats the range shown above the results, so it is hidden from assistive technology.
@@ -534,6 +693,7 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   let announcedNote: string | undefined;
   let announcedCoverage: string | undefined;
   let announcedLoss: string | undefined;
+  let announcedExample: string | undefined;
 
   function updateHousehold(quiet = false) {
     for (const button of buttons) {
@@ -556,9 +716,12 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     wages.control.disabled = kind === 'none';
     const needsPayroll = usesPayroll(kind);
     payroll.field.hidden = !needsPayroll;
-    payroll.control.disabled = !needsPayroll;
-    payroll.control.required = needsPayroll;
-    payroll.hint = kind === 'private' ? copy.payrollHint : '';
+    const sizeOnly = needsPayroll && payrollSize.value !== 'known' ? payrollSize.value as PayrollSize : undefined;
+    const payrollUnknown = sizeOnly !== undefined;
+    payroll.field.querySelector<HTMLElement>('.uhp-money')!.hidden = payrollUnknown;
+    payroll.hint = kind === 'private' && !payrollUnknown ? copy.payrollHint : '';
+    payroll.control.disabled = !needsPayroll || payrollUnknown;
+    payroll.control.required = needsPayroll && !payrollUnknown;
     const payrollAmount = payroll.read();
     const wagesAmount = wages.read();
     // The example follows the household. It replaces only an amount this calculator put in the box.
@@ -571,6 +734,11 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     const baseline = currentCost.read();
     setText(useSample, (sample.amount > 0 ? copy.useExample : copy.useZero)(dollars.format(sample.amount)));
     useSample.hidden = costIsSample || baseline === sample.amount;
+    costEnteredFor ??= costIsSample ? undefined : coverage.kind;
+    currentCost.note = !costIsSample && baseline !== undefined && costEnteredFor !== undefined && costEnteredFor !== coverage.kind && coverage.kind !== 'none'
+      ? copy.costCarried(dollars.format(baseline), coverageCopy[costEnteredFor].label, coverageCopy[coverage.kind].label)
+      : '';
+    currentCost.field.classList.toggle('uhp-cost-carried', !costIsSample && costEnteredFor !== undefined && costEnteredFor !== coverage.kind);
     // Wages above income are accepted; the note says how the bill is figured then.
     const lossNote = kind !== 'none' && amount !== undefined && wagesAmount !== undefined && wagesAmount > amount
       ? copy.wagesAboveIncomeNote : undefined;
@@ -582,7 +750,7 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     assumptions.hidden = coverage.kind !== 'employer' || kind === 'none';
 
     // Wages that are not an amount stop the results rather than being guessed at.
-    const missing = amount === undefined || (needsPayroll && payrollAmount === undefined) || wages.invalid;
+    const missing = amount === undefined || (needsPayroll && !payrollUnknown && payrollAmount === undefined) || wages.invalid;
     rateNote.hidden = missing;
     if (missing) employer.removeAttribute('aria-describedby');
     else employer.setAttribute('aria-describedby', rateNote.id);
@@ -593,9 +761,10 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     sticky.hidden = missing;
     if (missing) {
       cards.replaceChildren();
+      rangeChart.hidden = true;
       chart.update(undefined);
       rateNote.textContent = '';
-      const blocking = amount === undefined ? income : needsPayroll && payrollAmount === undefined ? payroll : wages;
+      const blocking = amount === undefined ? income : needsPayroll && !payrollUnknown && payrollAmount === undefined ? payroll : wages;
       const prompt = amount === undefined ? copy.enterIncome
         : blocking === payroll ? copy.enterPayroll : copy.amountPrompt;
       setText(householdStatus, blocking === wages ? wages.message ?? prompt : prompt);
@@ -608,8 +777,13 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
       return;
     }
 
-    const bills = MODELS.map(model => bill(model, amount, householdSize, kind, payrollAmount, wagesAmount));
-    const totals = bills.map(result => result.household);
+    // With the payroll not known, each bill is a range between two true bounds: the largest
+    // employers (top payroll tax rate, largest worker credit) and an employer too small to owe the tax (no credit).
+    const bills = MODELS.map(model =>
+      bill(model, amount, householdSize, kind, sizeOnly ? PAYROLL_BOUNDS[sizeOnly][1] : payrollAmount, wagesAmount));
+    const highBills = sizeOnly
+      ? MODELS.map(model => bill(model, amount, householdSize, kind, PAYROLL_BOUNDS[sizeOnly][0], wagesAmount)) : undefined;
+    const totals = [...bills, ...(highBills ?? [])].map(result => result.household);
     const low = dollars.format(Math.min(...totals));
     const high = dollars.format(Math.max(...totals));
     householdStatus.replaceChildren(
@@ -617,12 +791,37 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
       ` ${low === high ? copy.singleAmount(low) : copy.range(low, high)}`,
     );
     setText(stickyRange, copy.stickyRange(low, high));
-    const rates = employerNote(kind, payrollAmount);
+    if (highBills && highBills.some((result, i) => Math.round(result.household) !== Math.round(bills[i]!.household))) {
+      householdStatus.append(` ${guide.payrollSpread}`);
+    }
+    // An uninsured household's bills are not compared with what it pays now, so only the income can be an example then.
+    const examples = [
+      incomeIsSample && amount === DEFAULT_INCOME
+        ? fieldLink(copy.exampleIncome(dollars.format(amount)), income.control) : undefined,
+      payrollIsSample && needsPayroll && !payrollUnknown && payrollAmount !== undefined
+        ? fieldLink(copy.examplePayroll(dollars.format(payrollAmount)), payroll.control) : undefined,
+      // An uninsured household's bills are not compared with what it pays now.
+      costIsSample && baseline !== undefined && coverage.kind !== 'none'
+        ? fieldLink(copy.exampleCost(dollars.format(baseline)), currentCost.control) : undefined,
+    ].filter((link): link is HTMLAnchorElement => link !== undefined);
+    exampleNote.replaceChildren();
+    exampleNote.hidden = examples.length === 0;
+    if (examples.length) {
+      exampleNote.append(element(doc, 'strong', copy.exampleLead), ' ');
+      examples.forEach((link, i) => exampleNote.append(i ? ', ' : '', link));
+      exampleNote.append(`. ${copy.exampleTail}`);
+    }
+    const rates = sizeOnly === 'unknown' ? copy.payrollUnknownNote
+      : sizeOnly === 'large' ? copy.payrollLargeNote
+        : employerNote(kind, sizeOnly ? NO_TAX_PAYROLL : payrollAmount);
     setText(rateNote, rates);
     const selectedEmployer = employer.selectedOptions[0].text;
     let comparison: string | undefined;
-    if (baseline !== undefined) comparison = copy.comparisonSummary(dollars.format(baseline));
-    else if (currentCost.invalid) comparison = copy.comparisonSkipped;
+    // When the example line is said too, it already says the amount is an example.
+    const exampleSaid = exampleNote.textContent === announcedExample ? undefined : exampleNote.textContent || undefined;
+    if (baseline !== undefined) {
+      comparison = (costIsSample && !exampleSaid ? copy.comparisonExample : copy.comparisonSummary)(dollars.format(baseline));
+    } else if (currentCost.invalid) comparison = copy.comparisonSkipped;
     // How the household is covered, and its note, are said when they change.
     const coverageSaid = [`${copy.coverage}: ${coverageCopy[coverage.kind].label}.`, note].filter(Boolean).join(' ');
     householdAnnouncer.say([
@@ -636,22 +835,33 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
       // Said when wages first pass the income, not with every keystroke after.
       lossNote === announcedLoss ? undefined : lossNote,
       comparison,
+      // Which amounts are examples is said when that changes, not with every keystroke.
+      exampleSaid,
     ].filter(Boolean).join(' '), quiet);
+    announcedExample = exampleNote.textContent ?? undefined;
     announcedNote = rates;
     announcedLoss = lossNote;
     announcedCoverage = coverageSaid;
     const onWages = grouped(bills.map(result => dollars.format(result.employer)));
-    employerLine.hidden = bills.every(result => result.employer < 0.5);
+    employerLine.hidden = payrollUnknown || bills.every(result => result.employer < 0.5);
     setText(employerLine, onWages.length === 1
       ? copy.employerOnWages(onWages[0][0])
       : copy.employerOnWagesBy(list.format(onWages.map(([sum, ids]) => copy.employerOnWagesIn(sum, modelsLabel(ids))))));
     cards.replaceChildren(...bills.map((result, i) =>
-      billCard(doc, innerLevel + 1, result, i, baseline, coverage.kind)));
+      billCard(doc, innerLevel + 1, result, i, baseline, coverage.kind, costIsSample, highBills?.[i],
+        sizeOnly === 'large' ? [copy.atLargest, copy.atTenMillion] : [copy.atLargest, copy.atSmallest])));
+    cards.classList.toggle('uhp-rows-ranged', sizeOnly === 'large' || sizeOnly === 'unknown');
+    // An employer under $500,000 owes no payroll tax whatever its payroll, so the chart can be drawn.
+    const noChart = sizeOnly === 'large' || sizeOnly === 'unknown';
+    chart.figure.hidden = noChart;
+    rangeChart.hidden = !noChart;
+    if (noChart) drawRanges(bills, highBills!, coverage.kind === 'none' ? undefined : baseline, costIsSample);
+    if (noChart) return;
     // The chart keeps the entered share of income as wages at every income it draws. The share is
     // above 1 when wages are more than the income, and has no value at $0 of income, where it is drawn as 0.
     const wageShare = kind === 'none' || wagesAmount === undefined ? undefined
       : amount === 0 ? 0 : wagesAmount / amount;
-    chart.update({ income: amount, size: householdSize, employer: kind, payroll: payrollAmount, wageShare, currentCost: baseline, bills });
+    chart.update({ income: amount, size: householdSize, employer: kind, payroll: sizeOnly ? NO_TAX_PAYROLL : payrollAmount, wageShare, currentCost: baseline, currentIsExample: costIsSample, bills });
   }
 
   coverageSelect.addEventListener('change', () => {
@@ -666,12 +876,20 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   useSample.addEventListener('click', () => {
     currentCost.value = sampleNow().amount;
     costIsSample = true;
+    costEnteredFor = undefined;
     // The button goes away once its amount is in the box, so focus moves to the box.
     currentCost.control.focus();
     updateHousehold();
   });
-  currentCost.control.addEventListener('input', () => { costIsSample = false; });
+  currentCost.control.addEventListener('input', () => { costIsSample = false; costEnteredFor = coverage.kind; });
+  income.control.addEventListener('input', () => { incomeIsSample = false; });
+  payroll.control.addEventListener('input', () => { payrollIsSample = false; });
+  payrollSize.addEventListener('change', () => {
+    payrollIsSample = false;
+    updateHousehold();
+  });
   slider.addEventListener('input', () => {
+    incomeIsSample = false;
     income.control.value = fieldAmount.format(incomeAt(slider.valueAsNumber));
     updateHousehold();
   });

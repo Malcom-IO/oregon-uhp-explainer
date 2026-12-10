@@ -151,7 +151,7 @@ export interface BillInput {
   income: number;
   /** The part of that income that is wages from the employer above. */
   wages: number;
-  /** Household size, 1 to 5. */
+  /** Household size, 1 to 8. */
   size: number;
   /** Income exempt from the contribution. */
   exemption: number;

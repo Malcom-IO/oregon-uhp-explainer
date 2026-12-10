@@ -52,6 +52,7 @@ The report's other appendices and its supporting documents are listed on
 | Table E12, p. 26 | Revenue replacement target after adding Part B and subtracting public funding: $39.0 billion (best), $33.2 billion (low), $30.0 billion (Board) | Billions of dollars projected for 2032 | Statewide `REVENUE_TARGET` |
 | Table R1, p. 30 | The Legislative Revenue Office's first run of Model 1: EPT 9.89% raising $15.5 billion, HHCC 12.0% raising $15.3 billion, $32.4 billion in all | Billions of dollars projected for 2032 | Comparison `LRO_MODEL_1_FIRST_RUN` |
 | Table R2, p. 31 | Poverty level and income exemptions by household size. For four people, 200% of the poverty level is $66,000. | Annual 2026 dollars | Proposal data `FPL_138`, `FPL_200`, `AT_138_FPL`, `AT_200_FPL`, and the 2026 value in `INDEX_2022_TO_2026` |
+| Not in the report: the 2026 federal poverty guideline (HHS, Federal Register document 2026-00755, January 15, 2026) | The poverty level for six, seven and eight people, which Table R2 does not print: $44,360, $50,040 and $55,720, $5,680 a person, the same step as Table R2's rows. Their 200% and 138% amounts ($88,720, $100,080, $111,440 and $61,217, $69,055, $76,894) are our math. | Annual 2026 dollars | Proposal data `POVERTY_GUIDELINE_2026_OVER_FIVE` and the six- to eight-person entries of `FPL_138` and `FPL_200` |
 | Table R3, p. 33 | Design by model: payroll tiers and rates, the worker credit, exemptions, bracket counts, shares of revenue, "maximum HHCC rate", and share of returns with no contribution. Model 3's rate is 7.69%; Model 4 has a 50% credit and a 138% FPL exemption. | Rates, shares, and bracket counts including the zero-rate bracket | Proposal data `household` and `payroll` rules, `PAYROLL_SOURCE`, `HOUSEHOLD_SOURCE`, `published.reportRate`, and `published.returnsOwingNothing` |
 | Table R4, p. 34 | 2032 revenue projections by mechanism for each model. Model 1 totals $34.85 billion; Models 3–5 total $34.84 billion. | Billions of dollars projected for 2032 | Comparison `LRO_2032` |
 | Table R7, p. 37 | Share of HHCC liability by income group, with each group's 2026 income range. Model 4 assigns 39.9% to the top 1%. | Percent of modeled household contribution | Proposal data `published.top1Share` |
@@ -270,7 +271,7 @@ Case calculations and rounded comparisons are identified as such.
     a person. The
     $2,200 and $3,800 appear in no Board document.
   - **Three people through a job:** halfway between two and four, as the memo's author
-    suggested: $7,650 private, $3,000 public. **Five:** the figure for four.
+    suggested: $7,650 private, $3,000 public. **Five to eight:** the figure for four.
   - **Buying your own plan, one, two or four people:** $0 at the incomes where the memo
     prints a $0 premium, and otherwise the printed premium plus $900 a person. Between
     printed incomes the amount follows a straight line, including from the last $0 row to
@@ -281,7 +282,7 @@ Case calculations and rounded comparisons are identified as such.
     halfway between the two-person and four-person amounts at the same percent of the 2025
     poverty level, so the subsidy cutoff falls at $106,600, four times $26,650. Above it,
     $19,500. This is our estimate.
-  - **Buying your own plan, five people:** the four-person amount at the same income.
+  - **Buying your own plan, five to eight people:** the four-person amount at the same income.
   - **Medicare:** $4,800 for one person and $9,600 for two or more. The $9,600 assumes two
     people on Medicare, whatever the household's size.
   - **Oregon Health Plan and no insurance:** $0.
