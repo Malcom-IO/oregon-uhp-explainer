@@ -6,6 +6,7 @@
  * so when the coverage changes, dollar boxes write their commas, and households of six to eight.
  */
 import { bill, FPL_138, FPL_200, MODELS } from '../model/uhp-model';
+import { copy, guide } from './strings';
 import { groupWhileTyping, parseAmount } from './dom';
 import { mount as mountWidget } from './index';
 
@@ -238,7 +239,10 @@ describe('the guided questions (issue 71)', () => {
     destroy = mount(host, { guided: true });
     [...host.querySelectorAll('button')].find(button => button.textContent === 'Just looking. Show me the Board’s example household')!.click();
     expect(cards()).toHaveLength(5);
-    expect(host.textContent).toContain('This is the Board’s example household, not yours.');
+    expect(host.querySelector('p.uhp-answers')!.textContent).toBe('Answer the questions for your household');
+    // The results say the amounts are examples, and name them.
+    expect(shown('.uhp-example-note')).toBe(true);
+    expect(host.querySelector('.uhp-example-note')!.textContent).toMatch(/^Uses example amounts, not yours: income \$85,000, employer payroll \$8,500,000, what you pay now \$4,700\./);
     again('Answer the questions for your household');
     expect(question()).toBe('How is your household covered today?');
     expect(host.querySelector('.uhp-guide input:checked')).toBeNull();
@@ -340,11 +344,12 @@ describe('a host’s own starting values and the questions (issue 79)', () => {
   it('calls the example household an example whatever the host started with', () => {
     destroy = mount(host, { guided: true, initialCoverage: 'own', initialIncome: 50_000, initialPayroll: 2_000_000 });
     [...host.querySelectorAll('button')].find(button => button.textContent === 'Just looking. Show me the Board’s example household')!.click();
-    expect(host.textContent).toContain('This is the Board’s example household, not yours.');
+    expect(host.querySelector('p.uhp-answers')!.textContent).toBe('Answer the questions for your household');
     expect(control<HTMLInputElement>('Household income per year').value).toBe('85,000');
     expect(control<HTMLSelectElement>('How you are covered today').value).toBe('employer');
     expect(control<HTMLInputElement>(PAYROLL).value).toBe('8,500,000');
-    expect(host.textContent).not.toContain('These are your answers.');
+    // And the results call them examples, the income among them.
+    expect(host.querySelector('.uhp-example-note')!.textContent).toMatch(/^Uses example amounts, not yours: income \$85,000, /);
   });
 
   it('removes the calculator that followed the questions when the host removes what it mounted', () => {
@@ -433,7 +438,7 @@ describe('the sliders beside the dollar boxes (issue 78)', () => {
   it('makes an amount typed past the end of the track the track’s end', () => {
     destroy = mount(host, { initialCoverage: 'employer', initialCurrentCost: 6_000 });
     const cost = slider('Adjust what you pay now');
-    const top = () => cost.nextElementSibling!.lastElementChild!.textContent;
+    const top = () => cost.nextElementSibling!.textContent;
     expect([cost.max, top()]).toEqual(['660', '$60K']);
     set(control(COST), '70000');
     expect([cost.max, cost.value, top()]).toEqual(['661', '661', '$70K']);
@@ -749,5 +754,181 @@ describe('households of six to eight (issue 72)', () => {
     pick('employer'); next();
     expect([...host.querySelectorAll<HTMLInputElement>('.uhp-guide input[type="radio"]')].map(radio => radio.value))
       .toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+  });
+});
+
+describe('compact calculator and ways out of the questions (issue 80)', () => {
+  const again = () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Go through the questions again')!.click();
+  const box = () => [...host.querySelectorAll<HTMLInputElement>('.uhp-guide input[type="text"]')].find(node => !node.closest('[hidden]'))!;
+
+  it('brings back only what the reader answered when the questions are reopened after a skip', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    [...host.querySelectorAll('button')].find(button => button.textContent === 'Skip to the calculator')!.click();
+    // The fold line does not pass the calculator's examples off as answers.
+    expect(host.querySelector('.uhp-answers-summary')?.textContent).toBe('Your answers so far, with examples for the rest');
+    again();
+    expect(host.querySelector<HTMLInputElement>('.uhp-guide input:checked')?.value).toBe('employer');
+    next();
+    expect(host.querySelector('.uhp-guide input:checked')).toBeNull();
+    pick('3'); next();
+    expect(box().value).toBe('');
+  });
+
+  it('does not read "No" with no wages given as all income being wages answered', () => {
+    destroy = mount(host, { guided: true });
+    pick('own'); next();
+    pick('2'); next();
+    type('60000'); next();
+    pick('private'); pick('no');
+    [...host.querySelectorAll('button')].find(button => button.textContent === 'Skip to the calculator')!.click();
+    again();
+    next(); next(); next();
+    expect([...host.querySelectorAll<HTMLInputElement>('.uhp-guide input:checked')].map(radio => radio.value)).toEqual(['private']);
+  });
+
+  it('shows in the questions, in full, every word of help the calculator keeps behind its "?" buttons', () => {
+    destroy = mount(host, { guided: true });
+    const card = () => host.querySelector('.uhp-guide')!;
+    pick('employer'); next();
+    pick('2'); next();
+    // Income: which line of the return, and the Social Security and self-employment guidance, with nothing to open.
+    expect(card().querySelector('details')).toBeNull();
+    expect(card().textContent).toContain(copy.incomeHint);
+    expect(card().textContent).toContain(`${copy.incomeMoreSummary} ${copy.incomeMore}`);
+    type('85000'); next();
+    // Wages: how one employer stands in for two, once the wages box is asked for.
+    pick('private'); pick('no');
+    expect(card().textContent).toContain(`${copy.wagesMoreSummary} ${copy.wagesMore}`);
+    type('60000'); next();
+    expect(card().textContent).toContain(guide.payrollWhy);
+    expect(card().textContent).toContain(copy.payrollHint);
+    type('3000000'); next();
+    // What you pay now: where the example comes from is on the page, not folded.
+    expect(card().querySelector('details')).toBeNull();
+    expect(card().textContent).toContain(copy.currentCostSource('$4,700'));
+  });
+
+  const field = (label: string) => control(label).closest<HTMLElement>('.uhp-field')!;
+  const toggle = (label: string) => field(label).querySelector<HTMLButtonElement>('.uhp-help-toggle')!;
+  const panel = (label: string) => field(label).querySelector<HTMLElement>('.uhp-help')!;
+  const press = (label: string) => [...host.querySelectorAll('button')].find(button => button.textContent === label)!.click();
+  const sizePressed = () => [...host.querySelectorAll<HTMLButtonElement>('.uhp-seg button')]
+    .filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.textContent);
+
+  it('keeps a field’s help closed until its question mark is pressed, and closes it again', () => {
+    destroy = mount(host, { initialCoverage: 'employer' });
+    const help = toggle(INCOME);
+    const hint = text(`#${control(INCOME).id}-hint`);
+    expect(hint).not.toBe('');
+    expect(help.textContent).toBe('?');
+    expect(help.getAttribute('aria-label')).toBe(`Help with “${INCOME}”`);
+    expect(help.getAttribute('aria-controls')).toBe(panel(INCOME).id);
+    expect(panel(INCOME).id).toBe(`${control(INCOME).id}-help`);
+    const described = () => control(INCOME).getAttribute('aria-describedby')!.split(' ');
+    expect(panel(INCOME).hidden).toBe(true);
+    expect(help.getAttribute('aria-expanded')).toBe('false');
+    expect(described()).toContain(`${control(INCOME).id}-hint`);
+    help.click();
+    expect(panel(INCOME).hidden).toBe(false);
+    expect(help.getAttribute('aria-expanded')).toBe('true');
+    expect(panel(INCOME).querySelector(`#${control(INCOME).id}-hint`)).not.toBeNull();
+    expect(described()).toContain(`${control(INCOME).id}-hint`);
+    help.click();
+    expect(panel(INCOME).hidden).toBe(true);
+    expect(help.getAttribute('aria-expanded')).toBe('false');
+    expect(described()).toContain(`${control(INCOME).id}-hint`);
+  });
+
+  it('takes the payroll’s question mark away while “I don’t know” is ticked, and brings it back', () => {
+    destroy = mount(host, { initialCoverage: 'employer', initialEmployer: 'private' });
+    const unknown = host.querySelector<HTMLInputElement>('input[type="checkbox"][id$="payroll-unknown"]')!;
+    expect(toggle(PAYROLL).hidden).toBe(false);
+    unknown.checked = true;
+    unknown.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(toggle(PAYROLL).hidden).toBe(true);
+    unknown.checked = false;
+    unknown.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(toggle(PAYROLL).hidden).toBe(false);
+  });
+
+  it('says in one line that wages are above the income, and folds how that is figured', () => {
+    destroy = mount(host, { initialCoverage: 'employer', initialEmployer: 'private', initialIncome: 85_000, initialPayroll: 8_500_000 });
+    const WAGES = 'Wages from this employer';
+    const lead = () => host.querySelector<HTMLElement>(`#${control(WAGES).id}-note`)!;
+    const fold = () => host.querySelector<HTMLDetailsElement>(`#${control(WAGES).id}-note + details.uhp-more`)!;
+    expect(lead().hidden).toBe(true);
+    expect(fold().hidden).toBe(true);
+    set(control(WAGES), '90000');
+    expect(lead().hidden).toBe(false);
+    expect(lead().textContent).toBe('These wages are more than the income entered.');
+    expect(fold().hidden).toBe(false);
+    expect(fold().open).toBe(false);
+    expect(fold().querySelector('summary')!.textContent).toBe('How is that figured?');
+    expect(fold().querySelector('p')!.textContent).toContain('That usually means a year with a loss somewhere else');
+    expect(fold().querySelector('p')!.textContent).toContain('nothing is paid back');
+    set(control(WAGES), '80000');
+    expect(lead().hidden).toBe(true);
+    expect(fold().hidden).toBe(true);
+  });
+
+  it('offers no way out on the first question, and “Start over” and “Skip to the calculator” from the second', () => {
+    destroy = mount(host, { guided: true });
+    expect(host.querySelector('.uhp-guide-jump')).toBeNull();
+    pick('employer'); next();
+    expect(question()).not.toBe('How is your household covered today?');
+    expect(host.querySelector('.uhp-guide-top > .uhp-guide-step')).not.toBeNull();
+    expect([...host.querySelectorAll('.uhp-guide-jump button')].map(button => button.textContent)).toEqual(['Start over', 'Skip to the calculator']);
+  });
+
+  it('goes back to the first question with nothing kept when the reader starts over', () => {
+    destroy = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('4'); next();
+    expect(text('.uhp-guide-step')).toBe('Question 3 of 6');
+    press('Start over');
+    expect(text('.uhp-guide-step')).toBe('Question 1 of 6');
+    expect(question()).toBe('How is your household covered today?');
+    expect(host.querySelector('.uhp-guide input:checked')).toBeNull();
+    expect(host.querySelector('.uhp-guide-jump')).toBeNull();
+    // Going forward again shows empty answers, not the ones given before.
+    pick('own'); next();
+    expect(host.querySelector('.uhp-guide input:checked')).toBeNull();
+    pick('1'); next();
+    expect([...host.querySelectorAll<HTMLInputElement>('.uhp-guide input[type="text"]')].find(node => !node.closest('[hidden]'))!.value).toBe('');
+  });
+
+  it('opens the calculator holding the answers so far, the rest as examples, and still removes it', () => {
+    const remove = mount(host, { guided: true });
+    pick('employer'); next();
+    pick('4'); next();
+    type('161000'); next();
+    expect(text('.uhp-guide-step')).toBe('Question 4 of 6');
+    press('Skip to the calculator');
+    expect(host.querySelector('.uhp-guide')).toBeNull();
+    expect(control<HTMLSelectElement>(COVERAGE).value).toBe('employer');
+    expect(sizePressed()).toEqual(['4']);
+    expect(control<HTMLInputElement>(INCOME).value).toBe('161,000');
+    expect(cards()).toHaveLength(5);
+    const note = text('.uhp-example-note');
+    expect(shown('.uhp-example-note')).toBe(true);
+    expect(note).toContain('Uses example amounts, not yours:');
+    expect(note).toContain('payroll');
+    expect(note).toContain('what you pay now');
+    expect(note).not.toContain('income');
+    remove();
+    expect(host.querySelector('.oregon-uhp')).toBeNull();
+    expect(host.querySelector('.uhp-calc')).toBeNull();
+  });
+
+  it('carries an amount typed on the income screen into the calculator even though Next was not pressed', () => {
+    destroy = mount(host, { guided: true });
+    pick('own'); next();
+    pick('2'); next();
+    type('92000');
+    press('Skip to the calculator');
+    expect(host.querySelector('.uhp-guide')).toBeNull();
+    expect(control<HTMLInputElement>(INCOME).value).toBe('92,000');
+    expect(sizePressed()).toEqual(['2']);
   });
 });

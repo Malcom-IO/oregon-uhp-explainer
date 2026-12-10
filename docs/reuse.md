@@ -137,11 +137,11 @@ sanitizer that strips those breaks the page. In Angular, `[innerHTML]` sanitizes
 the string through `DomSanitizer.bypassSecurityTrustHtml`. The HTML comes from this
 package at the version you pinned and holds no script.
 
-`enhanceExplainer(page, { theme })` adds what scripts add: the two calculators, the
+`enhanceExplainer(page, { theme, guided })` adds what scripts add: the two calculators, the
 picker over the Board's example households, and collapsed sections opened for printing.
 It changes nothing outside the page element, reads nothing from the address and stores
 nothing. It returns `setTheme(theme)` and `destroy()`; `destroy` puts the element back
-as it was placed. Without a `theme`, the page keeps the look `explainerHtml` gave it. Run it in the browser only. The module also exports `version`,
+as it was placed. Without a `theme`, the page keeps the look `explainerHtml` gave it. The household calculator opens on its guided questions; pass `guided: false` for the full calculator on the Board's example household at once. Run it in the browser only. The module also exports `version`,
 `snapshot` and `siteUrl`.
 
 ### Where it can go in your page

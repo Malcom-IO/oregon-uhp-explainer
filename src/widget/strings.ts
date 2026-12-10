@@ -51,6 +51,15 @@ export const copy = {
     'These wages are more than the income entered. That usually means a year with a loss somewhere else, such ' +
     'as a business loss. The contribution is figured on income and the worker credit on wages. The credit can ' +
     'bring the bill down to $0, but nothing is paid back. The Board’s examples do not include a case like this.',
+  /** The name of the "?" button at the end of a field's label. */
+  helpFor: (label: string) => `Help with “${label}”`,
+  /** The same note in the full calculator: its first sentence shows, the rest opens under it. */
+  wagesAboveIncomeLead: 'These wages are more than the income entered.',
+  wagesAboveIncomeSummary: 'How is that figured?',
+  wagesAboveIncomeRest:
+    'That usually means a year with a loss somewhere else, such ' +
+    'as a business loss. The contribution is figured on income and the worker credit on wages. The credit can ' +
+    'bring the bill down to $0, but nothing is paid back. The Board’s examples do not include a case like this.',
   currentCost: 'What you pay now for care, per year',
   useExample: (amount: string) => `Use the example, ${amount}`,
   costCarried: (amount: string, from: string, to: string) =>
@@ -114,8 +123,6 @@ export const copy = {
     'A larger payroll means a higher payroll tax rate for the employer and a bigger worker credit for you, so the bill is lower. ' +
     'An employer with a payroll under $500,000 owes no payroll tax, so there is no credit. Models without a worker credit show one amount.',
   chartNeedsPayroll: 'For the chart by income, clear “I don’t know” under the payroll question and enter an amount.',
-  yourAnswers: 'These are your answers. Change any of them and the results follow.',
-  boardExample: 'This is the Board’s example household, not yours.',
   startOver: 'Go through the questions again',
   answerQuestions: 'Answer the questions for your household',
   changeAnswers: 'Change your answers',
@@ -123,6 +130,7 @@ export const copy = {
   answersSummary: (coverage: string, size: number, income: string) =>
     `${coverage} · ${size} ${size === 1 ? 'person' : 'people'} · ${income} a year`,
   exampleSummary: 'The Board’s example household',
+  partialSummary: 'Your answers so far, with examples for the rest',
   employerFold: 'Are you an employer? See the payroll tax calculator',
   oweNothing: 'You would owe nothing',
   oweNothingCovered: 'You would owe nothing and be covered',
@@ -195,6 +203,8 @@ export const copy = {
 /** The guided questions (#71). */
 export const guide = {
   progress: (step: number, of: number) => `Question ${step} of ${of}`,
+  startOver: 'Start over',
+  skip: 'Skip to the calculator',
   coverage: 'How is your household covered today?',
   coverageMore: {
     employer: 'Your job or a family member’s, at a private or public employer.',

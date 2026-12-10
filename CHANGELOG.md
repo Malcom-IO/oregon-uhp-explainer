@@ -21,7 +21,7 @@ change of snapshot changes numbers; read its notes before relying on a figure.
   on the first question opens the Board's example household instead.
   **This is the default everywhere the calculator is embedded.** Pass `guided: false` to
   `mount` for the full calculator at once, as before; on the calculator page or the explainer
-  page, add `?guided=0`; `enhancePage` takes `guided: false` too. The PDF of the explainer prints
+  page, add `?guided=0`; `enhanceExplainer` takes `guided: false` too. The PDF of the explainer prints
   the full calculator.
   The employer calculator has no questions.
 - **"I don't know" for the employer's payroll** (#71). In the questions and in the full
@@ -40,8 +40,20 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 - **After the questions, the results come first** (#79). On a calculator narrower than 60em
   (a phone, or a narrow column) the answers fold under one line, "Change your answers". At
-  every width the employer calculator is one closed line under the results. A calculator
-  opened with `guided: false` is laid out as before.
+  every width the employer calculator is one closed line under the results. The form's first
+  line is the way back to the questions; which amounts are examples is said with the results.
+- **A shorter full calculator** (#80). Each field's help is closed to start and opens from a
+  small "?" at the end of its label; printing opens all of it. The household size is one strip
+  of 1 to 8, and a slider's end amounts sit either side of it. The note for wages above the
+  income is one line, with "How is that figured?" under it. With the help closed the form is
+  about two thirds of its earlier height. The guided questions keep their explanations in
+  full. **A site that embeds the calculator will see this layout**, with or without the
+  questions.
+- **Two ways out of the questions** (#80). From the second question on, "Start over" returns to
+  the first with nothing filled in, and "Skip to the calculator" opens the full calculator on
+  the answers given so far, with examples for the rest, which the results name.
+- **Labels on the explainer's coverage cards** (#80) that run to two or three lines keep their
+  text inside their corners. No wording has changed.
 - **A cost the reader typed stays when the coverage changes** (#73), and a note under the box
   says which coverage it was entered for.
 - **The calculator page opens in light colors.** Add `?theme=dark`, or `?theme=auto` to

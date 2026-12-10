@@ -170,6 +170,63 @@ function moreAbout(doc: Document, summary: string, text: string) {
   };
 }
 
+/**
+ * A field's help: closed to start, one link a field, so the calculator stays short and reads the
+ * same everywhere (#80). The guided questions show their explanations in full; here they open.
+ */
+function helpAbout(doc: Document, caption: HTMLLabelElement, ...parts: HTMLElement[]) {
+  // The link sits on the label's line and the help opens under the field, so a closed one costs no height.
+  const row = element(doc, 'div', undefined, 'uhp-label-row');
+  const toggle = element(doc, 'button', '?', 'uhp-help-toggle');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-label', copy.helpFor(caption.textContent ?? ''));
+  toggle.setAttribute('aria-expanded', 'false');
+  const panel = element(doc, 'div', undefined, 'uhp-help');
+  panel.id = `${caption.htmlFor}-help`;
+  panel.hidden = true;
+  panel.append(...parts);
+  toggle.setAttribute('aria-controls', panel.id);
+  const set = (open: boolean) => {
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+  toggle.addEventListener('click', () => set(panel.hidden !== false));
+  caption.replaceWith(row);
+  row.append(caption, toggle);
+  const sync = () => {
+    toggle.hidden = parts.every(part => part.hidden);
+    if (toggle.hidden) set(false);
+  };
+  sync();
+  return { row, panel, sync, open: () => { if (!toggle.hidden) set(true); } };
+}
+
+/** A second paragraph of help, led by what it is about. */
+function ledHelp(doc: Document, lead: string, text: string) {
+  const body = element(doc, 'p', undefined, 'uhp-hint');
+  const strong = element(doc, 'strong', lead);
+  const rest = element(doc, 'span', text);
+  body.append(strong, ' ', rest);
+  return {
+    body,
+    set(next: { summary: string; text: string } | undefined) {
+      body.hidden = next === undefined;
+      if (!next) return;
+      if (strong.textContent !== next.summary) strong.textContent = next.summary;
+      if (rest.textContent !== next.text) rest.textContent = next.text;
+    },
+  };
+}
+
+/** A slider with the amounts at its ends on the same line, so each dollar field is one line shorter (#80). */
+function sliderRow(doc: Document, slider: HTMLElement, ends: HTMLElement) {
+  const row = element(doc, 'div', undefined, 'uhp-slider-row');
+  const [low, high] = [...ends.children];
+  for (const end of [low, high]) end?.setAttribute('aria-hidden', 'true');
+  row.append(...[low, slider, high].filter(node => node !== undefined));
+  return row;
+}
+
 interface MoneyFieldOptions {
   initial?: number;
   hint?: string;
@@ -212,14 +269,16 @@ function moneyField(doc: Document, id: string, label: string, options: MoneyFiel
   const caption = element(doc, 'label', label);
   caption.htmlFor = id;
   description.id = `${id}-hint`;
-  const more = moreAbout(doc, options.more?.summary ?? '', options.more?.text ?? '');
+  const more = ledHelp(doc, options.more?.summary ?? '', options.more?.text ?? '');
   more.set(options.more);
-  field.append(caption, box, description, remark, error, more.details);
+  const help = helpAbout(doc, caption, description, more.body);
+  field.append(help.row, box, remark, error, help.panel);
   let invalid = false;
   let message: string | undefined;
 
   function describe() {
-    const describedBy = [description, remark, error].filter(node => !node.hidden).map(node => node.id).join(' ');
+    // The field's own error, when there is one, is read before the guidance.
+    const describedBy = [error, description, remark].filter(node => !node.hidden).map(node => node.id).join(' ');
     if (describedBy) control.setAttribute('aria-describedby', describedBy);
     else control.removeAttribute('aria-describedby');
   }
@@ -235,14 +294,18 @@ function moneyField(doc: Document, id: string, label: string, options: MoneyFiel
   return {
     control,
     field,
+    /** Opens the field's help, for a reader it is known to matter to. */
+    openHelp: help.open,
     set hint(text: string) {
       description.textContent = text;
       description.hidden = text === '';
+      help.sync();
       describe();
     },
-    /** The folded guidance under the hint; undefined takes it away. */
+    /** The second paragraph of the field's help; undefined takes it away. */
     set more(next: { summary: string; text: string } | undefined) {
       more.set(next);
+      help.sync();
     },
     /** A remark on the amount entered; an empty string takes it away. */
     set note(text: string) {
@@ -424,7 +487,7 @@ function billCard(
 }
 
 /** How the guided questions opened a full calculator: on the reader's answers, or on the example household. */
-const opened = new WeakMap<WidgetOptions, 'answers' | 'example'>();
+const opened = new WeakMap<WidgetOptions, 'answers' | 'partial' | 'example'>();
 
 /** The guided questions in a host, in place of whatever calculator it held. */
 function mountQuestions(host: HTMLElement, options: WidgetOptions, resume?: Answers): () => void {
@@ -517,6 +580,8 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   const income = moneyField(doc, id('income'), copy.income, {
     initial: amountOption(options.initialIncome) ?? DEFAULT_INCOME,
     requiredPrompt: copy.enterIncome,
+    hint: copy.incomeHint,
+    more: { summary: copy.incomeMoreSummary, text: copy.incomeMore },
   });
   income.control.required = true;
   const slider = element(doc, 'input');
@@ -526,12 +591,7 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   slider.max = String(SLIDER_POSITIONS);
   slider.className = 'uhp-slider';
   slider.setAttribute('aria-label', copy.slider);
-  const incomeHint = element(doc, 'p', copy.incomeHint, 'uhp-hint');
-  incomeHint.id = id('income-guide');
-  income.control.setAttribute('aria-describedby', incomeHint.id);
-  // Slider and guidance sit under the income box, inside the same field.
-  const incomeMore = moreAbout(doc, copy.incomeMoreSummary, copy.incomeMore);
-  income.field.querySelector('.uhp-money')!.after(slider, sliderEnds(doc, INCOME_SCALE, amount => compactDollars.format(amount)), incomeHint, incomeMore.details);
+  income.field.querySelector('.uhp-money')!.after(sliderRow(doc, slider, sliderEnds(doc, INCOME_SCALE, amount => compactDollars.format(amount))));
 
   const employers = EMPLOYERS.map(({ kind, label }) => ({ value: kind, label: employerLabel(kind, label) }));
   // An employer the host names, or the reader picks, is the reader's own: the coverage choice
@@ -571,7 +631,7 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
       label, empty: guide.noAnswer, format: amount => dollars.format(amount), field: amount => fieldAmount.format(amount),
       ends: amount => compactDollars.format(amount), ...more,
     });
-    field.field.querySelector('.uhp-money')!.after(pair.slider, pair.ends);
+    field.field.querySelector('.uhp-money')!.after(sliderRow(doc, pair.slider, pair.ends));
     return pair;
   };
   // A payroll of $0 is refused, so the slider starts at its first step.
@@ -586,6 +646,9 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     more: { summary: copy.wagesMoreSummary, text: copy.wagesMore },
   });
   wages.field.classList.add('uhp-subfield');
+  const wagesLoss = moreAbout(doc, copy.wagesAboveIncomeSummary, copy.wagesAboveIncomeRest);
+  wagesLoss.details.hidden = true;
+  wages.field.querySelector(`[id="${wages.control.id}-note"]`)!.after(wagesLoss.details);
   // Blank wages mean all income is wages, so the thumb rests at the income: a nudge moves the
   // wages from there, never from $0, which would take the whole worker credit away.
   const incomeNow = () => {
@@ -624,10 +687,8 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   const useSample = element(doc, 'button', undefined, 'uhp-sample');
   useSample.type = 'button';
   // Above the folded guidance, beside the amount it would replace.
-  currentCost.field.querySelector('details')!.before(useSample);
-  // What to count comes before the box, at body size, so it is read before an amount is typed.
+  currentCost.field.querySelector('.uhp-help')!.before(useSample);
   currentCost.field.classList.add('uhp-cost');
-  currentCost.field.querySelector('.uhp-money')!.before(currentCost.field.querySelector(`[id="${currentCost.control.id}-hint"]`)!);
   const costSlider = slide(currentCost, COST_SCALE, copy.sliderCost);
   const coverageHint = element(doc, 'p', copy.coverageHint, 'uhp-hint');
   // After the guided questions: a way back to them, and on a narrow calculator the answers fold
@@ -641,7 +702,8 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   foldToggle.id = id('answers-toggle');
   inputs.id = id('answers');
   if (answered) {
-    const yours = element(doc, 'p', `${fromExample ? copy.boardExample : copy.yourAnswers} `, 'uhp-answers');
+    // Only the way back to the questions: which amounts are examples is said once, with the results.
+    const yours = element(doc, 'p', undefined, 'uhp-answers');
     const again = element(doc, 'button', fromExample ? copy.answerQuestions : copy.startOver, 'uhp-sample');
     again.type = 'button';
     again.addEventListener('click', () => {
@@ -673,7 +735,11 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     });
     fold.append(foldSummary, foldToggle);
   }
-  inputs.append(labeled(doc, copy.coverage, coverageSelect, coverageHint), sizeField, income.field, employerField, currentCost.field);
+  const coverageField = labeled(doc, copy.coverage, coverageSelect);
+  coverageHint.id = `${coverageSelect.id}-hint`;
+  coverageSelect.setAttribute('aria-describedby', coverageHint.id);
+  coverageField.append(helpAbout(doc, coverageField.querySelector('label')!, coverageHint).panel);
+  inputs.append(coverageField, sizeField, income.field, employerField, currentCost.field);
 
   const results = element(doc, 'div', undefined, 'uhp-results');
   results.id = id('results');
@@ -786,6 +852,7 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     const amount = income.read();
     if (answered) {
       setText(foldSummary, fromExample && incomeIsSample ? copy.exampleSummary
+        : opened.get(options) === 'partial' ? copy.partialSummary
         : amount === undefined ? coverageCopy[coverage.kind].label
           : copy.answersSummary(coverageCopy[coverage.kind].label, householdSize, dollars.format(amount)));
     }
@@ -793,8 +860,6 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     // The slider only reaches round amounts; announce the income the results use.
     slider.setAttribute('aria-valuetext', dollars.format(amount ?? incomeAt(slider.valueAsNumber)));
     // The field's own error, when there is one, is read before the guidance.
-    const incomeError = income.control.getAttribute('aria-describedby');
-    income.control.setAttribute('aria-describedby', [incomeError, incomeHint.id].filter(Boolean).join(' '));
 
     const kind = employer.value as EmployerKind;
     wages.field.hidden = kind === 'none';
@@ -829,7 +894,9 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     // Wages above income are accepted; the note says how the bill is figured then.
     const lossNote = kind !== 'none' && amount !== undefined && wagesAmount !== undefined && wagesAmount > amount
       ? copy.wagesAboveIncomeNote : undefined;
-    wages.note = lossNote ?? '';
+    // One line under the box; how it is figured opens under it, so the form stays short.
+    wages.note = lossNote ? copy.wagesAboveIncomeLead : '';
+    wagesLoss.details.hidden = !lossNote;
     const note = coverageCopy[coverage.kind].note;
     coverageNote.replaceChildren();
     if (note) coverageNote.append(element(doc, 'strong', `${coverageCopy[coverage.kind].label}:`), ` ${note}`);
@@ -954,7 +1021,7 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
     // the employer, but only over what this calculator filled in itself, never over the reader's entries.
     if (!employerChosen) employer.value = coverage.employer;
     // The Medicare note points at the Social Security guidance under the income box, so show it.
-    if (coverage.kind === 'medicare') incomeMore.details.open = true;
+    if (coverage.kind === 'medicare') income.openHelp();
     updateHousehold();
   });
   useSample.addEventListener('click', () => {
@@ -1085,9 +1152,13 @@ export function mount(host: HTMLElement, options: WidgetOptions = {}): () => voi
   updateBusiness(true);
 
   // Closed guidance would not print, and its caveats belong on paper too.
-  const openForPrint = () => root.querySelectorAll('details.uhp-more').forEach(node => { (node as HTMLDetailsElement).open = true; });
+  // Paper shows the guidance a screen folds away: the details, and each field's help.
+  const openForPrint = () => {
+    root.querySelectorAll('details.uhp-more').forEach(node => { (node as HTMLDetailsElement).open = true; });
+    root.querySelectorAll<HTMLButtonElement>('.uhp-help-toggle[aria-expanded="false"]:not([hidden])').forEach(toggle => toggle.click());
+  };
   doc.defaultView?.addEventListener('beforeprint', openForPrint);
-  if (coverage.kind === 'medicare') incomeMore.details.open = true;
+  if (coverage.kind === 'medicare') income.openHelp();
 
   const destroy = () => {
     doc.defaultView?.removeEventListener('beforeprint', openForPrint);

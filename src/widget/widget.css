@@ -159,7 +159,7 @@
 
 .oregon-uhp.uhp-root .uhp-inputs {
   display: grid;
-  gap: 1.1em;
+  gap: .9em;
   min-inline-size: 0;
   padding: clamp(1em, 3vw, 1.25em);
   border: 1px solid var(--_line);
@@ -181,9 +181,9 @@
 .oregon-uhp.uhp-root .uhp-field select {
   inline-size: 100%;
   min-inline-size: 0;
-  min-block-size: 2.75em;
+  min-block-size: 2.4em;
   margin: 0;
-  padding: .45em .7em;
+  padding: .3em .6em;
   border: 1px solid var(--_control-line);
   border-radius: .5em;
   background-color: var(--_surface);
@@ -207,9 +207,9 @@
   flex: 1;
   inline-size: 100%;
   min-inline-size: 0;
-  min-block-size: 2.6em;
+  min-block-size: 2.3em;
   margin: 0;
-  padding: .45em 0;
+  padding: .3em 0;
   border: 0;
   border-radius: 0;
   outline: 0;
@@ -237,14 +237,52 @@
 .oregon-uhp.uhp-root .uhp-slider[data-uhp-empty]::-webkit-slider-thumb { appearance: none; inline-size: 1.15em; block-size: 1.15em; margin-block-start: -.375em; border: 2px solid var(--_accent); border-radius: 50%; background: var(--_paper); }
 .oregon-uhp.uhp-root .uhp-slider[data-uhp-empty]::-moz-range-thumb { inline-size: .9em; block-size: .9em; border: 2px solid var(--_accent); border-radius: 50%; background: var(--_paper); }
 @media (forced-colors: active) { .oregon-uhp.uhp-root .uhp-slider[data-uhp-empty] { appearance: auto; } }
-.oregon-uhp.uhp-root .uhp-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5em; }
-.oregon-uhp.uhp-root .uhp-seg button {
-  min-inline-size: 2.75em;
-  min-block-size: 3em;
+/* A field's label, with the link to its help at the end of the line; the help opens under the field. */
+.oregon-uhp.uhp-root .uhp-label-row { display: flex; align-items: center; justify-content: space-between; gap: .75em; }
+.oregon-uhp.uhp-root .uhp-help-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1.5em;
+  block-size: 1.5em;
+  min-inline-size: 0;
+  min-block-size: 0;
   margin: 0;
-  padding: .4em .85em;
+  padding: 0;
+  letter-spacing: normal;
+  text-transform: none;
   border: 1px solid var(--_control-line);
-  border-radius: .5em;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  color: var(--_muted);
+  font: inherit;
+  font-size: .8em;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+}
+.oregon-uhp.uhp-root .uhp-help-toggle:hover { border-color: var(--_accent); color: var(--_accent); }
+.oregon-uhp.uhp-root .uhp-help-toggle[aria-expanded="true"] { border-color: var(--_accent); background: var(--_accent); color: var(--_paper); }
+@media (forced-colors: active) { .oregon-uhp.uhp-root .uhp-help-toggle[aria-expanded="true"] { outline: .15em solid; outline-offset: .1em; } }
+/* Paper shows the help itself, opened before printing; the buttons that open it have no use there. */
+@media print { .oregon-uhp.uhp-root .uhp-help-toggle { display: none !important; } }
+.oregon-uhp.uhp-root .uhp-help { display: grid; gap: .4em; padding: .6em .75em; border-radius: .4em; background: var(--_grid); }
+.oregon-uhp.uhp-root .uhp-help > .uhp-hint { color: var(--_ink); }
+/* In the full calculator a slider's end amounts sit on its line. */
+.oregon-uhp.uhp-root .uhp-slider-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6em; color: var(--_muted); font-size: .8em; font-variant-numeric: tabular-nums; }
+.oregon-uhp.uhp-root .uhp-slider-row > .uhp-slider { font-size: 1.25em; }
+.oregon-uhp.uhp-root .uhp-slider-row:has(> .uhp-slider[hidden]) { display: none; }
+/* One strip, a number each: the whole choice on one line. */
+.oregon-uhp.uhp-root .uhp-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
+.oregon-uhp.uhp-root .uhp-seg button {
+  min-inline-size: 0;
+  min-block-size: 2.5em;
+  margin: 0;
+  margin-inline-start: -1px;
+  padding: .3em 0;
+  border: 1px solid var(--_control-line);
+  border-radius: 0;
   background: var(--_paper);
   box-shadow: none;
   color: var(--_ink);
@@ -254,6 +292,10 @@
   cursor: pointer;
   transition: background-color .12s ease-out, border-color .12s ease-out;
 }
+.oregon-uhp.uhp-root .uhp-seg button:first-child { margin-inline-start: 0; border-start-start-radius: .5em; border-end-start-radius: .5em; }
+.oregon-uhp.uhp-root .uhp-seg button:last-child { border-start-end-radius: .5em; border-end-end-radius: .5em; }
+.oregon-uhp.uhp-root .uhp-seg button:is(:hover, .uhp-active, :focus-visible) { position: relative; z-index: 1; }
+.oregon-uhp.uhp-root .uhp-seg button:focus-visible { z-index: 2; }
 .oregon-uhp.uhp-root .uhp-seg button:hover { border-color: var(--_ink); }
 .oregon-uhp.uhp-root .uhp-seg button:hover:not(.uhp-active) { background: color-mix(in srgb, var(--_accent) 5%, var(--_paper)); }
 /* Fields tabbed into view stay clear of the sticky range bar. */
@@ -270,8 +312,6 @@
 }
 .oregon-uhp.uhp-root :focus-visible { outline: .15em solid var(--_accent); outline-offset: .15em; }
 .oregon-uhp.uhp-root .uhp-hint { color: var(--_muted); font-size: .9em; }
-/* What to count in "what you pay now" is read before the amount is typed, at body size. */
-.oregon-uhp.uhp-root .uhp-cost > .uhp-hint:not(.uhp-field-note) { color: var(--_ink); font-size: 1em; margin-block: .1em .4em; }
 /* Which amounts the results rest on are examples, and where to enter the reader's own. */
 .oregon-uhp.uhp-root .uhp-example-note { margin-block: .5em 0; }
 .oregon-uhp.uhp-root .uhp-example-note strong { color: var(--_ink); }
@@ -401,6 +441,9 @@
   .oregon-uhp.uhp-root .uhp-mark { display: none; }
   .oregon-uhp.uhp-root .uhp-choice:has(input:checked) { border-width: 3px; }
 }
+/* The question count, and from the second question on the ways out, on one line. */
+.oregon-uhp.uhp-root .uhp-guide-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3em 1em; }
+.oregon-uhp.uhp-root .uhp-guide-jump { display: flex; flex-wrap: wrap; gap: .2em 1.1em; font-size: .9em; }
 /* The "or" choice sits centered under its rule, on every question that has one. */
 .oregon-uhp.uhp-root .uhp-guide-alt { display: grid; gap: .5em; justify-items: center; text-align: center; }
 .oregon-uhp.uhp-root .uhp-guide-or {

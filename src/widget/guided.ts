@@ -65,7 +65,8 @@ export function mountGuided(
   options: WidgetOptions,
   full: {
     /** Opens the full calculator in the host: on the reader's answers, or on the example household. */
-    mount: (host: HTMLElement, options: WidgetOptions, opened: 'answers' | 'example') => () => void;
+    /** `partial`: skipped partway, so some of what the calculator holds are its examples, not answers. */
+    mount: (host: HTMLElement, options: WidgetOptions, opened: 'answers' | 'partial' | 'example') => () => void;
     /** Opens the questions again in the host, holding these answers. */
     guide: (host: HTMLElement, options: WidgetOptions, resume?: Answers) => () => void;
     sizes: readonly number[];
@@ -114,7 +115,18 @@ export function mountGuided(
   let showing: (() => void) | undefined;
   /** Opens the full calculator, holding the answers; with none, on the Board's example household. */
   function finish(example = false) {
-    const next: WidgetOptions = { ...options, guided: false, onStartOver: example ? () => restart() : restart };
+    // "No, not all wages" with no wages given is no answer about wages.
+    if (answers.allWages === false && answers.wages === undefined) answers.allWages = undefined;
+    const all = answers.coverage !== undefined && answers.size !== undefined && answers.income !== undefined
+      && answers.employer !== undefined
+      && (answers.employer === 'none' || answers.allWages !== undefined)
+      && (answers.employer !== 'private' || answers.payrollAnswer !== undefined)
+      && (answers.coverage === 'none' || answers.costExample !== undefined || answers.cost !== undefined);
+    // Skipped partway, the calculator fills the rest with its examples. Going back to the questions
+    // then brings back what the reader answered in them, never the calculator's examples as answers.
+    const given = { ...answers };
+    const again = example ? () => restart() : all ? restart : () => { showing = full.guide(host, options, given); };
+    const next: WidgetOptions = { ...options, guided: false, onStartOver: again };
     if (example) {
       // The Board's example household is the calculator's own starting values, not a host's.
       Object.assign(next, {
@@ -143,11 +155,11 @@ export function mountGuided(
       if (answers.employer !== 'none' && answers.allWages === false) next.initialWages = answers.wages;
       if (answers.employer === 'private') {
         if (answers.payrollAnswer === 'known') next.initialPayroll = answers.payroll;
-        else next.initialPayrollUnknown = true;
+        else if (answers.payrollAnswer === 'unknown') next.initialPayrollUnknown = true;
       }
       if (answers.coverage !== 'none' && !answers.costExample) next.initialCurrentCost = answers.cost;
     }
-    showing = full.mount(host, next, example ? 'example' : 'answers');
+    showing = full.mount(host, next, example ? 'example' : all ? 'answers' : 'partial');
     const title = host.querySelector<HTMLElement>('.uhp-results-title');
     if (title) {
       title.tabIndex = -1;
@@ -253,9 +265,13 @@ export function mountGuided(
     };
   }
 
+  /**
+   * Help shown in full, led by what it is about. The questions have the room for every word the
+   * full calculator keeps behind its "?" buttons, so nothing here has to be opened (#80).
+   */
   function details(summary: string, text: string) {
-    const node = element(doc, 'details', undefined, 'uhp-more');
-    node.append(element(doc, 'summary', summary), element(doc, 'p', text, 'uhp-hint'));
+    const node = element(doc, 'p', undefined, 'uhp-hint uhp-guide-help');
+    node.append(element(doc, 'strong', summary), ` ${text}`);
     return node;
   }
 
@@ -329,7 +345,7 @@ export function mountGuided(
       const above = element(doc, 'p', undefined, 'uhp-hint uhp-field-note');
       above.id = id('note');
       wagesBox.input.setAttribute('aria-describedby', above.id);
-      wagesBox.field.append(above);
+      wagesBox.field.append(above, details(copy.wagesMoreSummary, copy.wagesMore));
       const compare = () => {
         const value = wagesBox.read();
         const applies = value !== undefined && answers.income !== undefined && value > answers.income;
@@ -382,6 +398,7 @@ export function mountGuided(
       amount.field.querySelector('label')!.after(element(doc, 'p', guide.payrollWhy));
       // The slider starts at its first step: a payroll of $0 is not an answer.
       slide(amount, PAYROLL_SCALE, copy.sliderPayroll, 1);
+      amount.field.append(element(doc, 'p', copy.payrollHint, 'uhp-hint'));
       body.append(amount.field);
       const unknown = element(doc, 'button', guide.payrollUnknown, 'uhp-button uhp-button-quiet');
       unknown.type = 'button';
@@ -502,7 +519,25 @@ export function mountGuided(
     // A short question after a long one would snap the card, and the page under it, to a new
     // size. The card glides there instead; a reader who turns motion off gets the new size at once.
     const from = card.getBoundingClientRect().height;
-    card.replaceChildren(progress, question, body, error, nav, ...extras);
+    // From the second question on: a way out that does not take one Back for every question answered.
+    const top = element(doc, 'div', undefined, 'uhp-guide-top');
+    top.append(progress);
+    if (index > 0) {
+      const jump = element(doc, 'span', undefined, 'uhp-guide-jump');
+      const over = element(doc, 'button', guide.startOver, 'uhp-sample');
+      over.type = 'button';
+      over.addEventListener('click', () => restart());
+      const skip = element(doc, 'button', guide.skip, 'uhp-sample');
+      skip.type = 'button';
+      skip.addEventListener('click', () => {
+        // What this screen holds counts, if it is an answer.
+        accept();
+        finish();
+      });
+      jump.append(over, skip);
+      top.append(jump);
+    }
+    card.replaceChildren(top, question, body, error, nav, ...extras);
     const to = card.getBoundingClientRect().height;
     const still = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
     if (glides && !still && from > 0 && Math.abs(to - from) > 1 && typeof card.animate === 'function') {
