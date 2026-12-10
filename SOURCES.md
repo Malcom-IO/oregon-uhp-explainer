@@ -271,7 +271,12 @@ Case calculations and rounded comparisons are identified as such.
     a person. The
     $2,200 and $3,800 appear in no Board document.
   - **Three people through a job:** halfway between two and four, as the memo's author
-    suggested: $7,650 private, $3,000 public. **Five to eight:** the figure for four.
+    suggested: $7,650 private, $3,000 public. **Five to eight** (issue 77): the four-person
+    premium share, with out-of-pocket costs scaled to the number of people as the memo's author
+    suggested on [issue 71](https://github.com/Malcom-IO/oregon-uhp-explainer/issues/71), at
+    the per-person rates used for the sizes the memo prints: $11,500, $12,400,
+    $13,300 and $14,200 private (7,000 + 900 a person); $4,300, $4,800, $5,300 and $5,800
+    public (1,800 + 500 a person). Our sums, in no Board document.
   - **Buying your own plan, one, two or four people:** $0 at the incomes where the memo
     prints a $0 premium, and otherwise the printed premium plus $900 a person. Between
     printed incomes the amount follows a straight line, including from the last $0 row to
@@ -282,7 +287,11 @@ Case calculations and rounded comparisons are identified as such.
     halfway between the two-person and four-person amounts at the same percent of the 2025
     poverty level, so the subsidy cutoff falls at $106,600, four times $26,650. Above it,
     $19,500. This is our estimate.
-  - **Buying your own plan, five to eight people:** the four-person amount at the same income.
+  - **Buying your own plan, five to eight people** (issue 77): the four-person premium at the
+    same income, with out-of-pocket costs scaled to the number of people as the memo's author
+    suggested on issue 71: $900 a person, as for the sizes the memo prints. Where the memo
+    prints $0 for four, $0 (our choice); the subsidy cutoff stays at four people's $128,600.
+    Above it, $24,300 for five up to $27,000 for eight. Our sums.
   - **Medicare:** $4,800 for one person and $9,600 for two or more. The $9,600 assumes two
     people on Medicare, whatever the household's size.
   - **Oregon Health Plan and no insurance:** $0.

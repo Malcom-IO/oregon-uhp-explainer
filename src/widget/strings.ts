@@ -274,6 +274,9 @@ const MEMO_HOUSEHOLD: Record<number, string> = {
   4: 'two adults and two children',
 };
 
+/** Said of a household of five or more, whose example is this project's sum (issue 77). */
+const LARGER = 'The memo has no larger household; the sum is this project’s.';
+
 /**
  * The words under "what you pay now": what to count, and where the example amount comes
  * from. The amount follows the household, so the wording says whether it is the Board's
@@ -335,12 +338,10 @@ function currentCostText(
             `for two and for four: the premium share in ${MEMO}, plus $500 a person out of pocket.`
           : `${lead}The example for three people with ${employer} is ${amount}, halfway between the amounts for ` +
             `two and for four in ${MEMO}. The midpoint is this project’s estimate.`;
-      case 'as-four':
-        return publicEmployer
-          ? `${lead}The example with ${employer} is ${amount}, this project’s sum for ${MEMO_HOUSEHOLD[4]}: the ` +
-            `premium share in ${MEMO}, plus $500 a person out of pocket. The memo has no larger household.`
-          : `${lead}The example with ${employer} is ${amount}, the amount for ${MEMO_HOUSEHOLD[4]} in ${MEMO}, ` +
-            'which has no larger household.';
+      case 'larger':
+        return `${lead}The example for ${countWord(size)} people with ${employer} is ${amount}: the premium share ` +
+          `for ${MEMO_HOUSEHOLD[4]} in ${MEMO}, plus ${publicEmployer ? '$500' : '$900'} a person out of pocket. ` +
+          `${LARGER}`;
       default:
         return `${lead}The example for ${MEMO_HOUSEHOLD[size]} with ${employer} is ${amount}: the premium share ` +
           `and out-of-pocket costs in ${MEMO}.`;
@@ -349,15 +350,19 @@ function currentCostText(
   // A household that buys its own plan: the example follows income.
   const lead = OWN_LEAD;
   const who = sample.basis === 'midpoint' ? 'three people'
-    : size === 1 ? 'a 45-year-old' : MEMO_HOUSEHOLD[sample.basis === 'as-four' ? 4 : size];
+    : sample.basis === 'larger' ? `${countWord(size)} people`
+    : size === 1 ? 'a 45-year-old' : MEMO_HOUSEHOLD[size];
   const ohp = ' Its author says those are households that qualify for the Oregon Health Plan.';
   if (sample.band === 'zero') {
     return sample.basis === 'midpoint'
       ? `${lead}The example for ${who} at your income is $0: in ${MEMO}, two adults and a family of four both have ` +
         `a $0 premium at the same share of the poverty level.${ohp} The memo has no household of three; the comparison ` +
         'is this project’s.'
-      : `${lead}The example for ${who} at your income is $0: at low incomes ${MEMO} shows such a household with a ` +
-        `$0 premium.${ohp}${sample.basis === 'as-four' ? ' The memo has no larger household.' : ''}`;
+      : sample.basis === 'larger'
+        ? `${lead}The example for ${who} at your income is $0: at low incomes ${MEMO} shows ${MEMO_HOUSEHOLD[4]} ` +
+          `with a $0 premium.${ohp} The memo has no larger household; using its $0 for yours is this project’s choice.`
+        : `${lead}The example for ${who} at your income is $0: at low incomes ${MEMO} shows such a household with a ` +
+          `$0 premium.${ohp}`;
   }
   if (sample.band === 'rising') {
     return sample.basis === 'midpoint'
@@ -365,9 +370,20 @@ function currentCostText(
         `the amounts for two adults and for a family of four at the same share of the poverty level in ${MEMO}, ` +
         'which has no household of three. At that share, at least one of them is between the last income the memo ' +
         'shows at $0 and the first it shows with a premium.'
-      : `${lead}The example for ${who} at your income is ${amount}: a point on a straight line between the last ` +
-        `income ${MEMO} shows at $0 and the first it shows with a premium.` +
-        `${sample.basis === 'as-four' ? ' The memo has no larger household.' : ''}`;
+      : sample.basis === 'larger'
+        ? `${lead}The example for ${who} at your income is ${amount}: a point on a straight line from $0, at the ` +
+          `last income where ${MEMO} shows ${MEMO_HOUSEHOLD[4]} with a $0 premium, to the next income it prints, ` +
+          `where the example is their premium plus $900 a person out of pocket. ${LARGER}`
+        : `${lead}The example for ${who} at your income is ${amount}: a point on a straight line between the last ` +
+          `income ${MEMO} shows at $0 and the first it shows with a premium.`;
+  }
+  if (sample.basis === 'larger') {
+    // The subsidy, or none, is the one the memo shows for four people at this income (issue 77).
+    const subsidy = sample.band === 'unsubsidized' ? 'with no subsidy' : 'after subsidies';
+    const line = sample.band === 'unsubsidized' ? '' : ' Between the incomes it prints, the example follows a straight line.';
+    return `${lead}The example for ${who} at your income is ${amount}: the silver-plan premium ${MEMO} shows for ` +
+      `${MEMO_HOUSEHOLD[4]} at this income, ${subsidy}, plus $900 a person out of pocket.${line} ${LARGER} ` +
+      'Before subsidies, older buyers pay more.';
   }
   const what = sample.band === 'unsubsidized'
       ? `The example for ${who} at your income is ${amount}: a silver plan with no subsidy, plus $900 a person out of pocket.`
@@ -375,9 +391,7 @@ function currentCostText(
   const source = sample.basis === 'midpoint'
     ? ' It is this project’s estimate, halfway between the amounts for two adults and for a family of four at the ' +
       `same share of the poverty level in ${MEMO}, which has no household of three.`
-    : sample.basis === 'as-four'
-      ? ` The figures are from ${MEMO}, which has no larger household.`
-      : sample.band === 'unsubsidized'
+    : sample.band === 'unsubsidized'
         ? ` The figures are from ${MEMO}.`
         : ` The figures are from ${MEMO}; between the incomes it prints, the example follows a straight line.`;
   return `${lead}${what}${source} Before subsidies, older buyers pay more.`;

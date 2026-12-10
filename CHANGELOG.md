@@ -15,6 +15,14 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 ### Changed
 
+- **The example for larger households counts out-of-pocket costs for each person** (#77).
+  The calculator's starting "what you pay now" for a household of five or more keeps the
+  four-person premium and now counts out-of-pocket costs for each person, as the scenarios
+  memo's author suggested. Five people with a private employer: $11,500, was $10,600. With a
+  public employer: $4,300, was $3,800. Buying their own plan with no subsidy: $24,300, was
+  $23,400. These are this project's sums and the calculator says so. The contribution under
+  each model has not changed.
+
 - **The project only says it is unofficial** (#69). The README and the reviewers' notes no
   longer say what the Board has asked for. They say only that the project is not published,
   reviewed or endorsed by the Board or the State of Oregon. No figure has changed.

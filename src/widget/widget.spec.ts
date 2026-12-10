@@ -513,14 +513,15 @@ describe('calculator widget', () => {
 
     it('follows the household size and the employer for coverage through a job', () => {
       destroy = mount(host);
-      const sizes = [1, 2, 3, 4, 5];
+      const sizes = [1, 2, 3, 4, 5, 8];
       const shown = () => sizes.map(people => { size(people); return cost(); });
-      expect(shown()).toEqual(['2,350', '4,700', '7,650', '10,600', '10,600']);
+      // Above four: the four-person premium share, plus out of pocket for each person (issue 77).
+      expect(shown()).toEqual(['2,350', '4,700', '7,650', '10,600', '11,500', '14,200']);
       change(EMPLOYER, 'public', 'change');
-      expect(shown()).toEqual(['620', '2,200', '3,000', '3,800', '3,800']);
+      expect(shown()).toEqual(['620', '2,200', '3,000', '3,800', '4,300', '5,800']);
       // Covered through a job with no employer named: the private figures.
       change(EMPLOYER, 'none', 'change');
-      expect(shown()).toEqual(['2,350', '4,700', '7,650', '10,600', '10,600']);
+      expect(shown()).toEqual(['2,350', '4,700', '7,650', '10,600', '11,500', '14,200']);
       // Income does not move it: Table R12's $0 at $40,000 is not followed (see SOURCES.md).
       size(2);
       change(INCOME, '40,000');
@@ -603,8 +604,9 @@ describe('calculator widget', () => {
       expect(hint()).toBe(`${through}The example for three people with a private employer is $7,650, halfway between ` +
         `the amounts for two and for four in ${MEMO}. The midpoint is this project’s estimate.`);
       size(5);
-      expect(hint()).toBe(`${through}The example with a private employer is $10,600, the amount for two adults and ` +
-        `two children in ${MEMO}, which has no larger household.`);
+      expect(hint()).toBe(`${through}The example for five people with a private employer is $11,500: the premium ` +
+        `share for two adults and two children in ${MEMO}, plus $900 a person out of pocket. The memo has no larger ` +
+        'household; the sum is this project’s.');
       change(EMPLOYER, 'public', 'change');
       size(1);
       expect(hint()).toBe(`${through}The Board’s example for one person with a public employer is $620.`);
@@ -616,8 +618,9 @@ describe('calculator widget', () => {
       expect(hint()).toBe(`${through}The example for three people with a public employer is $3,000, halfway between ` +
         `this project’s sums for two and for four: the premium share in ${MEMO}, plus $500 a person out of pocket.`);
       size(5);
-      expect(hint()).toBe(`${through}The example with a public employer is $3,800, this project’s sum for two adults ` +
-        `and two children: the premium share in ${MEMO}, plus $500 a person out of pocket. The memo has no larger household.`);
+      expect(hint()).toBe(`${through}The example for five people with a public employer is $4,300: the premium ` +
+        `share for two adults and two children in ${MEMO}, plus $500 a person out of pocket. The memo has no larger ` +
+        'household; the sum is this project’s.');
 
       const own = 'Count your premiums after any subsidy, deductibles, copays, prescriptions and other out-of-pocket costs. ';
       const older = ' Before subsidies, older buyers pay more.';
@@ -636,8 +639,9 @@ describe('calculator widget', () => {
         `family of four both have a $0 premium at the same share of the poverty level.${ohp} The memo has no household of ` +
         'three; the comparison is this project’s.');
       size(5);
-      expect(hint()).toBe(`${own}The example for two adults and two children at your income is $0: at low incomes ` +
-        `${MEMO} shows such a household with a $0 premium.${ohp} The memo has no larger household.`);
+      expect(hint()).toBe(`${own}The example for five people at your income is $0: at low incomes ` +
+        `${MEMO} shows two adults and two children with a $0 premium.${ohp} The memo has no larger household; ` +
+        'using its $0 for yours is this project’s choice.');
       size(2);
       // Between the last $0 row ($40,000) and the first with a premium ($45,000): a fifth of 4,982.
       change(INCOME, '41,000');
@@ -652,8 +656,21 @@ describe('calculator widget', () => {
         'subsidies, plus $900 a person out of pocket. It is this project’s estimate, halfway between the amounts for ' +
         `two adults and for a family of four at the same share of the poverty level in ${MEMO}, which has no household of three.${older}`);
       size(5);
-      expect(hint()).toBe(`${own}The example for two adults and two children at your income is $12,015: a silver plan ` +
-        `after subsidies, plus $900 a person out of pocket. The figures are from ${MEMO}, which has no larger household.${older}`);
+      // Figure AS13's 8,415 at $90,000, plus $900 for each of five people.
+      const larger = 'The memo has no larger household; the sum is this project’s.';
+      expect(hint()).toBe(`${own}The example for five people at your income is $12,915: the silver-plan premium ` +
+        `${MEMO} shows for two adults and two children at this income, after subsidies, plus $900 a person out of ` +
+        `pocket. Between the incomes it prints, the example follows a straight line. ${larger}${older}`);
+      // Above four people's subsidy cutoff: no straight line to mention.
+      change(INCOME, '200,000');
+      expect(hint()).toBe(`${own}The example for five people at your income is $24,300: the silver-plan premium ` +
+        `${MEMO} shows for two adults and two children at this income, with no subsidy, plus $900 a person out of ` +
+        `pocket. ${larger}${older}`);
+      change(INCOME, '69,000');
+      expect(hint()).toBe(`${own}The example for five people at your income is $8,618: a point on a straight line ` +
+        `from $0, at the last income where ${MEMO} shows two adults and two children with a $0 premium, to the next ` +
+        `income it prints, where the example is their premium plus $900 a person out of pocket. ${larger}`);
+      change(INCOME, '90,000');
 
       const partB = 'Leave out Medigap and Part D premiums: the plan would not pay Part D premiums as proposed, and the report does not address Medigap.';
       change(COVERAGE, 'medicare', 'change');

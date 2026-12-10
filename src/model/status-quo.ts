@@ -23,8 +23,11 @@ export type StatusQuoBasis =
   | 'memo-adjusted'
   /** This project's midpoint between the two- and four-person figures. */
   | 'midpoint'
-  /** The four-person figure, for a larger household. */
-  | 'as-four'
+  /**
+   * A household of five or more: the four-person premium, plus out-of-pocket costs for each
+   * person, as the memo's author suggested on issue 71. This project's sum.
+   */
+  | 'larger'
   /** The two-person figure, for a larger household on Medicare. */
   | 'as-couple'
   /** No example: $0. */
@@ -116,23 +119,30 @@ export const OWN_PLAN: Readonly<Record<1 | 2 | 4, OwnPlanTable>> = {
   },
 };
 
-/** Premium plus out-of-pocket costs; a row the memo prints as $0 is $0 in all. */
-function ownPlanTotal(table: OwnPlanTable, premium: number): number {
-  return premium === 0 ? 0 : premium + OUT_OF_POCKET * table.people;
+/** Premium plus out-of-pocket costs for `people`; a row the memo prints as $0 is $0 in all. */
+function ownPlanTotal(premium: number, people: number): number {
+  return premium === 0 ? 0 : premium + OUT_OF_POCKET * people;
 }
 
-/** The memo's rows joined by straight lines, as its author asked; flat below the first row and above the last. */
-export function ownPlanAt(table: OwnPlanTable, income: number): { amount: number; band: StatusQuoBand } {
+/**
+ * The memo's rows joined by straight lines, as its author asked; flat below the first row and above the last.
+ * `people` counts out-of-pocket costs for a household larger than the table's (issue 77).
+ */
+export function ownPlanAt(
+  table: OwnPlanTable,
+  income: number,
+  people: number = table.people,
+): { amount: number; band: StatusQuoBand } {
   const { rows } = table;
   const last = rows[rows.length - 1];
-  if (income > last[0]) return { amount: ownPlanTotal(table, table.unsubsidized), band: 'unsubsidized' };
-  let amount = ownPlanTotal(table, rows[0][1]);
+  if (income > last[0]) return { amount: ownPlanTotal(table.unsubsidized, people), band: 'unsubsidized' };
+  let amount = ownPlanTotal(rows[0][1], people);
   let rising = false;
   for (let i = 1; i < rows.length && income > rows[i - 1][0]; i++) {
     const [fromIncome, fromPremium] = rows[i - 1];
     const [toIncome, toPremium] = rows[i];
-    const from = ownPlanTotal(table, fromPremium);
-    const to = ownPlanTotal(table, toPremium);
+    const from = ownPlanTotal(fromPremium, people);
+    const to = ownPlanTotal(toPremium, people);
     amount = income >= toIncome ? to : from + ((to - from) * (income - fromIncome)) / (toIncome - fromIncome);
     rising = from === 0 && to > 0 && income < toIncome;
   }
@@ -141,7 +151,7 @@ export function ownPlanAt(table: OwnPlanTable, income: number): { amount: number
   const shown = Math.round(amount);
   const band = shown === 0 ? 'zero'
     : rising ? 'rising'
-    : shown >= ownPlanTotal(table, table.unsubsidized) ? 'unsubsidized' : 'subsidized';
+    : shown >= ownPlanTotal(table.unsubsidized, people) ? 'unsubsidized' : 'subsidized';
   return { amount, band };
 }
 
@@ -151,8 +161,9 @@ function ownPlan(size: number, income: number): StatusQuo {
     return { amount: Math.round(amount), basis: 'memo', band };
   }
   if (size > 4) {
-    const { amount, band } = ownPlanAt(OWN_PLAN[4], income);
-    return { amount: Math.round(amount), basis: 'as-four', band };
+    // The four-person premium at the same income, plus out of pocket for each person (issue 77).
+    const { amount, band } = ownPlanAt(OWN_PLAN[4], income, size);
+    return { amount: Math.round(amount), basis: 'larger', band };
   }
   // Three people: the memo has no such household. Halfway between two and four at the same
   // percent of the poverty guideline, so that the $0 rows and the subsidy cutoff line up.
@@ -176,7 +187,8 @@ function throughJob(employer: EmployerKind, size: number): StatusQuo {
   if (size === 2) return { amount: at(2), basis: kind === 'public' ? 'memo-adjusted' : 'report' };
   if (size === 3) return { amount: Math.round((at(2) + at(4)) / 2), basis: 'midpoint' };
   if (size === 4) return { amount: at(4), basis: kind === 'public' ? 'memo-adjusted' : 'memo' };
-  return { amount: at(4), basis: 'as-four' };
+  // Five or more: the four-person premium share, plus out of pocket for each person (issue 77).
+  return { amount: share[4] + perPerson * size, basis: 'larger' };
 }
 
 /**
