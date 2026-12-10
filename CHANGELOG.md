@@ -6,6 +6,14 @@ change of snapshot changes numbers; read its notes before relying on a figure.
 
 ## Unreleased
 
+## 1.4.0 · December 2026 final report
+
+Released December 10, 2026. Still built on the Board's December 2026 final report. **No
+contribution has changed.** One example amount has: the calculator's starting "what you pay
+now" for households of five or more (#77). The household calculator now opens on guided
+questions wherever it is embedded; a site that wants the full calculator at once passes
+`guided: false`.
+
 ### Added
 
 - **Link previews** (#67). A link to the explainer, the calculator or the comparison page
