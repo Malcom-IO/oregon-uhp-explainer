@@ -383,7 +383,7 @@ describe('calculator widget', () => {
       if (cost > 0) expect(hint).toContain(usd.format(cost));
       const callout = host.querySelector('.uhp-callout')!;
       // The range leads, then the note for this kind of coverage; the assumptions apply only to coverage through a job.
-      // The line saying which amounts are examples is checked on its own.
+      // The line saying which amounts are examples has its own spec, in guided.spec.ts.
       const shownNotes = [...callout.querySelectorAll(':scope > p:not(.uhp-example-note)')].filter(p => !(p as HTMLElement).hidden).map(p => p.textContent!);
       expect(shownNotes[0]).toMatch(/^Your household contribution across the five models:/);
       if (note) expect(shownNotes[1]).toMatch(new RegExp(`^${note}`));
