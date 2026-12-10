@@ -13,6 +13,9 @@ change of snapshot changes numbers; read its notes before relying on a figure.
   question, the results name the household of 2 people among the examples until a size is picked.
   A cost given for one kind of coverage is not sent for another on a skip; it is still in the
   box when the reader comes back to that question. No figure has changed.
+- **The empty wages box says what it stands for** (#87). Left blank, all of the income counts
+  as wages and the slider rests at the income; the box now shows that amount in gray, as
+  "85,000, all of your income".
 
 ## 1.4.0 · December 2026 final report
 

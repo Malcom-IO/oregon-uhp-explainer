@@ -40,6 +40,8 @@ export const copy = {
   payrollHint: 'Roughly: employees times typical pay.',
   wages: 'Wages from this employer',
   wagesHint: 'Leave blank if all income is wages.',
+  /** In the empty wages box: the amount it stands for. */
+  wagesAllIncome: (amount: string) => `${amount}, all of your income`,
   wagesMoreSummary: 'Two earners, or other income?',
   wagesMore:
     'Only wages earn the worker credit, so investment, ' +
