@@ -48,6 +48,36 @@ jobs:
       - run: npm run site:check
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+      # Unfinished work for feedback: the branch named "preview", when there is one, is built
+      # into preview/ beside the live site. Its pages carry a banner saying they are not final
+      # (UHP_PREVIEW, the live site's address, turns that on in the branch's own build) and
+      # are kept out of search. It is built after the checks above, which cover the live site
+      # only, and a preview that fails to build is left out: it never blocks the live site.
+      - name: Build the preview branch, if there is one
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          found=0
+          git ls-remote --exit-code --heads origin preview >/dev/null || found=$?
+          if [ "$found" = 2 ]; then
+            echo "No preview branch. Nothing to build."
+            exit 0
+          fi
+          # Any other failure is an error to see in the log, not a missing branch.
+          [ "$found" = 0 ]
+          git fetch --depth 1 origin preview
+          git worktree add "$RUNNER_TEMP/preview" FETCH_HEAD
+          cd "$RUNNER_TEMP/preview"
+          npm ci
+          npm run build
+          test -f dist/index.html
+          # Copied beside the site first and moved in whole, so a copy that fails leaves no part of a preview.
+          rm -rf "$GITHUB_WORKSPACE/dist/preview" "$RUNNER_TEMP/preview-site"
+          cp -R dist "$RUNNER_TEMP/preview-site"
+          mv "$RUNNER_TEMP/preview-site" "$GITHUB_WORKSPACE/dist/preview"
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/preview/
+          UHP_PREVIEW: ${{ steps.pages.outputs.base_url }}/
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
