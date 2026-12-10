@@ -20,7 +20,9 @@ change of snapshot changes numbers; read its notes before relying on a figure.
   Its first line offers "Go through the questions again", which keeps them. "Just looking"
   on the first question opens the Board's example household instead.
   **This is the default everywhere the calculator is embedded.** Pass `guided: false` to
-  `mount` for the full calculator at once, as before; on the calculator page, add `?guided=0`.
+  `mount` for the full calculator at once, as before; on the calculator page or the explainer
+  page, add `?guided=0`; `enhancePage` takes `guided: false` too. The PDF of the explainer prints
+  the full calculator.
   The employer calculator has no questions.
 - **"I don't know" for the employer's payroll** (#71). In the questions and in the full
   calculator, a reader who does not know the payroll sees each model as a range, from its

@@ -205,6 +205,11 @@ export interface EnhanceOptions {
    * the default, inside a host's page: nothing outside the page element changes.
    */
   ownsDocument?: boolean;
+  /**
+   * `false` opens the household calculator as the full form on the Board's example household,
+   * without the guided questions first. The standalone page reads it from `?guided=0`.
+   */
+  guided?: boolean;
 }
 
 export interface Enhanced {
@@ -243,7 +248,7 @@ export function enhancePage(page: HTMLElement, options: EnhanceOptions = {}): En
     // What a reader without scripts sees there, put back when the page is undone.
     const before = [...host.childNodes];
     try {
-      const remove = mount(host, { show, header: false, headingLevel: 3, theme });
+      const remove = mount(host, { show, header: false, headingLevel: 3, theme, guided: options.guided !== false });
       undo.push(() => {
         remove();
         host.replaceChildren(...before);
@@ -287,5 +292,7 @@ export function enhance(doc: Document, search: string): void {
 
   // The address wins (?theme=auto follows the reader's system); otherwise the look the page
   // element names; otherwise the reader's system.
-  enhancePage(page, { theme: themeFrom(search), ownsDocument: true });
+  // ?guided=0 opens the household calculator as the full form, as the PDF of this page needs.
+  const guided = new URLSearchParams(search).get('guided') !== '0';
+  enhancePage(page, { theme: themeFrom(search), ownsDocument: true, guided });
 }

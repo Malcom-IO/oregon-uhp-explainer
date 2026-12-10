@@ -510,6 +510,13 @@ describe('what scripts add', () => {
     expect(themeFrom('')).toBeUndefined();
   });
 
+  it('opens the household calculator as the full form with ?guided=0, as the PDF of the page needs', () => {
+    const household = load('?guided=0').querySelector('#uhp-household-calculator')!;
+    expect(household.querySelector('.uhp-guide')).toBeNull();
+    expect(household.querySelector('h3')?.textContent).toBe('Household calculator');
+    expect(household.querySelectorAll('.uhp-bill-amount').length).toBeGreaterThan(0);
+  });
+
   it('mounts one household and one employer calculator, without their own header', () => {
     const root = load();
     const household = root.querySelector('#uhp-household-calculator')!;
